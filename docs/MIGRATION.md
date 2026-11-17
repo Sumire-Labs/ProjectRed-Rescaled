@@ -13,6 +13,9 @@ reference implementations also remain available. See
 [EXISTING_CONTENT_AUDIT.md](EXISTING_CONTENT_AUDIT.md) for that policy and the current
 comparison results.
 The current scope and unresolved differences are tracked in [SPEC_PARITY.md](SPEC_PARITY.md).
+Ore generation is an explicit user-approved exception: retain existing 1.12
+distributions and generation controls. Frame/crafting changes and the comparison
+are recorded in [FRAME_WORLDGEN_RECIPE_AUDIT.md](FRAME_WORLDGEN_RECIPE_AUDIT.md).
 The newer IC backend and its remaining frontend work are described in
 [IC_ENGINE_BACKPORT.md](IC_ENGINE_BACKPORT.md).
 The complete Kappa fork comparison, including the later particle, localization
@@ -239,6 +242,30 @@ Battery Box item storage retains its existing units. Fabrication tables consume
 The retained Solar Panel keeps its 100 V ceiling and environmental factors. Its
 former peak 2.5 A supplies a 250 W generation basis through the new power API, with
 the same stable conductor capacitance as other machines.
+
+## Frames and crafting
+
+New frame animations no longer place legacy marker blocks. Source and destination
+states remain unchanged until finalization. Cancellation leaves them in place;
+the old marker registration remains readable for old saves. A destination that
+becomes obstructed during animation cancels instead of being overwritten. Moves
+now update column heights, lighting and both affected chunks' dirty state, and
+scheduled ticks retain their relative position/time/priority. Movement follows
+world ticks and pauses with an integrated game.
+
+The movement row count and full motor description formats have changed; client
+and server must use matching builds. The default move limit is 1,024, with existing
+configured limits retained. `IConditionallyMovable` has backward-compatible
+direction and lifecycle default methods; existing two-argument implementations
+remain valid.
+
+Crafting registry IDs and item metadata remain stable. Updated ingredient layouts
+may require existing crafting plans to be recorded again. Thirty-two new recipes
+make the already-existing colored Framed Bundled Cables craftable/recolorable.
+Backpack recoloring preserves independent contents and rejects the same color.
+Container-tool wear preserves NBT; Exploration tools use the reference final-use
+break/repair behavior. Silver smelting XP is 0.7. No ore distribution, filter,
+generation ID or retrogen setting was changed.
 
 ## Other fixes
 

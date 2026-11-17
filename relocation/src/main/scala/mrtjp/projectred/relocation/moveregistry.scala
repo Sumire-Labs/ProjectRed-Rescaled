@@ -89,7 +89,7 @@ object MovingTileRegistry extends ITileMover
     // FIXME World#blockExists == World#isBlockLoaded?
     def canRunOverBlock(w:World, pos:BlockPos):Boolean =
         w.isBlockLoaded(pos) &&
-                (w.isAirBlock(pos) || WorldLib.isBlockSoft(w, pos, w.getBlockState(pos)))
+                (w.isAirBlock(pos) || w.getBlockState(pos).getBlock.isReplaceable(w,pos))
 }
 
 object CoordPushTileMover extends ITileMover

@@ -44,7 +44,7 @@ if (providers.gradleProperty("smoke_test").orElse("false").get().toBoolean()) {
 }
 val smokeJar = tasks.register<Jar>("smokeJar") {
     from(sets.getByName("test").output)
-    include("mrtjp/projectred/verification/**", "mcmod.info")
+    include("mrtjp/projectred/verification/**", "mcmod.info", "recipe-parity.json")
     archiveClassifier.set("smoke-mcp")
     destinationDirectory.set(layout.buildDirectory.dir("smoke"))
 }

@@ -489,3 +489,56 @@ extensions and remaining coverage. Frame/relocation details, world generation,
 remaining recipes/automation and most IC gate artwork are still outstanding;
 these results do not establish complete existing-content parity. The user's
 concurrent README edits are excluded from this change.
+
+## Frame movement, ore policy and crafting
+
+Continued the comparison on `cleanroom` against 1.21.1 `e631f983`. The user
+explicitly chose to keep 1.12 ore generation as a conformance exception after
+reviewing industrial-mod examples. Heights, frequency, vein parameters, filters,
+generation IDs and retrogen settings are unchanged. Marble Cave's newer active
+carver remains a separate outstanding port; Volcano is retained.
+
+Frame movement now follows actual world ticks and retains world blocks until
+finalization, including while an integrated game is paused. Actuator shares the
+Motor's reference power cost; destination cells remain part of descriptor-size
+accounting. Current-voltage activation, front-face connections, orientation and
+complete working-state descriptions match the newer mover behavior. Vetoes,
+direction-aware/lifecycle controllers, unload cancellation and late/duplicate
+packet handling are covered. Existing configuration and capability registrations
+remain available, with a new-config default move limit of 1,024.
+
+The old relocation path discarded the result of immutable `BlockPos.offset` when
+moving scheduled ticks. Silent storage writes also bypassed height, light and
+dirty-state updates. These are corrected, including both sides of cross-chunk
+moves. Finalization rechecks destinations to avoid overwriting a newly placed
+obstruction. Entity pushing uses the reference row search area and supports down
+movement. Multipart frame mining now uses normal block break progress; strength
+and resistance match the reference.
+
+The crafting inventory contains 517 JSON recipes: 456 static counterpart matches,
+16 custom backpack recolors and 45 retained recipes without an output counterpart
+in the pinned ProjectRed data. Sixty-two existing static recipes and sixteen dye
+factories were updated. A reverse comparison added 32 missing recipes for the
+already-existing colored Framed Bundled Cables. Normalized content hashes and
+reference blob IDs are recorded in RECIPE_COMPARISON.json. Container tools keep
+independent names/NBT; Exploration tools follow final-use break, normal repair,
+material-alias and saw-enchantability rules. Silver smelting XP is 0.7.
+
+Verification passed in development and in the installed Cleanroom/SRG instance
+without JEI. The server executes all 456 source-pinned static crafting fixtures,
+checks missing ingredients and strict microblock inputs, tries every backpack
+color pair with tagged dye/contents, and checks every wool color, tool wear and
+foreign repair aliases. Frame cases cover six directions, sixteen-tick completion,
+tile contents, scheduled ticks, vetoes/controllers, boundaries, cancellation,
+changed destinations, row counts, power, mining, heights, lighting and chunk saves.
+The lighting fixture loads Vanilla's required 17-block neighborhood before
+testing propagation; otherwise Vanilla refuses to initialize it.
+
+The native client covers animated/finished frame rendering, pause/resume, chest
+arrival and cancellation packets. Screenshots are captured on render completion
+at a paused intermediate position and after finalization; capturing from a game
+tick could otherwise show a stale framebuffer. Both images were inspected. The
+broader client suite still renders 459 creative variants and exercises existing
+IC, production, migration and pneumatic paths. The one-jar distribution check
+passes with the relocated AT and matching module versions. The user's concurrent
+README edits remain excluded.

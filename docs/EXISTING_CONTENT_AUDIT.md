@@ -9,6 +9,10 @@ The working branch is `cleanroom`. The earlier migration and Kappa audit remain
 applicable. This comparison found further differences, so those earlier results
 must not be read as certification of full 1.21.1 conformance.
 
+The subsequent [frame/world-generation/recipe comparison](FRAME_WORLDGEN_RECIPE_AUDIT.md)
+covers movement and static crafting in more detail. The user has now explicitly
+chosen to retain 1.12 ore generation as an exception to the reference policy.
+
 ## Differences addressed in this pass
 
 | Area | Reference and resulting behavior | Evidence |
@@ -83,14 +87,15 @@ audit. Continue these before prioritizing new-version-only additions:
 - Compare the remaining sequential/bundled/array gate edge cases and complete
   wire-network propagation scenarios, including notifications across unloads.
 - Compare Project Bench/Deployer/Fire Starter inventory and interaction details,
-  frame movement/relocation failures and all machine automation/GUI paths.
-- Finish recipe, drops and crafting-remainder comparisons across existing
-  registrations. Tin and silver raw-item loot depends on adding the newer raw
+  external frame tile-mover compatibility and other machine automation/GUI paths.
+- Continue custom machine-recipe/drop and dependency-owned crafting-remainder
+  comparisons after the static crafting pass. Tin and silver raw-item loot depends on adding the newer raw
   items; existing metal ores keep dropping their blocks until that connected
   change is implemented. Do not introduce unusable drops by changing only half
   the chain.
-- Compare world-generation distributions within 1.12's available world height
-  and biome APIs. New deepslate/raw-metal content remains deferred.
+- Ore generation distributions are compared and intentionally retained under the
+  user's 1.12 exception. A full newer Marble Cave carver remains outstanding;
+  Volcano and existing filters/retrogen are retained. New deepslate/raw-metal content remains deferred.
 - Modern vanilla walls have low/tall connections, different post/shape rules and
   waterlogging. The current wall implementation retains 1.12 wall geometry and
   state encoding while fixing material properties and connections. Full modern

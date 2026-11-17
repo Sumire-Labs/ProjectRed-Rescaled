@@ -6,31 +6,27 @@
 		"count": 1
 	},
 	"pattern": [
-		"ihi",
-		"cpc",
-		"crc"
+		"SCS",
+		"SPS",
+		"SRS"
 	],
 	"key": {
-		"i": {
-			"type": "forge:ore_dict",
-			"ore": "ingotIron"
+		"C": {
+			"type": "minecraft:item",
+			"item": "minecraft:chest"
 		},
-		"p": {
+		"P": {
 			"type": "minecraft:item",
 			"item": "minecraft:piston",
 			"data": 0
 		},
-		"c": {
-			"type": "forge:ore_dict",
-			"ore": "cobblestone"
-		},
-		"h": {
-			"type": "forge:ore_dict",
-			"ore": "chestWood"
-		},
-		"r": {
+		"R": {
 			"type": "forge:ore_dict",
 			"ore": "dustRedstone"
+		},
+		"S": {
+			"type": "forge:ore_dict",
+			"ore": "cobblestone"
 		}
 	}
 }

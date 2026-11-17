@@ -12,9 +12,8 @@
 	],
 	"key": {
 		"S": {
-			"type": "minecraft:item",
-			"item": "minecraft:string",
-			"data": 0
+			"type": "forge:ore_dict",
+			"ore": "string"
 		},
 		"W": {
 			"type": "forge:ore_dict",

@@ -33,6 +33,7 @@ val verifyDistribution = tasks.register("verifyDistribution") {
             check(jar.manifest.mainAttributes.getValue("ContainedDeps").split(' ').contains(engineName)) { "IC engine is not declared as a contained dependency" }
             check(jar.getJarEntry("mrtjp/projectred/fabrication/engine/compile/QuietStepThroughAssembler.class") != null) { "Missing staged compiler adapter" }
             check(entries.none { it.name.startsWith("dan200/") || it.name.startsWith("mrtjp/projectred/verification/") }) { "Optional API stubs or regression tests leaked into the runtime jar" }
+            check(jar.getJarEntry("recipe-parity.json") == null) { "Recipe test fixture leaked into the runtime jar" }
             val classes = entries.filter { it.name.startsWith("mrtjp/projectred/") && it.name.endsWith(".class") }
             check(classes.size > 500) { "Module classes missing from distribution" }
             check(entries.count { it.name.endsWith(".tasty") } > 150) { "Scala 3 metadata missing" }

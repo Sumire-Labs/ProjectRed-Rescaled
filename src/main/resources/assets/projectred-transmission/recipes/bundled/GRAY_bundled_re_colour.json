@@ -8,16 +8,11 @@
 	"ingredients": [
 		{
 			"type": "forge:ore_dict",
-			"ore": "dyeGray"
-		},
-		{
-			"type": "forge:ore_dict",
 			"ore": "projredBundledCable"
 		},
 		{
-			"type": "minecraft:item",
-			"item": "minecraft:string",
-			"data": 0
+			"type": "forge:ore_dict",
+			"ore": "dyeGray"
 		}
 	]
 }

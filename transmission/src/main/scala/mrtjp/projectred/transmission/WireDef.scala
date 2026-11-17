@@ -71,6 +71,7 @@ object WireDef extends ItemDefinition
     val oreDictDefinitionInsulated = "projredInsulatedWire"
     val oreDictDefinitionInsFramed = "projredInsFramedWire"
     val oreDictDefinitionBundled = "projredBundledCable"
+    val oreDictDefinitionFramedBundled = "projredFramedBundledCable"
 
     def initOreDict(): Unit =
     {
@@ -78,7 +79,10 @@ object WireDef extends ItemDefinition
             if w.hasFramedForm then OreDictionary.registerOre(oreDictDefinitionInsFramed, w.makeFramedStack)
             OreDictionary.registerOre(oreDictDefinitionInsulated, w.makeStack)
         }
-        for w <- BUNDLED_WIRES do OreDictionary.registerOre(oreDictDefinitionBundled, w.makeStack)
+        for w <- BUNDLED_WIRES do {
+            OreDictionary.registerOre(oreDictDefinitionBundled, w.makeStack)
+            if w.hasFramedForm then OreDictionary.registerOre(oreDictDefinitionFramedBundled,w.makeFramedStack)
+        }
     }
 
     def apply(wireType:ResourceLocation, framedType:ResourceLocation, thickness:Int, itemColour:Int, textures:String*) =

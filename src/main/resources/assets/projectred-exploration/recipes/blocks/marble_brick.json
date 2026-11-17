@@ -6,13 +6,14 @@
 		"count": 4
 	},
 	"pattern": [
-		"bb",
-		"bb"
+		"BB",
+		"BB"
 	],
 	"key": {
-		"b": {
-			"type": "forge:ore_dict",
-			"ore": "stoneMarble"
+		"B": {
+			"type": "minecraft:item",
+			"item": "projectred-exploration:stone",
+			"data": 0
 		}
 	}
 }

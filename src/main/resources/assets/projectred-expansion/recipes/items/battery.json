@@ -6,23 +6,22 @@
 		"count": 1
 	},
 	"pattern": [
-		"ete",
-		"ece",
-		"ete"
+		"ETE",
+		"ECE",
+		"ETE"
 	],
 	"key": {
-		"e": {
-			"type": "minecraft:item",
-			"item": "projectred-core:resource_item",
-			"data": 105
-		},
-		"t": {
-			"type": "forge:ore_dict",
-			"ore": "ingotTin"
-		},
-		"c": {
+		"C": {
 			"type": "forge:ore_dict",
 			"ore": "ingotCopper"
+		},
+		"E": {
+			"type": "forge:ore_dict",
+			"ore": "dustElectrotine"
+		},
+		"T": {
+			"type": "forge:ore_dict",
+			"ore": "ingotTin"
 		}
 	}
 }

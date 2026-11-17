@@ -6,13 +6,16 @@
 package mrtjp.projectred.relocation
 
 import net.minecraftforge.client.event.RenderWorldLastEvent
-import net.minecraftforge.event.world.{ChunkWatchEvent, WorldEvent}
+import net.minecraftforge.event.world.{ChunkEvent,ChunkWatchEvent, WorldEvent}
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 object RelocationEventHandler
 {
+    @SubscribeEvent
+    def chunkUnload(event:ChunkEvent.Unload):Unit =
+        MovementManager.onChunkUnload(event.getWorld,event.getChunk.getPos)
     @SubscribeEvent
     def worldUnload(event:WorldEvent.Unload): Unit =
     {
@@ -37,22 +40,24 @@ object RelocationEventHandler
     {
         if event.phase == TickEvent.Phase.END then {
             RelocationSPH.onTickEnd()
-            MovementManager.onTick(false)
         }
     }
 
     @SubscribeEvent
     def worldTick(event:TickEvent.WorldTickEvent): Unit =
     {
-        //    if (event.side.isServer && event.phase == TickEvent.Phase.END) {
-        //      RelocationSPH.onTickEnd()
-        //      MovementManager2.onTick(false)
-        //    }
+        if !event.world.isRemote && event.phase==TickEvent.Phase.END then
+            MovementManager.onWorldTick(event.world)
     }
 }
 
 object RelocationClientEventHandler
 {
+    @SubscribeEvent
+    @SideOnly(Side.CLIENT)
+    def worldUnload(event:WorldEvent.Unload):Unit =
+        if event.getWorld.isRemote then MovingRenderer.onWorldUnload(event.getWorld)
+
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
     def onRenderTick(e:TickEvent.RenderTickEvent): Unit =
@@ -75,8 +80,9 @@ object RelocationClientEventHandler
     @SideOnly(Side.CLIENT)
     def clientTick(event:TickEvent.ClientTickEvent): Unit =
     {
-        if event.phase == TickEvent.Phase.END then
-            MovementManager.onTick(true) //TODO call from better place. This moves blocks even when client is paused
+        val mc=net.minecraft.client.Minecraft.getMinecraft
+        if event.phase == TickEvent.Phase.END && mc.world!=null && !mc.isGamePaused then
+            MovementManager.onWorldTick(mc.world)
     }
 
     @SubscribeEvent

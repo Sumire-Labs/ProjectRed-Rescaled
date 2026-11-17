@@ -6,19 +6,18 @@
 		"count": 1
 	},
 	"pattern": [
-		" m ",
-		"  m",
-		"sm "
+		" M ",
+		"  M",
+		"SM "
 	],
 	"key": {
-		"s": {
+		"M": {
+			"type": "forge:ore_dict",
+			"ore": "cobblestone"
+		},
+		"S": {
 			"type": "forge:ore_dict",
 			"ore": "stickWood"
-		},
-		"m": {
-			"type": "minecraft:item",
-			"item": "minecraft:flint",
-			"data": 0
 		}
 	}
 }

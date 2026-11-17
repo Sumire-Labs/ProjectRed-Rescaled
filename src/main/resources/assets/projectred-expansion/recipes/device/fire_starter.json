@@ -6,30 +6,26 @@
 		"count": 1
 	},
 	"pattern": [
-		"nfn",
-		"cpc",
-		"crc"
+		"NNN",
+		"CFC",
+		"CRC"
 	],
 	"key": {
-		"n": {
-			"type": "forge:ore_dict",
-			"ore": "netherrack"
-		},
-		"f": {
+		"C": {
 			"type": "minecraft:item",
-			"item": "minecraft:flint_and_steel",
+			"item": "minecraft:cobblestone",
 			"data": 0
 		},
-		"p": {
+		"F": {
 			"type": "minecraft:item",
-			"item": "projectred-expansion:machine2",
-			"data": 2
+			"item": "minecraft:flint_and_steel",
+			"data": 32767
 		},
-		"c": {
-			"type": "forge:ore_dict",
-			"ore": "cobblestone"
+		"N": {
+			"type": "minecraft:item",
+			"item": "minecraft:netherrack"
 		},
-		"r": {
+		"R": {
 			"type": "forge:ore_dict",
 			"ore": "dustRedstone"
 		}

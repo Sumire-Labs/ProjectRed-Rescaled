@@ -7,8 +7,9 @@
 	},
 	"ingredients": [
 		{
-			"type": "forge:ore_dict",
-			"ore": "blockRuby"
+			"type": "minecraft:item",
+			"item": "projectred-exploration:stone",
+			"data": 5
 		}
 	]
 }

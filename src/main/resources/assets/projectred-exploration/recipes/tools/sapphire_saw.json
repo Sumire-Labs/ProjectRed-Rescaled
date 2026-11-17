@@ -6,21 +6,21 @@
 		"count": 1
 	},
 	"pattern": [
-		"srr",
-		"sbb"
+		"SRR",
+		"SMM"
 	],
 	"key": {
-		"s": {
-			"type": "forge:ore_dict",
-			"ore": "stickWood"
-		},
-		"r": {
-			"type": "forge:ore_dict",
-			"ore": "rodStone"
-		},
-		"b": {
+		"M": {
 			"type": "forge:ore_dict",
 			"ore": "gemSapphire"
+		},
+		"R": {
+			"type": "minecraft:item",
+			"item": "microblockcbe:stone_rod"
+		},
+		"S": {
+			"type": "forge:ore_dict",
+			"ore": "stickWood"
 		}
 	}
 }

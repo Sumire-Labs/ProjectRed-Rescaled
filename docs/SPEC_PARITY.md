@@ -19,6 +19,12 @@ pass, its power/lamp/Workbench/Exploration corrections and the remaining coverag
 Existing features without a direct newer counterpart are retained as extensions,
 following the user's explicit preference. Their absence is not a removal request.
 
+[FRAME_WORLDGEN_RECIPE_AUDIT.md](FRAME_WORLDGEN_RECIPE_AUDIT.md) records the frame
+and crafting comparison. The user has explicitly exempted ore generation from
+1.21.1 conformance: keep the existing 1.12 distribution, filters and retrogen
+settings. This exception does not revert the newer drops, Fortune or smelting
+rules.
+
 ## Current comparison
 
 | Area | Implemented comparison | Remaining work |
@@ -30,8 +36,10 @@ following the user's explicit preference. Their absence is not a removal request
 | Pneumatic Tubes | Newer geometry, routing and return-buffer delivery; all nine old pipe types load as modern tubes. Filtered Importers migrate to ordinary Importers with recovery data. New tube recipe and device transfers follow the pinned source | Continue full routing/insertion/bouncing audits and larger-network checks; test additional historical codecs and inventories |
 | Shared power and charging | Native capacitive network, conductor cache, Charging Bench rotation/storage/side access, Battery Box transfer persistence, and 100-watt Fabrication processing; old voltage/pending-current conversion | Wider multi-machine networks, other retained generators and historical saves |
 | Smart Lamps | Reference color math and world/item palettes, fixed halo alpha, quantized lit faces, six orientations and renderer bounds/distance | Remaining recipes/drops and integration-specific adapters; Pulsar still needs its own Smart Lamp adapter |
-| Decorative walls / Exploration | Wall material properties/tool tiers/sounds, connectivity, gem/dust loot and Fortune, sickle combat attributes | Modern wall geometry/waterlogging, world generation, raw-metal chain and remaining recipes/tools |
-| Other existing content | No claim of full conformance | Audit gates/timers, wire propagation, machines, tools, recipes, world generation, relocation, inventories, drops, GUI controls and automation |
+| Decorative walls / Exploration | Wall material properties/tool tiers/sounds, connectivity, gem/dust loot and Fortune, sickle combat attributes; ore generation retained by policy | Modern wall geometry/waterlogging, full newer marble cave carver, raw-metal chain and remaining tools |
+| Frames | Reference movement costs/voltage trigger, connections, controllers, finalization, lifecycle and pause behavior; height/light/save updates; full descriptions and wider row codec | External tile-mover compatibility and historical saves; validate the native client/installed distribution for each change |
+| Crafting | Static comparison and fixtures for 456 counterpart recipes, including 32 missing recipes for existing framed bundled cables; dynamic backpack dyeing and tool containers/repairs | Dependency-owned container behavior, custom machine recipes and real saved crafting plans |
+| Other existing content | No claim of full conformance | Audit remaining gate/timer and propagation edge cases, machines, custom recipes, inventories, drops, GUI controls and automation; full newer marble cave carver remains outstanding |
 
 Old registrations now serve as save readers, aliases and retired configuration
 items. They do not run the old routing or direct IC manufacturing systems. The

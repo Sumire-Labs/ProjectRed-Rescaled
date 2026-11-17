@@ -6,14 +6,20 @@
 		"count": 1
 	},
 	"pattern": [
-		"iii",
-		"www",
+		"sss",
+		"wbw",
 		"www"
 	],
 	"key": {
-		"i": {
-			"type": "forge:ore_dict",
-			"ore": "blockIron"
+		"b": {
+			"type": "minecraft:item",
+			"item": "projectred-fabrication:ic_blueprint",
+			"data": 0
+		},
+		"s": {
+			"type": "minecraft:item",
+			"item": "minecraft:stone",
+			"data": 0
 		},
 		"w": {
 			"type": "forge:ore_dict",

@@ -6,19 +6,18 @@
 		"count": 12
 	},
 	"pattern": [
-		"WrW",
-		"WrW",
-		"WrW"
+		"WRW",
+		"WRW",
+		"WRW"
 	],
 	"key": {
-		"W": {
-			"type": "minecraft:item",
-			"item": "minecraft:wool",
-			"data": 4
-		},
-		"r": {
+		"R": {
 			"type": "forge:ore_dict",
 			"ore": "ingotRedAlloy"
+		},
+		"W": {
+			"type": "forge:ore_dict",
+			"ore": "woolYellow"
 		}
 	}
 }

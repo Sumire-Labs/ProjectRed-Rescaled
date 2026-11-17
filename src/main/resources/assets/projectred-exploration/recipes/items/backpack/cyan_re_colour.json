@@ -1,5 +1,5 @@
 {
-	"type": "projectred-core:shapeless_ore_nbt_copy",
+	"type": "projectred-exploration:backpack_dye",
 	"result": {
 		"item": "projectred-exploration:backpack",
 		"data": 9,

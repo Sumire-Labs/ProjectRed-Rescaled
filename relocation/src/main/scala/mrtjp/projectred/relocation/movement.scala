@@ -16,7 +16,7 @@ import mrtjp.projectred.api.{IConditionallyMovable, IMovementCallback, IMovement
 import net.minecraft.client.Minecraft
 import net.minecraft.init.Blocks
 import net.minecraft.util.EnumFacing
-import net.minecraft.util.math.{BlockPos, ChunkPos}
+import net.minecraft.util.math.{AxisAlignedBB,BlockPos, ChunkPos}
 import net.minecraft.world.{NextTickListEntry, World, WorldServer}
 import net.minecraftforge.common.DimensionManager
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
@@ -50,7 +50,7 @@ object MovementManager
     private def getClientWorld(dim:Int):World =
     {
         val w = Minecraft.getMinecraft.world
-        if w.provider.getDimension == dim then w else null
+        if w != null && w.provider.getDimension == dim then w else null
     }
 
     def isMoving(w:World, pos:BlockPos):Boolean = getWorldStructs(w).contains(pos)
@@ -93,7 +93,14 @@ object MovementManager
             val id = in.readUShort()
             getWorldStructs(w).structs.find(_.id == id) match {
                 case Some(struct) => clientCycleMove(w, struct)
-                case None => throw new RuntimeException(s"DC: Moving structure with id $id was not found client-side.")
+                case None => // The reference tolerates execution for an unknown/stale structure.
+            }
+        case 3 =>
+            val id = in.readUShort()
+            getWorldStructs(w).structs.find(_.id == id).foreach { struct =>
+                getWorldStructs(w).removeStruct(struct)
+                struct.cancel(w)
+                for b <- struct.allBlocks do w.markBlockRangeForRenderUpdate(b,b)
             }
         case _ => throw new RuntimeException(s"DC: Packet with ID $key was not handled. " +
                 s"Skipped ${in.asInstanceOf[PacketCustom].array().length} bytes.")
@@ -121,7 +128,10 @@ object MovementManager
 
     def tryStartMove(w:World, blocks:Set[BlockPos], moveDir:Int, speed:Double, c:IMovementCallback):Boolean =
     {
+        if w.isRemote || moveDir<0 || moveDir>5 || !java.lang.Double.isFinite(speed) || speed<=0 || speed>=1 || blocks.isEmpty then return false
         if blocks.size > RelocationConfig.moveLimit then return false
+        val direction=EnumFacing.VALUES(moveDir)
+        if blocks.exists(b=> isMoving(w,b) || isMoving(w,b.offset(direction))) then return false
 
         val map = MHashMap[(Int, Int), MSet[Int]]()
         for b <- blocks do
@@ -139,6 +149,7 @@ object MovementManager
         }
 
         val rows = rowB.result()
+        if rows.size>65535 || rows.exists(_.size>65535) then return false
         if rows.exists(!_.canMove(w)) then return false
 
         val struct = new BlockStruct
@@ -149,27 +160,29 @@ object MovementManager
         addStructToWorld(w, struct)
         sendStruct(w, struct)
 
-        for r <- rows do TileMovingRow.setBlockForRow(w, r)
         true
     }
 
     def onTick(isClient:Boolean): Unit =
     {
-        val map = relocationMap(isClient)
-        for (dim, ws) <- map do if ws.nonEmpty then {
-            ws.pushAll()
-            val world = getWorld(dim, isClient)
-            if world != null then for bs <- ws.structs do for br <- bs.rows do
-                br.pushEntities(world, bs.progress)
+        for dim<-relocationMap(isClient).keys.toVector do {
+            val world=getWorld(dim,isClient)
+            if world!=null then onWorldTick(world)
         }
+    }
 
-        if !isClient then {
-            val fin = map.map(pair => (pair._1, pair._2.removeFinished())).filter(_._2.nonEmpty)
-            for (dim, b) <- fin do {
-                val w = getWorld(dim, isClient = false)
-                if w != null then for s <- b do {
-                    cycleMove(w, s)
-                    sendCycle(w, s)
+    def onWorldTick(w:World):Unit = {
+        relocationMap(w.isRemote).get(w.provider.getDimension).foreach { ws=>
+            ws.pushAll()
+            for bs<-ws.structs;br<-bs.rows do br.pushEntities(w,bs.progress,bs.progressDelta)
+            if !w.isRemote then for s<-ws.removeFinished() do {
+                if s.rows.forall(_.canFinish(w)) then {
+                    cycleMove(w,s)
+                    sendCycle(w,s)
+                } else {
+                    s.cancel(w)
+                    RelocationSPH.getStream(w,s.getChunks,3).writeShort(s.id)
+                    RelocationSPH.forceSendData()
                 }
             }
         }
@@ -177,19 +190,35 @@ object MovementManager
 
     def onWorldUnload(w:World): Unit =
     {
-        getWorldStructs(w).clear()
+        relocationMap(w.isRemote).remove(w.provider.getDimension).foreach(_.structs.foreach(_.cancel(w)))
+    }
+
+    def onChunkUnload(w:World,chunk:ChunkPos):Unit = {
+        if w.isRemote then return
+        relocationMap(false).get(w.provider.getDimension).foreach { ws =>
+            for s<-ws.structs if s.getChunks.contains(chunk) do {
+                ws.removeStruct(s)
+                s.cancel(w)
+                RelocationSPH.getStream(w,s.getChunks,3).writeShort(s.id)
+                RelocationSPH.forceSendData()
+            }
+        }
     }
 
     private def clientCycleMove(w:World, struct:BlockStruct): Unit =
     {
         getWorldStructs(w).removeStruct(struct)
-        struct.rows.foreach(_.pushEntities(w, 1.0))
+        struct.rows.foreach(_.pushEntities(w,1.0,math.max(0D,1D-struct.progress)))
         cycleMove(w, struct)
     }
 
     private def cycleMove(w:World, struct:BlockStruct): Unit =
     {
         struct.doMove(w)
+        // Silent storage writes bypass Chunk#setBlockState's height-map maintenance.
+        // Refresh columns before post-move hooks query the relocated tiles' surroundings.
+        for (((x,z),column) <- struct.allBlocks.groupBy(b=>(b.getX,b.getZ))) do
+            w.getChunk(column.head).relightBlock(x&15,column.map(_.getY).max+1,z&15)
         struct.postMove(w)
         struct.endMove(w)
 
@@ -198,6 +227,8 @@ object MovementManager
         val changes = MSet[BlockPos]()
         for r <- struct.rows do r.cacheChanges(w, changes)
         for bc <- changes do w.neighborChanged(bc, Blocks.AIR, bc) // FIXME: Update source block?
+        for pos<-struct.allBlocks do w.checkLight(pos)
+        for chunk<-struct.getChunks do w.getChunk(chunk.x,chunk.z).setModified(true)
 
         if w.isRemote then for b <- struct.allBlocks do {
             Minecraft.getMinecraft.renderGlobal.markBlockRangeForRenderUpdate(
@@ -233,8 +264,7 @@ object MovementManager
                 for tick <- scheduledTicks do {
                     val bc = tick.position
                     if blocks(bc) then {
-                        bc.offset(dir)
-                        tick.position = bc
+                        tick.position = bc.offset(dir)
                     }
                 }
 
@@ -277,7 +307,7 @@ class WorldStructs
 
     def addStruct(b:BlockStruct):Unit =
     {
-        structs += b
+        structs = structs.filterNot(_.id==b.id)+b
     }
 
     def pushAll():Unit =
@@ -348,6 +378,8 @@ class BlockStruct
     var callback:WeakReference[IMovementCallback] = WeakReference(null)
 
     var progress = 0.0D
+    var progressDelta = 0.0D
+    private var cancelled = false
 
     lazy val allBlocks:Set[BlockPos] = rows.flatMap(_.allBlocks)
     lazy val preMoveBlocks:Set[BlockPos] = rows.flatMap(_.preMoveBlocks)
@@ -363,10 +395,22 @@ class BlockStruct
 
     def push(): Unit =
     {
-        progress = math.min(1.0, progress + speed)
+        val next=math.min(1.0,progress+speed)
+        progressDelta=next-progress
+        progress=next
     }
 
-    def isFinished:Boolean = progress >= 1.0D
+    def isFinished:Boolean = cancelled || progress >= 1.0D
+
+    def cancel(w:World):Unit = {
+        cancelled = true
+        if !w.isRemote then {
+            callback match {
+                case WeakReference(c) => c.onMovementFinished()
+                case _ =>
+            }
+        }
+    }
 
     def getChunks:Set[ChunkPos] =
     {
@@ -378,11 +422,17 @@ class BlockStruct
 
     def onAdded(w:World): Unit =
     {
-        if !w.isRemote then callback match {
-            case WeakReference(c) =>
-                c.setDescriptor(new MoveDesc(this))
-                c.onMovementStarted()
-            case _ =>
+        if !w.isRemote then {
+            callback match {
+                case WeakReference(c) =>
+                    c.setDescriptor(new MoveDesc(this))
+                    c.onMovementStarted()
+                case _ =>
+            }
+            for pos<-preMoveBlocks do {
+                val controller=MovementManager.getConditionallyMovable(w,pos)
+                if controller!=null then controller.onMovementStarted(w,pos,moveDir)
+            }
         }
     }
 
@@ -399,9 +449,15 @@ class BlockStruct
     def endMove(w:World): Unit =
     {
         for r <- rows do r.endMove(w)
-        if !w.isRemote then callback match {
-            case WeakReference(c) => c.onMovementFinished()
-            case _ =>
+        if !w.isRemote then {
+            for pos<-postMoveBlocks do {
+                val controller=MovementManager.getConditionallyMovable(w,pos)
+                if controller!=null then controller.onMovementFinished(w,pos)
+            }
+            callback match {
+                case WeakReference(c) => c.onMovementFinished()
+                case _ =>
+            }
         }
     }
 
@@ -409,12 +465,13 @@ class BlockStruct
         case that:BlockStruct => id == that.id
         case _ => false
     }
+    override def hashCode():Int = id
 
     def writeDesc(out:MCDataOutput): Unit =
     {
         out.writeFloat(progress.toFloat)
         out.writeFloat(speed.toFloat)
-        out.writeByte(rows.size)
+        out.writeShort(rows.size)
         for r <- rows do {
             out.writePos(r.pos)
             out.writeByte(r.moveDir.getIndex)
@@ -427,14 +484,15 @@ class BlockStruct
         progress = in.readFloat()
         speed = in.readFloat()
         val rb = Set.newBuilder[BlockRow]
-        for _ <- 0 until in.readUByte() do
-            rb += new BlockRow(in.readPos(), EnumFacing.byIndex(in.readUByte()), in.readShort())
+        for _ <- 0 until in.readUShort() do
+            rb += new BlockRow(in.readPos(), EnumFacing.byIndex(in.readUByte()), in.readUShort())
         rows = rb.result()
     }
 }
 
 class BlockRow(val pos:BlockPos, val moveDir:EnumFacing, val size:Int)
 {
+    private var previousProgress=0D
     lazy val allBlocks:IndexedSeq[BlockPos] = 0 to size map { i => pos.offset(moveDir.getOpposite, i) }
     lazy val preMoveBlocks:IndexedSeq[BlockPos] = allBlocks drop 1
     lazy val postMoveBlocks:IndexedSeq[BlockPos] = allBlocks dropRight 1
@@ -458,20 +516,43 @@ class BlockRow(val pos:BlockPos, val moveDir:EnumFacing, val size:Int)
 
     def pushEntities(w:World, progress:Double): Unit =
     {
-        WorldLib.uncheckedGetTileEntity(w, pos) match {
-            case te:TileMovingRow => te.pushEntities(this, progress)
-            case _ =>
+        pushEntities(w,progress,math.max(0D,progress-previousProgress))
+    }
+
+    def pushEntities(w:World,progress:Double,delta:Double):Unit = {
+        val norm=moveDir.getDirectionVec
+        // The reference search includes one trailing cell beyond the source row.
+        val bounds=new AxisAlignedBB(preMoveBlocks.head).union(new AxisAlignedBB(pos.offset(moveDir.getOpposite,size+1)))
+            .offset(norm.getX*progress,norm.getY*progress,norm.getZ*progress)
+        val search=bounds.grow(norm.getX/16D,1/16D,norm.getZ/16D)
+        for entity<-w.getEntitiesWithinAABBExcludingEntity(null,search).asScala do {
+            val box=entity.getEntityBoundingBox
+            val collision=moveDir match {
+                case EnumFacing.DOWN => box.maxY-bounds.minY
+                case EnumFacing.UP => bounds.maxY-box.minY
+                case EnumFacing.NORTH => box.maxZ-bounds.minZ
+                case EnumFacing.SOUTH => bounds.maxZ-box.minZ
+                case EnumFacing.WEST => box.maxX-bounds.minX
+                case EnumFacing.EAST => bounds.maxX-box.minX
+            }
+            val distance=if bounds.intersects(box) then math.max(collision,delta) else delta
+            entity.move(net.minecraft.entity.MoverType.PISTON,norm.getX*distance,norm.getY*distance,norm.getZ*distance)
         }
+        previousProgress=progress
+    }
+
+    def canFinish(w:World):Boolean = {
+        allBlocks.forall(b=> b.getY>=0 && b.getY<math.min(256,w.getHeight) && w.isBlockLoaded(b)) &&
+            MovingTileRegistry.canRunOverBlock(w,pos)
     }
 
     def canMove(w:World):Boolean =
     {
-        if !MovingTileRegistry.canRunOverBlock(w, pos) then
-            return false
+        if !canFinish(w) then return false
 
         if !preMoveBlocks.forall { b =>
             val movable = MovementManager.getConditionallyMovable(w, b)
-            movable == null || movable.isMovable(w, b)
+            MovingTileRegistry.canMove(w,b) && (movable == null || movable.isMovable(w,b,moveDir))
         } then return false
 
         true

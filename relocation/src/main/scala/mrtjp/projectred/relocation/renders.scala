@@ -45,6 +45,15 @@ object MovingRenderer
 
     private var frame = 0.0f
 
+    def onWorldUnload(world:World):Unit = {
+        if oldWorld eq world then {
+            oldWorld=null
+            movingWorld=null
+            isRendering=false
+            allowQueuedBlockRender=false
+        }
+    }
+
     def init(): Unit =
     {
         if !initialized then {

@@ -36,6 +36,12 @@ class CoreProxy_server extends IProxy
         ForgeRegistries.ITEMS.register(itemMultimeter.setRegistryName("multimeter"))
 
         /* OreDictionary */
+        val woolColors=Array("White","Orange","Magenta","LightBlue","Yellow","Lime","Pink","Gray","LightGray","Cyan","Purple","Blue","Brown","Green","Red","Black")
+        for i<-0 until 16 do {
+            val wool=new net.minecraft.item.ItemStack(Blocks.WOOL,1,i)
+            OreDictionary.registerOre("wool"+woolColors(i),wool)
+            OreDictionary.registerOre("blockWool",wool)
+        }
         for i <- 0 until 16 do
             OreDictionary.registerOre(PartDefs.oreDictDefinitionIllumar, PartDefs.ILLUMARS(i).makeStack)
 

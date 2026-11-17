@@ -7,6 +7,8 @@ import java.nio.file.{Files, Path}
 @Mod(modid="projectred_smoke", name="ProjectRed regression checks", version="1", dependencies="required-after:projectred-core;required-after:projectred-expansion;required-after:projectred-fabrication")
 class ServerSmokeMod {
     @Mod.EventHandler def prepare(event:net.minecraftforge.fml.common.event.FMLPreInitializationEvent):Unit = {
+        net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(classOf[FrameMovementChecks.Controller],
+            new net.minecraft.util.ResourceLocation("projectred_smoke:movement_controller"))
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(classOf[DelayedLegacyPrinter],
             new net.minecraft.util.ResourceLocation("projectred_smoke:delayed_printer"))
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(classOf[DelayedLegacyFiltered],
@@ -34,9 +36,11 @@ class ServerSmokeMod {
             ArrayCellPulseChecks.run(server.getWorld(0))
             SmartLampChecks.run(server.getWorld(0))
             PowerParityChecks.run(server.getWorld(0))
+            FrameMovementChecks.run(server.getWorld(0))
             FabricationProductionChecks.run(server.getWorld(0))
             PneumaticChecks.run(server.getWorld(0))
             BackportRecipeChecks.run(server.getWorld(0))
+            RecipeParityChecks.run(server.getWorld(0))
             DecorativeWallChecks.run(server.getWorld(0))
             OreDropChecks.run(server.getWorld(0))
             AutoCrafterVisualChecks.run(server.getWorld(0))

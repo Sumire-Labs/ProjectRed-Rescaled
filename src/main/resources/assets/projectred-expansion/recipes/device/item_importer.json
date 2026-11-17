@@ -6,27 +6,27 @@
 		"count": 1
 	},
 	"pattern": [
-		"www",
-		"sps",
-		"srs"
+		"WWW",
+		"SPS",
+		"SRS"
 	],
 	"key": {
-		"w": {
-			"type": "forge:ore_dict",
-			"ore": "slabWood"
-		},
-		"s": {
-			"type": "forge:ore_dict",
-			"ore": "cobblestone"
-		},
-		"p": {
+		"P": {
 			"type": "minecraft:item",
 			"item": "minecraft:piston",
 			"data": 0
 		},
-		"r": {
+		"R": {
 			"type": "forge:ore_dict",
 			"ore": "dustRedstone"
+		},
+		"S": {
+			"type": "forge:ore_dict",
+			"ore": "cobblestone"
+		},
+		"W": {
+			"type": "forge:ore_dict",
+			"ore": "plankWood"
 		}
 	}
 }

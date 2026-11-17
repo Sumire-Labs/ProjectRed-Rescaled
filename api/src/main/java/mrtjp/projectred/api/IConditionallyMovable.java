@@ -1,6 +1,7 @@
 package mrtjp.projectred.api;
 
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 
 /**
@@ -23,4 +24,15 @@ public interface IConditionallyMovable
      * @return True if this block is in a movable state.
      */
     boolean isMovable(World w, BlockPos pos);
+
+    /** Direction-aware equivalent of the newer movement controller; old implementations remain valid. */
+    default boolean isMovable(World w, BlockPos pos, EnumFacing direction) {
+        return isMovable(w, pos);
+    }
+
+    /** Called on the server at the source position when the animation begins. */
+    default void onMovementStarted(World w, BlockPos pos, EnumFacing direction) { }
+
+    /** Called on the server at the destination after all blocks and tiles have moved. */
+    default void onMovementFinished(World w, BlockPos pos) { }
 }

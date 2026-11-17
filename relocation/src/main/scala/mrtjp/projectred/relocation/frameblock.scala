@@ -38,7 +38,6 @@ import scala.jdk.CollectionConverters.*
 
 class BlockFrame extends Block(Material.WOOD) with IFrame
 {
-    setResistance(5.0F)
     setHardness(2.0F)
     setSoundType(SoundType.WOOD)
     setCreativeTab(ProjectRedRelocation.tabRelocation)

@@ -6,24 +6,22 @@
 		"count": 12
 	},
 	"pattern": [
-		"bib",
-		"yiy",
-		"bib"
+		"BIB",
+		"YIY",
+		"BIB"
 	],
 	"key": {
-		"b": {
-			"type": "minecraft:item",
-			"item": "minecraft:wool",
-			"data": 11
+		"B": {
+			"type": "forge:ore_dict",
+			"ore": "woolBlue"
 		},
-		"i": {
+		"I": {
 			"type": "forge:ore_dict",
 			"ore": "ingotElectrotineAlloy"
 		},
-		"y": {
-			"type": "minecraft:item",
-			"item": "minecraft:wool",
-			"data": 4
+		"Y": {
+			"type": "forge:ore_dict",
+			"ore": "woolYellow"
 		}
 	}
 }

@@ -44,7 +44,7 @@ class FramePart extends TMultiPart with IFrame with TCuboidPart with TNormalOccl
     }
 
     override def getStrength(player:EntityPlayer, hit:CuboidRayTraceResult) =
-        player.getDigSpeed(ProjectRedRelocation.blockFrame.getDefaultState, new BlockPos(0, -1, 0))
+        ProjectRedRelocation.blockFrame.getDefaultState.getPlayerRelativeBlockHardness(player,player.getEntityWorld,new BlockPos(0,-1,0))
 
     override def getDrops = Seq(new ItemStack(ProjectRedRelocation.blockFrame)).asJava
     override def pickItem(hit:CuboidRayTraceResult) = new ItemStack(ProjectRedRelocation.blockFrame)
@@ -61,9 +61,8 @@ class FramePart extends TMultiPart with IFrame with TCuboidPart with TNormalOccl
     def sideOcclusionTest(side:Int) =
     {
         FramePart.sideOccludeTest = side
-        val fits = tile.canReplacePart(this, this)
-        FramePart.sideOccludeTest = -1
-        fits
+        try tile.canReplacePart(this, this)
+        finally FramePart.sideOccludeTest = -1
     }
 
     def sideOcclusionMask =

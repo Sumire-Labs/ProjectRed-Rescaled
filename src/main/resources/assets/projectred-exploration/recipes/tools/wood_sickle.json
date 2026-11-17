@@ -6,18 +6,18 @@
 		"count": 1
 	},
 	"pattern": [
-		" m ",
-		"  m",
-		"sm "
+		" M ",
+		"  M",
+		"SM "
 	],
 	"key": {
-		"s": {
+		"M": {
 			"type": "forge:ore_dict",
 			"ore": "stickWood"
 		},
-		"m": {
+		"S": {
 			"type": "forge:ore_dict",
-			"ore": "plankWood"
+			"ore": "stickWood"
 		}
 	}
 }

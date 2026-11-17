@@ -26,7 +26,7 @@ class TileFrameActuator extends TileMachine with TMotorTile
 
     override def getMoveDir = side^1
 
-    override def drawPower(size:Int) = cond.drawPower(200+20*size)
+    override def drawPower(size:Int) = cond.drawPower(100+10*size)
 }
 
 object RenderFrameActuator extends SimpleBlockRenderer

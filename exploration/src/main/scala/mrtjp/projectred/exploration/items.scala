@@ -9,7 +9,7 @@ import mrtjp.core.inventory.TInventory
 import mrtjp.core.item.ItemCore
 import mrtjp.core.world.WorldLib
 import mrtjp.projectred.ProjectRedExploration
-import mrtjp.projectred.core.{ItemCraftingDamage, PartDefs}
+import mrtjp.projectred.core.PartDefs
 import mrtjp.projectred.exploration.ArmorDefs.ArmorDef
 import mrtjp.projectred.exploration.ToolDefs.ToolDef
 import net.minecraft.block.*
@@ -250,8 +250,7 @@ trait TGemTool extends Item
 
     override def getIsRepairable(ist1:ItemStack, ist2:ItemStack) =
     {
-        if toolDef.repair.isItemEqual(ist2) then true
-        else false
+        RepairIngredients.tool(toolDef,ist2)
     }
 }
 
@@ -262,14 +261,12 @@ class ItemGemShovel(override val toolDef:ToolDef) extends Shovel(toolDef.mat) wi
 class ItemGemSword(override val toolDef:ToolDef) extends Sword(toolDef.mat) with TGemTool
 class ItemGemHoe(override val toolDef:ToolDef) extends ItemHoe(toolDef.mat) with TGemTool
 
-class ItemGemSaw(val toolDef:ToolDef) extends ItemCraftingDamage with Saw
+class ItemGemSaw(override val toolDef:ToolDef) extends ItemExplorationCraftingDamage with Saw with TGemTool
 {
-    setCreativeTab(ProjectRedExploration.tabExploration)
-    setTranslationKey("projectred.exploration."+toolDef.unlocal)
-    ForgeRegistries.ITEMS.register(setRegistryName(toolDef.registryName))
     setMaxDamage(toolDef.mat.getMaxUses)
 
     override def getCuttingStrength(item:ItemStack) = toolDef.mat.getHarvestLevel
+    override def getItemEnchantability() = toolDef.mat.getEnchantability
 }
 
 class ItemGemSickle(override val toolDef:ToolDef) extends ItemTool(1, -2.8F,toolDef.mat, new java.util.HashSet) with TGemTool
@@ -372,8 +369,7 @@ class ItemGemArmor(adef:ArmorDef, slot:EntityEquipmentSlot) extends ItemToolProx
 
     override def getIsRepairable(ist1:ItemStack, ist2:ItemStack) =
     {
-        if adef.repair.isItemEqual(ist2) then true
-        else false
+        RepairIngredients.armor(adef.repair,ist2)
     }
 
     override def getArmorTexture(stack: ItemStack, entity: Entity, slot: EntityEquipmentSlot, `type`: String): String = {
@@ -386,7 +382,7 @@ class ItemGemArmor(adef:ArmorDef, slot:EntityEquipmentSlot) extends ItemToolProx
     }
 }
 
-class ItemWoolGin extends ItemCraftingDamage
+class ItemWoolGin extends ItemExplorationCraftingDamage
 {
     setMaxDamage(128)
     setCreativeTab(ProjectRedExploration.tabExploration)
@@ -449,7 +445,7 @@ class ItemAthame() extends ItemSword(toolMaterialDiamond)
 
     override def getIsRepairable(stack:ItemStack, stack1:ItemStack):Boolean =
     {
-        stack1.isItemEqual(PartDefs.SILVERINGOT.makeStack)
+        RepairIngredients.matches("ingotSilver",stack1)
     }
 
     override def getItemEnchantability():Int = 30

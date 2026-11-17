@@ -47,12 +47,14 @@ trait TMotorTile extends TileMachine with TPoweredMachine with IFrame with IReds
     {
         super.writeDesc(out)
         out.writeBoolean(isCharged)
+        out.writeBoolean(isMoving)
     }
 
     abstract override def readDesc(in:MCDataInput): Unit =
     {
         super.readDesc(in)
         isCharged = in.readBoolean()
+        isMoving = in.readBoolean()
     }
 
     abstract override def read(in:MCDataInput, key:Int) =  key match
@@ -80,11 +82,14 @@ trait TMotorTile extends TileMachine with TPoweredMachine with IFrame with IReds
     override def onMovementFinished(): Unit =
     {
         isMoving = false
+        moveDesc = null
         sendStateUpdate()
     }
 
     abstract override def onNeighborBlockChange(): Unit =
     {
+        super.onNeighborBlockChange()
+        if getWorld.isRemote then return
         val oldPow = isPowered
 
         isPowered = false
@@ -95,8 +100,9 @@ trait TMotorTile extends TileMachine with TPoweredMachine with IFrame with IReds
                 break()
             }
         }}
+        if oldPow != isPowered then markDirty()
 
-        if !oldPow && isPowered && !isMoving && cond.canWork then {
+        if !oldPow && isPowered && !isMoving && (cond.voltage()*10).toInt>600 then {
             val moveBlockPos = getPos.offset(EnumFacing.values()(side^1))
             if !getWorld.isAirBlock(moveBlockPos) then {
                 if !ProjectRedAPI.relocationAPI.isMoving(getWorld, moveBlockPos) &&
@@ -107,13 +113,14 @@ trait TMotorTile extends TileMachine with TPoweredMachine with IFrame with IReds
 
                     val r = ProjectRedAPI.relocationAPI.getRelocator
                     r.push()
-                    r.setWorld(getWorld)
-                    r.setDirection(getMoveDir)
-                    r.setSpeed(1/16D)
-                    r.setCallback(this)
-                    r.addBlocks(blocks)
-                    r.execute()
-                    r.pop()
+                    try {
+                        r.setWorld(getWorld)
+                        r.setDirection(getMoveDir)
+                        r.setSpeed(1/16D)
+                        r.setCallback(this)
+                        r.addBlocks(blocks)
+                        r.execute()
+                    } finally r.pop()
                 }
             }
         }
@@ -123,11 +130,24 @@ trait TMotorTile extends TileMachine with TPoweredMachine with IFrame with IReds
 
     def drawPower(size:Int): Unit
 
+    override def canConnectPart(part:IConnectable,s:Int,edgeRot:Int):Boolean =
+        s != (side^1) && super.canConnectPart(part,s,edgeRot)
+
+    override def onOrientChanged(oldOrient:Int):Unit = {
+        super.onOrientChanged(oldOrient)
+        if getWorld != null && !getWorld.isRemote then {
+            needsCache = true
+            updateExternals()
+            notifyExternals(0x3F)
+        }
+    }
+
     abstract override def updateServer(): Unit =
     {
         super.updateServer()
-        if isMoving then drawPower(moveDesc.getSize)
-        if getWorld.getTotalWorldTime%10 == 0 then updateRendersIfNeeded()
+        isMoving = moveDesc != null && moveDesc.isMoving && moveDesc.getProgress < 1D
+        if isMoving && cond.canWork then drawPower(moveDesc.getSize)
+        updateRendersIfNeeded()
     }
 
     private var oldC = false

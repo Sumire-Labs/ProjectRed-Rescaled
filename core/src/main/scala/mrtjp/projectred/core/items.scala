@@ -23,8 +23,11 @@ abstract class ItemCraftingDamage extends ItemCore
     override def hasContainerItem(itemStack:ItemStack) = true
 
     override def getContainerItem(stack:ItemStack) =
-        if isDamageable then
-            new ItemStack(stack.getItem, 1, stack.getItemDamage+1)
+        if stack.isItemStackDamageable then {
+            val remainder=stack.copy()
+            remainder.setItemDamage(stack.getItemDamage+1)
+            remainder
+        }
         else
             stack
 }

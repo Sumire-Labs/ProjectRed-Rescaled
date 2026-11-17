@@ -4,6 +4,8 @@
 
 ### Added
 
+- Add 32 counterpart recipes for the existing colored Framed Bundled Cables, including recoloring.
+
 - Convert old transport, Filtered Importer and IC production saves, with recovery archives for saved contents and settings.
 - Add the newer perspective Workbench camera, animated layer navigation, direct interaction zones and freehand wire placement.
 - Migrate supported placed legacy ICs to the new simulator with running state, phase, input edges and pending pulses preserved; retain recovery copies and compatibility reasons.
@@ -16,6 +18,11 @@
 - Add Pneumatic Tubes with cached graph routing, item-flow rendering, link particles and sounds; old pipe registrations migrate into this network.
 
 ### Changed
+
+- Align frame mover costs, voltage triggering, controller callbacks, finalization, pause behavior and full state synchronization with the pinned reference.
+- Preserve moved inventories and scheduled ticks; refresh heights, light and chunk saves; cancel obstructed/unloaded moves without animation markers.
+- Update 62 existing static recipes and 16 backpack dye recipes; preserve independent NBT and match crafting-tool wear, repair ingredients and saw enchantability.
+- Keep existing 1.12 ore generation as an explicit policy exception; align silver smelting XP to 0.7.
 
 - Match the 1.21.1 power conductor model, preserve old voltage and pending current, and refresh replaced conductor connections.
 - Update Charging Bench capacity, round-robin charging, output movement and side access; persist Battery Box energy transfers.

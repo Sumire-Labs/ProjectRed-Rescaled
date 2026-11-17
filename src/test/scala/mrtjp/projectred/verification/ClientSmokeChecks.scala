@@ -192,7 +192,11 @@ object ClientSmokeChecks {
                     LegacyContentClientChecks.start()
                     state = 14
                 }
-                case 14 => if LegacyContentClientChecks.tick() then finish()
+                case 14 => if LegacyContentClientChecks.tick() then {
+                    FrameMovementClientChecks.start()
+                    state = 15
+                }
+                case 15 => if FrameMovementClientChecks.tick() then finish()
                 case _ =>
             }
         } catch { case error:Throwable => failure = error; finish() }

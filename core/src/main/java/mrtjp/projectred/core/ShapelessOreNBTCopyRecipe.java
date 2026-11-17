@@ -31,7 +31,7 @@ public class ShapelessOreNBTCopyRecipe extends ShapelessOreRecipe {
         ItemStack out = output.copy();
 
         ItemStack oldItemWithNBT = ItemStack.EMPTY;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < inv.getSizeInventory(); i++) {
             ItemStack slot = inv.getStackInSlot(i);
             if (!slot.isEmpty()) {
                 if (slot.hasTagCompound()) {
@@ -41,7 +41,7 @@ public class ShapelessOreNBTCopyRecipe extends ShapelessOreRecipe {
             }
         }
         if (!oldItemWithNBT.isEmpty()) {
-            out.setTagCompound(oldItemWithNBT.getTagCompound());
+            out.setTagCompound(oldItemWithNBT.getTagCompound().copy());
         }
 
         return out;

@@ -48,7 +48,7 @@ class GuiConfigFactory extends TModGuiFactory
 
 object RelocationConfig extends ModConfig("projectred-relocation")
 {
-    var moveLimit = 2048
+    var moveLimit = 1024
 
     var moverMap = Array(
         "default -> saveload"

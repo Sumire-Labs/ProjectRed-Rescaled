@@ -6,27 +6,31 @@
 		"count": 1
 	},
 	"pattern": [
-		"wiw",
-		"cic",
-		"cec"
+		"WIW",
+		"CIC",
+		"SES"
 	],
 	"key": {
-		"w": {
-			"type": "forge:ore_dict",
-			"ore": "plankWood"
-		},
-		"i": {
-			"type": "forge:ore_dict",
-			"ore": "ingotIron"
-		},
-		"c": {
+		"C": {
 			"type": "minecraft:item",
 			"item": "projectred-core:resource_item",
 			"data": 400
 		},
-		"e": {
+		"E": {
 			"type": "forge:ore_dict",
 			"ore": "ingotElectrotineAlloy"
+		},
+		"I": {
+			"type": "forge:ore_dict",
+			"ore": "ingotIron"
+		},
+		"S": {
+			"type": "forge:ore_dict",
+			"ore": "stone"
+		},
+		"W": {
+			"type": "forge:ore_dict",
+			"ore": "plankWood"
 		}
 	}
 }

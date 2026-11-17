@@ -11,19 +11,18 @@
 		"pbp"
 	],
 	"key": {
+		"b": {
+			"type": "forge:ore_dict",
+			"ore": "dyeBlue"
+		},
 		"p": {
 			"type": "minecraft:item",
 			"item": "minecraft:paper",
 			"data": 0
 		},
-		"b": {
-			"type": "forge:ore_dict",
-			"ore": "dyeBlue"
-		},
 		"r": {
-			"type": "minecraft:item",
-			"item": "minecraft:redstone",
-			"data": 0
+			"type": "forge:ore_dict",
+			"ore": "dustRedstone"
 		}
 	}
 }

@@ -6,32 +6,32 @@
 		"count": 1
 	},
 	"pattern": [
-		"sbs",
-		"ici",
-		"wew"
+		"SBS",
+		"ICI",
+		"WEW"
 	],
 	"key": {
-		"e": {
+		"B": {
+			"type": "minecraft:item",
+			"item": "minecraft:crafting_table"
+		},
+		"C": {
+			"type": "minecraft:item",
+			"item": "minecraft:chest"
+		},
+		"E": {
 			"type": "forge:ore_dict",
 			"ore": "ingotElectrotineAlloy"
 		},
-		"s": {
-			"type": "forge:ore_dict",
-			"ore": "stone"
-		},
-		"i": {
+		"I": {
 			"type": "forge:ore_dict",
 			"ore": "ingotIron"
 		},
-		"b": {
+		"S": {
 			"type": "forge:ore_dict",
-			"ore": "workbench"
+			"ore": "stone"
 		},
-		"c": {
-			"type": "forge:ore_dict",
-			"ore": "chestWood"
-		},
-		"w": {
+		"W": {
 			"type": "forge:ore_dict",
 			"ore": "plankWood"
 		}

@@ -13,7 +13,7 @@
 	"key": {
 		"g": {
 			"type": "forge:ore_dict",
-			"ore": "paneGlassColorless"
+			"ore": "paneGlass"
 		},
 		"q": {
 			"type": "forge:ore_dict",
