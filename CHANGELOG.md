@@ -17,6 +17,15 @@
 
 ### Changed
 
+- Match the 1.21.1 power conductor model, preserve old voltage and pending current, and refresh replaced conductor connections.
+- Update Charging Bench capacity, round-robin charging, output movement and side access; persist Battery Box energy transfers.
+- Adapt retained Solar Panels to the new power network with stable machine capacitance and a 250-watt generation basis.
+- Correct Plotting, Lithography and Packaging power draw to 100 watts per work tick.
+- Match world/item halo palettes and bundled-color composition, including dim Smart Lamp inputs.
+- Use the newer Bundled Bus I/O models, UVs and channel panel in the Workbench; align panel LED orientation.
+- Match wall material properties/tool tiers/sounds, ore Fortune drops and sickle combat attributes; preserve legacy-only features.
+- Prevent long Sequencer periods from overflowing output and pointer calculations.
+
 - Retire old routing, Filtered Importer and single-step IC manufacturing recipes while keeping their save readers.
 - Use the 1.21.1 copper/glass-pane tube recipe and Transposer transfer rules.
 - Use modern compiled targets throughout IC production and new fabricated-gate runtimes, retaining legacy drawing readers.

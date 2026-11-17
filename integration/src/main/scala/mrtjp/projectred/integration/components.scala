@@ -44,6 +44,8 @@ object ComponentStore
     val signalPanel = loadCorrectedModel("array/signalpanel")
     val busInput = loadCorrectedModel("array/businput")
     val icBundled = loadCorrectedModel("array/icbundled")
+    val ioBundledBus = loadCorrectedModels("io_bundled_bus")
+    val ioBundledConnector = loadCorrectedModel("io_bundled_connector")
 
     val nullCellWireBottom = loadCorrectedModel("array/nullcellbottomwire").apply(new Translation(0.5, 0, 0.5))
     val nullCellWireTop = loadCorrectedModel("array/nullcelltopwire").apply(new Translation(0.5, 0, 0.5))
@@ -88,6 +90,8 @@ object ComponentStore
     var icChipIcon:TextureAtlasSprite = null
     var icChipIconOff:TextureAtlasSprite = null
     var icHousingIcon:TextureAtlasSprite = null
+    var ioBundledBusIcon:TextureAtlasSprite = null
+    var ioBundledConnectorIcon:TextureAtlasSprite = null
 
     def registerIcons(map:TextureMap): Unit =
     {
@@ -130,6 +134,8 @@ object ComponentStore
         icChipIcon = register("ic_active")
         icChipIconOff = register("ic_inert")
         icHousingIcon = register("ic_housing")
+        ioBundledBusIcon = register("io_bundled_bus")
+        ioBundledConnectorIcon = register("io_bundled_connector")
     }
 
     def loadCorrectedModels(name: String): mutable.Map[String, CCModel] = {
@@ -597,6 +603,19 @@ class BusInputPanelCableModel extends BundledCableModel(busInput, new Vector3(8,
     override def getUVT = new IconTransformation(busInputIcon)
 }
 
+class IOBundledConnectorModel extends SingleComponentModel(ioBundledConnector.copy.apply(new Translation(.5,2/16D,.5))) {
+    override def getUVT = new IconTransformation(ioBundledConnectorIcon)
+}
+
+class IOBundledBusCableModel extends BundledCableModel(ioBundledBus("cable"),new Vector3(8,0,8),7/32D,12/32D) {
+    val boxModels = (0 until 48).map(i => bakeCopy(ioBundledBus("box").copy.apply(new Translation(.5,0,.5)),i)).toArray
+    override def getUVT = new IconTransformation(ioBundledBusIcon)
+    override def renderModel(t:Transformation,orient:Int,ccrs:CCRenderState):Unit = {
+        super.renderModel(t,orient,ccrs)
+        boxModels(orient).render(ccrs,t,getUVT)
+    }
+}
+
 class SigLightPanelModel(pos:Vector3, rotY:Boolean) extends ComponentModel
 {
     def this(x:Double, z:Double, rotY:Boolean) = this(new Vector3(x, 0, z), rotY)
@@ -662,7 +681,7 @@ class SigLightPanelModel(pos:Vector3, rotY:Boolean) extends ComponentModel
         val dPos = pos.copy
         if orient >= 24 then dPos.x = 1-dPos.x
 
-        val dispT = (if rotY then new RedundantTransformation else Rotation.quarterRotations(2)).
+        val dispT = (if rotY then Rotation.quarterRotations(2) else new RedundantTransformation).
                 `with`(dPos.translation()).`with`(orientT(orient%24)).`with`(t)
 
         for i <- 0 until 16 do

@@ -1,6 +1,5 @@
 package mrtjp.projectred.core
 
-import codechicken.lib.colour.EnumColour
 import codechicken.lib.render.{BlockRenderer, CCRenderState}
 import codechicken.lib.vec.*
 import net.minecraft.client.Minecraft
@@ -19,7 +18,7 @@ object RenderHalo
     private val vec = new Vector3
 
     private class LightCache(val pos:BlockPos, val color:Int, val cube:Cuboid6,
-        val rgba:Option[Int] = None, val alpha:Int = 128) extends Ordered[LightCache]
+        val rgba:Option[Int] = None, val alpha:Int = 160) extends Ordered[LightCache]
     {
         def this(x:Int, y:Int, z:Int, c:Int, cube:Cuboid6) = this(new BlockPos(x, y, z), c, cube)
 
@@ -40,16 +39,14 @@ object RenderHalo
 
     def addMultiLight(pos:BlockPos, box:Cuboid6, signal:Array[Byte]):Unit = {
         val colour = BundledLightColour.blend(signal)
-        if colour != 0 then renderList :+= new LightCache(pos,0,box,Some(colour),multiAlpha(signal))
+        if colour != 0 then renderList :+= new LightCache(pos,0,box,Some(colour),160)
     }
 
-    private def multiAlpha(signal:Array[Byte]):Int = 24+BundledLightColour.maximum(signal)*104/255
-
     def renderInventoryMultiHalo(box:Cuboid6, signal:Array[Byte], transform:Transformation):Unit = {
-        val colour = BundledLightColour.blend(signal)
+        val colour = BundledLightColour.blend(signal,inventory=true)
         if colour != 0 then {
             prepareRenderState()
-            try renderRgbaHalo(box,colour,multiAlpha(signal),transform)
+            try renderRgbaHalo(box,colour,160,transform)
             finally restoreRenderState()
         }
     }
@@ -94,7 +91,7 @@ object RenderHalo
         blendFunc(GL_SRC_ALPHA, GL_ONE)
         disableTexture2D()
         disableLighting()
-        disableCull()
+        enableCull()
         depthMask(false)
 
         val rs = CCRenderState.instance()
@@ -119,12 +116,12 @@ object RenderHalo
         CCRenderState.instance().setBrightness(world, cc.pos)
         // Make sure to use camera coordinates for the halo transformation.
         val entity = Minecraft.getMinecraft.getRenderViewEntity
-        renderRgbaHalo(cc.cube,cc.rgba.getOrElse(EnumColour.values()(cc.color).rgba),cc.alpha,
+        renderRgbaHalo(cc.cube,cc.rgba.getOrElse(BundledLightColour.baseColour(cc.color)),cc.alpha,
             new Translation(cc.pos.getX-entity.posX, cc.pos.getY-entity.posY, cc.pos.getZ-entity.posZ))
     }
 
     def renderHalo(cuboid:Cuboid6, colour:Int, t:Transformation): Unit =
-        renderRgbaHalo(cuboid,EnumColour.values()(colour).rgba,128,t)
+        renderRgbaHalo(cuboid,BundledLightColour.baseColour(colour,inventory=true),160,t)
 
     private def renderRgbaHalo(cuboid:Cuboid6, colour:Int, alpha:Int, t:Transformation):Unit =
     {

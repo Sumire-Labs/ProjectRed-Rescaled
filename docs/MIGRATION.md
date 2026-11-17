@@ -7,6 +7,11 @@ The current project policy is behavioral and specification parity with ProjectRe
 legacy operating behavior are superseded. IDs and old saves should be handled by
 compatibility readers/migrations instead of preserving conflicting mechanics.
 Remaining deviations must be recorded; a visual-only adaptation is not full parity.
+Existing features without a direct newer counterpart remain available as extensions,
+as requested by the user. Sickle/Athame abilities missing from the unfinished
+reference implementations also remain available. See
+[EXISTING_CONTENT_AUDIT.md](EXISTING_CONTENT_AUDIT.md) for that policy and the current
+comparison results.
 The current scope and unresolved differences are tracked in [SPEC_PARITY.md](SPEC_PARITY.md).
 The newer IC backend and its remaining frontend work are described in
 [IC_ENGINE_BACKPORT.md](IC_ENGINE_BACKPORT.md).
@@ -214,6 +219,26 @@ of NBT allocation accounting. Client and server must both support the envelope.
 The barrel's overridden extraction preserves its hidden item; insertion stops if no
 items are accepted. These need ProjectRed-side handling even though the library's
 base wrappers already contain fixes.
+
+## Power-save conversion
+
+The shared network now uses the pinned 1.21.1 capacitive conductor model. Existing
+machines, wires and retained generators join that network. Old saves retain their
+settled voltage and pending voltage change; the latter is converted with each
+conductor's old reciprocal capacitance. The original `vl`, `vf`, current, clock
+and flow fields are archived under `legacy_power`. New saves use `power_format=1`,
+`vCap` and `iCap`, so a repeated load does not convert them again. Old inductive
+flow history does not run in the new solver.
+
+This preserves voltage, not the old model's calculated energy. Keep a world copy
+from before this conversion when testing an upgrade. Returning to an older build
+requires that copy; its reader cannot interpret the new network/current values.
+Charging Bench storage now holds 8,000 units and advances one input slot per tick.
+Battery Box item storage retains its existing units. Fabrication tables consume
+100 watts per work tick, following the reference; Auto Crafter remains at 1,100.
+The retained Solar Panel keeps its 100 V ceiling and environmental factors. Its
+former peak 2.5 A supplies a 250 W generation basis through the new power API, with
+the same stable conductor capacitance as other machines.
 
 ## Other fixes
 

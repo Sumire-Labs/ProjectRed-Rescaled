@@ -813,8 +813,8 @@ class RenderSequencer extends GateRenderer[SequentialGatePart]
 
     override def prepareDynamic(gate:SequentialGatePart, frame:Float): Unit =
     {
-        val max = gate.getLogic[Sequencer].pointer_max*4
-        pointer.angle = (gate.world.getWorldTime%max+frame)/max*2*MathHelper.pi
+        val max = gate.getLogic[Sequencer].pointer_max*4L
+        pointer.angle = (gate.world.getWorldTime%max+frame.toDouble)/max*2*MathHelper.pi
         if gate.shape == 1 then pointer.angle = -pointer.angle
     }
 

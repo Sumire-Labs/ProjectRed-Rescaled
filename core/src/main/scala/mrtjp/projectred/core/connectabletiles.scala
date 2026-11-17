@@ -248,6 +248,10 @@ trait TConnectableInstTile extends MTBlockTile with TTileConnectable
 
 trait TPowerTile extends MTBlockTile with TConnectableInstTile with TCachedPowerConductor
 {
+    abstract override def onNeighborBlockChange():Unit = {
+        needsCache = true
+        super.onNeighborBlockChange()
+    }
     override def idRange: Range = 0 until 30
 
     def getExternalCond(id:Int):PowerConductor =

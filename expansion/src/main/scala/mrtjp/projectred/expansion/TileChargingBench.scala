@@ -50,10 +50,11 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
     override def load(tag:NBTTagCompound): Unit =
     {
         super.load(tag)
-        powerStorage = tag.getInteger("storage")
-        slotRoundRobin = tag.getByte("srr")
+        powerStorage = math.max(0,math.min(getMaxStorage,tag.getInteger("storage")))
+        slotRoundRobin = (tag.getByte("srr")&255)%8
         isCharged = cond.canWork
         oldIC = isCharged
+        clear()
         loadInv(tag)
     }
 
@@ -89,16 +90,15 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
     override def getDisplayName = super.getDisplayName
     import net.minecraft.util.EnumFacing.*
     override def canExtractItem(slot:Int, stack:ItemStack, side:EnumFacing) = true
-    override def canInsertItem(slot:Int, stack:ItemStack, side:EnumFacing) = side == UP
+    override def canInsertItem(slot:Int, stack:ItemStack, side:EnumFacing) = true
     override def getSlotsForFace(side:EnumFacing) = side match
     {
         case UP => 0 until 8 toArray
-        case NORTH|SOUTH|WEST|EAST => 8 until 16 toArray
-        case _ => Array.emptyIntArray
+        case _ => 8 until 16 toArray
     }
 
     override def isItemValidForSlot(slot:Int, item:ItemStack) =
-        slot < 8 && item.getItem.isInstanceOf[IChargable]
+        item.getItem.isInstanceOf[IChargable]
 
     override def openGui(player:EntityPlayer) =
         GuiChargingBench.open(player, createContainer(player), _.writePos(getPos))
@@ -111,8 +111,8 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
 
     def getStorageScaled(i:Int) = math.min(i, i*powerStorage/getMaxStorage)
 
-    def getMaxStorage = 4000
-    def getDrawSpeed = 150
+    def getMaxStorage = 8000
+    def getDrawSpeed = 100
     def getDrawCeil = 600
     def getChargeSpeed = 15
 
@@ -124,15 +124,15 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
         {
             var n = math.min(cond.charge-getDrawCeil, getDrawSpeed)/10
             n = math.min(n, getMaxStorage-powerStorage)
-            cond.drawPower(n*1000)
+            cond.drawPower(n*10)
             powerStorage += n
+            if n != 0 then markDirty()
         }
 
-        for i <- 0 until 8 do if powerStorage > 0 then
-            tryChargeSlot((slotRoundRobin+i)%8)
+        tryChargeSlot(slotRoundRobin)
         slotRoundRobin = (slotRoundRobin+1)%8
 
-        if world.getTotalWorldTime%10 == 0 then updateRendersIfNeeded()
+        updateRendersIfNeeded()
     }
 
     def tryChargeSlot(i:Int): Unit =
@@ -143,10 +143,9 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
             case ic:IChargable =>
                 val toAdd = math.min(powerStorage, getChargeSpeed)
                 val (newStack, added) = ic.addPower(stack, toAdd)
-                if ic.isFullyCharged(newStack) && dropStackDown(newStack) then
-                    setInventorySlotContents(i, ItemStack.EMPTY)
-                else setInventorySlotContents(i, newStack)
                 powerStorage -= added
+                if ic.isFullyCharged(newStack) then dropStackDown(newStack)
+                setInventorySlotContents(i,if newStack.isEmpty then ItemStack.EMPTY else newStack)
             case _ =>
         }
     }
@@ -155,7 +154,8 @@ class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachin
     {
         val wr = InvWrapper.wrapInternal(this, 8 until 16)
         val i = wr.injectItem(ItemKey.get(stack), stack.getCount)
-        i > 0
+        stack.shrink(i)
+        stack.isEmpty
     }
 
     def containsUncharged:Boolean =

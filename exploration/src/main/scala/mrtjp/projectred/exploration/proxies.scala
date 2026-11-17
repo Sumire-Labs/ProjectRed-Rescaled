@@ -62,6 +62,8 @@ class ExplorationProxy_server extends IProxy
         blockDecorativeWall.setTranslationKey("projectred.exploration.stoneWall")
         ForgeRegistries.BLOCKS.register(blockDecorativeWall.setRegistryName("stone_wall"))
         ForgeRegistries.ITEMS.register(new ItemBlockCore(blockDecorativeWall).setRegistryName(blockDecorativeWall.getRegistryName))
+        for b <- DecorativeStoneDefs.values do
+            blockDecorativeWall.setHarvestLevel("pickaxe",b.harvest,blockDecorativeWall.getStateFromMeta(b.meta))
 
         blockBarrel = new BlockBarrel
         blockBarrel.setTranslationKey("projectred.exploration.barrel")

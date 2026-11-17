@@ -1,6 +1,5 @@
 package mrtjp.projectred.verification
 
-import codechicken.lib.colour.EnumColour
 import codechicken.lib.packet.PacketCustom
 import mrtjp.projectred.ProjectRedIllumination
 import mrtjp.projectred.api.IBundledTile
@@ -24,10 +23,27 @@ object SmartLampChecks {
         val stack = new net.minecraft.item.ItemStack(ProjectRedIllumination.itemBlockSmartLamp)
         val signal = new Array[Byte](16)
         assert(BundledLightColour.blend(signal) == 0)
+        // Golden values from the unchanged e631f983 HaloRenderer methods, run on the JVM.
+        val level = Array(0xE6E6E6A0,0xCC6900A0,0xCC1DCCA0,0x6A7EE6A0,
+            0xCCCC00A0,0x66E600A0,0xE6436FA0,0x808080A0,0x999999A0,0x00CCCCA0,
+            0x6400CCA0,0x1414CCA0,0x803F00A0,0x0BB300A0,0xCC1308A0,0x666666A0)
         for i <- 0 until 16 do {
             java.util.Arrays.fill(signal,0.toByte)
             signal(i) = 255.toByte
-            assert(BundledLightColour.blend(signal) == EnumColour.values()(i).rgba,"Single-channel lamp colour changed")
+            assert(BundledLightColour.blend(signal) == level(i),s"Single-channel halo mismatch: $i")
+            assert(BundledLightColour.blend(signal,true) == (if i==0 then 0xCCCCCCA0 else level(i)))
+        }
+        java.util.Arrays.fill(signal,0.toByte)
+        signal(14)=128.toByte;signal(11)=255.toByte
+        assert(BundledLightColour.blend(signal)==0x4D0F5DA0)
+        signal(14)=255.toByte
+        assert(BundledLightColour.blend(signal)==0x6B0E37A0)
+        java.util.Arrays.fill(signal,255.toByte)
+        assert(BundledLightColour.blend(signal)==0x4E4542A0)
+        java.util.Arrays.fill(signal,0.toByte)
+        for (strength,worldColour,itemColour) <- Seq((1,0x000000A0,0x000000A0),(16,0x0E0E0EA0,0x0C0C0CA0),(17,0x0F0F0FA0,0x0D0D0DA0)) do {
+            signal(0)=strength.toByte
+            assert(BundledLightColour.blend(signal)==worldColour && BundledLightColour.blend(signal,true)==itemColour)
         }
         try {
             for bottom <- 0 until 6 do {
@@ -47,6 +63,11 @@ object SmartLampChecks {
                 assert(lamp.side == bottom && lamp.signal(14) == 255.toByte && lamp.signal(11) == 0,
                     s"Smart Lamp input: bottom=$bottom side=${lamp.side} red=${lamp.signal(14)&255} blue=${lamp.signal(11)&255} map=${lamp.connMap} source=${world.getTileEntity(sourcePos)}")
                 assert(lamp.getLightValue == 15 && lamp.isOn)
+                source.signal(14)=16;lamp.onNeighborBlockChange()
+                assert(lamp.getLightValue==0 && !lamp.isOn && BundledLightColour.maximum(lamp.signal)==16,
+                    "A sub-level signal should render a halo without lighting the block face")
+                assert(lamp.getMaxRenderDistanceSquared==65536D && lamp.getRenderBoundingBox.maxX>pos.getX+1)
+                source.signal(14)=255.toByte;lamp.onNeighborBlockChange()
                 assert(lamp.getConnectionMask(bottom) == 31 && !lamp.canConnectBundled(bottom^1))
                 assert(!lamp.maskConnectsStraightCenter(bottom^1),"Smart Lamp connected through its top face")
                 val firstColour = lamp.getRgbColour

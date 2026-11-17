@@ -646,6 +646,22 @@
       "blobSha1": "fcbd9a2eb761df4d1373287dc91fa09db2b47617",
       "oldSize": null,
       "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_bundled_bus.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_bundled_bus.png",
+      "sourceKind": "projectred",
+      "blobSha1": "fd4b6891e73187bcd56eead7ac59b81e60b02946",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_bundled_connector.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_bundled_connector.png",
+      "sourceKind": "projectred",
+      "blobSha1": "bbeabc7525c6bdd7d2c0ed9d2e2261228688b1cd",
+      "oldSize": null,
+      "newSize": "32x32"
     }
   ],
   "models": [
@@ -655,6 +671,20 @@
       "sourceKind": "projectred",
       "sourceBlobSha1": "043c81f44d208fe1b1578c3a385b05e07d14aa43",
       "transformation": "Convert OBJ object declarations (o) to groups (g) for the 1.12 CCL parser; preserve vertices, faces and UVs."
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_bundled_bus.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_bundled_bus.obj",
+      "sourceKind": "projectred",
+      "sourceBlobSha1": "acfa7028581ef467138377c8186ec084d4c6c75f",
+      "transformation": "None; copied without changes."
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_bundled_connector.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_bundled_connector.obj",
+      "sourceKind": "projectred",
+      "sourceBlobSha1": "9c7db7572bc48faf7abf042eb8cb0d636e55c6d1",
+      "transformation": "None; copied without changes."
     }
   ]
 }

@@ -42,7 +42,7 @@ trait TPowerStorage extends TileMachine with TPoweredMachine with TInventoryCapa
     override def load(tag:NBTTagCompound): Unit =
     {
         super.load(tag)
-        powerStored = tag.getInteger("storage")
+        powerStored = math.max(0,tag.getInteger("storage"))
     }
 
     override def writeDesc(out:MCDataOutput): Unit =
@@ -80,6 +80,7 @@ trait TPowerStorage extends TileMachine with TPoweredMachine with TInventoryCapa
     abstract override def updateServer(): Unit =
     {
         super.updateServer()
+        val previous = powerStored
 
         if cond.charge > getDrawCeil && powerStored < getMaxStorage then
         {
@@ -95,6 +96,7 @@ trait TPowerStorage extends TileMachine with TPoweredMachine with TInventoryCapa
             cond.applyPower(n*1000)
             powerStored -= n
         }
+        if powerStored != previous then markDirty()
     }
 }
 
@@ -139,7 +141,7 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
         if stack.hasTagCompound then
         {
             val tag = stack.getTagCompound
-            powerStored = tag.getInteger("storage")
+            powerStored = math.max(0,tag.getInteger("storage"))
         }
     }
 
@@ -169,6 +171,11 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
         tryChargeBattery()
         tryDischargeBattery()
 
+        if powerStored < 0 then {
+            powerStored = 0
+            markDirty()
+        }
+
         updateRendersIfNeeded()
     }
 
@@ -191,7 +198,7 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
         val stack = getStackInSlot(1)
         if !stack.isEmpty then stack.getItem match
         {
-            case b:TItemBattery =>
+            case b:IChargable =>
                 val toDraw = math.min(getMaxStorage-powerStored, getChargeSpeed)
                 val (newStack, drawn) = b.drawPower(stack, toDraw)
                 setInventorySlotContents(1, newStack)
@@ -205,7 +212,7 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
         val stack = getStackInSlot(0)
         if !stack.isEmpty then stack.getItem match
         {
-            case b:TItemBattery =>
+            case b:IChargable =>
                 val toAdd = math.min(powerStored, getChargeSpeed)
                 val (newStack, added) = b.addPower(stack, toAdd)
                 setInventorySlotContents(0, newStack)

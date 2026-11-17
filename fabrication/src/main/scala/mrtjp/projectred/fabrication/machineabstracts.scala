@@ -27,7 +27,7 @@ trait TFabricationPowered extends TileFabricationMachine with TPowerTile with IL
     private val KEY_WORK_STATE = 2
 
     /** Power drawn per unit of work, in the units `PowerConductor.drawPower` takes. */
-    val workPowerDraw = 1100.0D
+    val workPowerDraw = 100.0D
 
     val cond = new PowerConductor(this, idRange) with TPowerDrawPoint
 

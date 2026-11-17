@@ -55,8 +55,10 @@ object FabricationProductionChecks {
             world.setBlockState(pos,fabricationMachineBlock.getStateFromMeta(meta),3)
             world.getTileEntity(pos).asInstanceOf[TileFabricationMachine]
         }
-        def ticks(machine:TFabricationPowered,count:Int):Unit =
+        def ticks(machine:TFabricationPowered,count:Int,supplied:Boolean=false):Unit =
             for _ <- 0 until count do {
+                // A regulated source refills voltage while leaving the previous tick's draw pending.
+                if supplied then machine.cond.Vloc=200
                 clock.getWorldInfo.setWorldTotalTime(clock.getTotalWorldTime+1)
                 machine.updateServer()
             }
@@ -69,6 +71,7 @@ object FabricationProductionChecks {
             plotting.cond.Vloc = 200
             ticks(plotting,80)
             assert(plotting.workRemaining == 120)
+            assert(math.abs(plotting.cond.Vflow+800)<1e-8,"Plotting does not draw the reference 100 W")
             val save = new NBTTagCompound
             plotting.save(save)
             val resumed = new TilePlottingTable
@@ -108,7 +111,7 @@ object FabricationProductionChecks {
             lithography.setInventorySlotContents(1,new ItemStack(itemRoughSiliconWafer))
             lithography.cond.Vloc = 200
             world.rand.setSeed(0L)
-            ticks(lithography,1201)
+            ticks(lithography,1201,true)
             val valid = lithography.getStackInSlot(2).copy()
             val rejected = lithography.getStackInSlot(3)
             val count = new YieldCalculator(Size(16,16),ProcessNode.PROCESS_64NM,WaferType.ROUGH_WAFER).getCappedDieCount
@@ -129,7 +132,7 @@ object FabricationProductionChecks {
                 "Packaging accepted the wrong bundled interface plate")
             packaging.setInventorySlotContents(packaging.sideSlots(2),PartDefs.BUNDLEDPLATE.makeStack)
             packaging.cond.Vloc = 200
-            ticks(packaging,401)
+            ticks(packaging,401,true)
             val output = packaging.getStackInSlot(9)
             assert(output.getItem == mrtjp.projectred.ProjectRedIntegration.itemPartGate && ItemICBlueprint.hasICInside(output))
             assert((0 until 9).forall(i => packaging.getStackInSlot(i).isEmpty),"Packaging ingredient accounting changed")

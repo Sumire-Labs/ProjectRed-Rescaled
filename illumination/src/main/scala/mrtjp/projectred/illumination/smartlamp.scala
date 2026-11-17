@@ -1,14 +1,13 @@
 package mrtjp.projectred.illumination
 
 import java.lang.{Boolean as JBool, Integer as JInt}
-import java.util.{List as JList}
 
 import codechicken.lib.block.property.unlisted.{UnlistedBooleanProperty, UnlistedIntegerProperty}
 import codechicken.lib.render.particle.CustomParticleHandler
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.model.bakery.generation.IBakery
 import codechicken.lib.model.bakery.{IBakeryProvider, ModelBakery, SimpleBlockRenderer}
-import codechicken.lib.render.CCRenderState
+import codechicken.lib.render.{BlockRenderer,CCRenderState}
 import codechicken.lib.render.item.IItemRenderer
 import codechicken.lib.util.TransformUtils
 import codechicken.lib.vec.{Cuboid6, RedundantTransformation, Rotation}
@@ -21,7 +20,7 @@ import mrtjp.projectred.transmission.{APIImpl_Transmission, BundledCommons}
 import net.minecraft.block.material.Material
 import net.minecraft.block.state.{BlockStateContainer, IBlockState}
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.block.model.{BakedQuad, ItemCameraTransforms}
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms
 import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.client.particle.ParticleManager
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer
@@ -38,7 +37,6 @@ import net.minecraftforge.common.property.IExtendedBlockState
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import org.lwjgl.opengl.GL11
 
-import scala.jdk.CollectionConverters.*
 
 class BlockSmartLamp extends MultiTileBlock(Material.REDSTONE_LIGHT) with IBakeryProvider
 :
@@ -119,13 +117,14 @@ object SmartLampRenderer extends SimpleBlockRenderer
 class SmartLampHaloRenderer extends TileEntitySpecialRenderer[TileSmartLamp]
 :
     override def render(tile:TileSmartLamp, x:Double, y:Double, z:Double, partialTicks:Float, destroyStage:Int, alpha:Float): Unit =
-        if tile.isOn then RenderHalo.addMultiLight(tile.getPos, SmartLampRenderer.glowBounds, tile.signal)
+        if BundledLightColour.maximum(tile.signal) > 0 then RenderHalo.addMultiLight(tile.getPos, SmartLampRenderer.glowBounds, tile.signal)
 
 object SmartLampHaloRenderer:
     val instance = new SmartLampHaloRenderer
 
 object SmartLampItemRenderer extends IItemRenderer
 :
+    private val itemBlockBounds = Cuboid6.full.copy.expand(-0.02D)
     private val itemGlowBounds = Cuboid6.full.copy.expand(0.02D)
     private val itemSignal = new Array[Byte](16)
     private var lastAnimationTick = Long.MinValue
@@ -140,9 +139,8 @@ object SmartLampItemRenderer extends IItemRenderer
         ccrs.pullLightmap()
         ccrs.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.ITEM)
 
-        val model = ModelBakery.getCachedItemModel(item)
-        renderQuads(model.getQuads(null, null, 0), ccrs)
-        for face <- EnumFacing.VALUES do renderQuads(model.getQuads(null, face, 0), ccrs)
+        ccrs.setPipeline(SmartLampRenderer.getItemTransforms(item).getRight)
+        BlockRenderer.renderCuboid(ccrs,itemBlockBounds,0)
         ccrs.draw()
 
         animateSignal()
@@ -158,16 +156,16 @@ object SmartLampItemRenderer extends IItemRenderer
             val difference = math.min(math.abs(active - i), width)
             itemSignal(i) = (255.0D * (1.0D - difference / width)).toByte
 
-    private def renderQuads(quads:JList[BakedQuad], ccrs:CCRenderState): Unit =
-        for quad <- quads.asScala do ccrs.getBuffer.addVertexData(quad.getVertexData)
-
 class TileSmartLamp extends MTBlockTile with TTileOrient with TConnectableInstTile with IMaskedBundledTile
 :
     val signal = new Array[Byte](16)
 
     override def getBlock = ProjectRedIllumination.blockSmartLamp
 
-    def isOn = signal.exists(_ != 0)
+    def isOn = lightLevel > 0
+
+    override def getMaxRenderDistanceSquared = 256D*256D
+    override def getRenderBoundingBox = new net.minecraft.util.math.AxisAlignedBB(getPos).grow(.05D)
 
     def lightLevel =
         var maximum = 0

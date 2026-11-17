@@ -59,11 +59,24 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
     var Vflow = 0.0D //aquired uncalculated voltage
     var Iflow = 0.0D //aquired uncalculated current
 
-    var time = 0
+    var time = Long.MinValue
+    private var legacyState:NBTTagCompound = null
 
-    def isValid = parent.connWorld != null
+    def isValid:Boolean = {
+        val world = parent.connWorld
+        if world == null then return false
+        parent match {
+            case part:codechicken.multipart.TMultiPart =>
+                part.tile != null && !part.tile.isInvalid && world.isBlockLoaded(part.pos) &&
+                    (world.getTileEntity(part.pos) eq part.tile) && part.tile.partList.contains(part)
+            case tile:net.minecraft.tileentity.TileEntity =>
+                !tile.isInvalid && world.isBlockLoaded(tile.getPos) && (world.getTileEntity(tile.getPos) eq tile)
+            case _ => true
+        }
+    }
 
-    def capacitance = 0.0D
+    def capacitance = 160.0D
+    protected def legacyInverseCapacitance = 0.25D
     def resistance = 0.01D
     def scaleOfInductance = 0.07D
     def scaleOfParallelFlow = 0.5D
@@ -75,12 +88,12 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
     def voltage() =
     {
         val tick = parent.connWorld.getTotalWorldTime
-        if (tick & 0xFFFF) != time then {
-            time = (tick & 0xFFFF).asInstanceOf[Int]
+        if tick != time then {
+            time = tick
             //calculate voltage
-            Iloc = 0.5D * Iflow
+            Iloc = Vflow * 0.05D
             Iflow = 0.0D
-            Vloc += 0.05D * Vflow * capacitance
+            Vloc += 0.05D * Vflow * (1D/capacitance)
             Vflow = 0.0D
         }
         Vloc
@@ -91,8 +104,7 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
      */
     def current =
     {
-        voltage()
-        Iloc
+        Vflow * 0.05D
     }
 
     /**
@@ -109,25 +121,23 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
 
     def applyPower(P:Double): Unit =
     {
-        val Ptot = voltage()*Vloc + 0.1D*P*capacitance
-        val dP = math.sqrt(Ptot)-Vloc
-        applyCurrent(20.0D*dP/capacitance)
+        val dVSquared = math.abs(P)*0.1D*(1D/capacitance)
+        if P < 0 && dVSquared >= Vloc*Vloc then return
+        val current = 20.0D*math.sqrt(dVSquared)*capacitance
+        applyCurrent(if P < 0 then -current else current)
     }
 
     def drawPower(P:Double): Unit =
     {
-        val Ptot = voltage()*Vloc - 0.1D*P*capacitance
-        val dP = if Ptot < 0.0D then 0.0D else math.sqrt(Ptot)-Vloc
-        applyCurrent(20.0D*dP/capacitance)
+        applyPower(-P)
     }
 
-    def powerTotal = (voltage()*Vloc)/(0.1D*capacitance)
+    def powerTotal = 0.5D*capacitance*Vloc*Vloc
 
     def update(): Unit =
     {
         voltage()
-        for id <- ids do
-            if !surge(parent.conductorOut(id), id) then flows(id) = 0.0D
+        for id <- ids do surge(parent.conductorOut(id),id)
 
         surgeIn.clear()
     }
@@ -136,18 +146,13 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
     {
         if cond == null then false
         else if cond.parent == parent then false
-        else if surgeIn.contains(cond) then true
         else
         {
-            val r = resistance+cond.resistance
-            var I = flows(id)
-            val V = Vloc-cond.voltage()
-            flows(id) += (V-I*r)*scaleOfInductance
-            I += V*scaleOfParallelFlow
-
-            applyCurrent(-I)
-            cond.applySurge(this, I)
-
+            if cond.voltage() <= voltage() then {
+                val current = (voltage()-cond.voltage())/(resistance+cond.resistance)
+                applyCurrent(-current)
+                cond.applyCurrent(current)
+            }
             true
         }
     }
@@ -168,7 +173,11 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
         tag.setDouble("il", Iloc)
         tag.setDouble("vf", Vflow)
         tag.setDouble("if", Iflow)
-        tag.setInteger("tm", time)
+        tag.setInteger("tm",(time&0xFFFF).toInt)
+        tag.setInteger("power_format",1)
+        tag.setDouble("vCap",Vloc)
+        tag.setDouble("iCap",Vflow)
+        if legacyState != null then tag.setTag("legacy_power",legacyState.copy())
     }
 
     def load(tag:NBTTagCompound): Unit =
@@ -176,11 +185,19 @@ class PowerConductor(val parent:IPowerConnectable, ids:Seq[Int])
         for i <- 0 until flows.length do
             flows(i) = tag.getDouble("flow"+i)
 
-        Vloc = tag.getDouble("vl")
+        if !tag.hasKey("power_format") && !tag.hasKey("vCap") then {
+            legacyState = new NBTTagCompound
+            for key <- Seq("vl","il","vf","if","tm") ++ flows.indices.map("flow"+_) if tag.hasKey(key) do
+                legacyState.setTag(key,tag.getTag(key).copy())
+        } else legacyState = if tag.hasKey("legacy_power",10) then tag.getCompoundTag("legacy_power").copy() else null
+        Vloc = if tag.hasKey("vCap") then tag.getDouble("vCap") else tag.getDouble("vl")
         Iloc = tag.getDouble("il")
-        Vflow = tag.getDouble("vf")
+        // Old saves stored the reciprocal capacitance. Preserve the pending voltage
+        // change as well as the settled voltage when entering the new network.
+        Vflow = if tag.hasKey("iCap") then tag.getDouble("iCap")
+            else tag.getDouble("vf")*legacyInverseCapacitance*capacitance
         Iflow = tag.getDouble("if")
-        time = tag.getInteger("tm")
+        time = Long.MinValue
     }
 }
 
@@ -189,7 +206,7 @@ trait TPowerDrawPoint extends PowerConductor
     var charge = 0
     var flow = 0
 
-    override def capacitance = 0.25D
+    override def capacitance = 160.0D
 
     def getChargeScaled(scale:Int) = math.min(scale, scale*charge/1000)
     def getFlowScaled(scale:Int) = Integer.bitCount(flow)*scale/32

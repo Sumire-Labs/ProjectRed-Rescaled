@@ -28,7 +28,11 @@ object DecorativeWallChecks {
                 assert(decoded.getBlock == wall && wall.getMetaFromState(decoded) == variant.meta,
                     "Wall state ID lost its existing variant")
                 assert(wall.getCollisionBoundingBox(state,world,pos).maxY == 1.5)
-                assert(wall.getBlockHardness(state,world,pos) == 0.0F,"Legacy wall hardness changed")
+                assert(wall.getBlockHardness(state,world,pos) == variant.hardness,"Wall did not inherit its base hardness")
+                assert(wall.getExplosionResistance(world,pos,null,null) == variant.explosion)
+                assert(wall.getHarvestLevel(state) == variant.harvest)
+                assert(wall.getSoundType(state,world,pos,null) ==
+                    (if variant.meta>=DecorativeStoneDefs.RUBYBLOCK.meta then net.minecraft.block.SoundType.METAL else net.minecraft.block.SoundType.STONE))
             }
             val state = wall.getStateFromMeta(0)
             world.setBlockState(pos,state,3)

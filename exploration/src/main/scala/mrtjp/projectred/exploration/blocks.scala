@@ -14,7 +14,7 @@ import mrtjp.projectred.core.PartDefs
 import mrtjp.projectred.exploration.BlockProperties.*
 import net.minecraft.block.material.Material
 import net.minecraft.block.state.{BlockStateContainer, IBlockState}
-import net.minecraft.block.{Block, BlockFenceGate, BlockWall}
+import net.minecraft.block.{Block, BlockFenceGate, BlockWall, SoundType}
 import net.minecraft.creativetab.CreativeTabs
 import net.minecraft.entity.Entity
 import net.minecraft.init.Blocks
@@ -45,9 +45,8 @@ class BlockOre extends BlockCore(Material.ROCK) with TSimplePropertyString
             }
             val odef = OreDefs(meta)
             import odef.*
-            var count = rand.nextInt(fortune+max)
-            if count > max then count = max
-            if count < min then count = min
+            var count = if min==max then min else min+rand.nextInt(max-min+1)
+            if hasDrop && fortune>0 then count *= math.max(0,rand.nextInt(fortune+2)-1)+1
 
             val array = new util.ArrayList[ItemStack]()
             if hasDrop then array.add(makeDropStack(count))
@@ -89,9 +88,9 @@ object OreDefs extends BlockDefinition
     override type EnumVal = OreVal
     override def getBlock = ProjectRedExploration.blockOres
 
-    val ORERUBY = new OreVal("ruby_ore", 2, (() => PartDefs.RUBY.makeStack), 1, 4, 2, 7)
-    val ORESAPPHIRE = new OreVal("sapphire_ore", 2, (() => PartDefs.SAPPHIRE.makeStack), 1, 4, 2, 7)
-    val OREPERIDOT = new OreVal("peridot_ore", 2, (() => PartDefs.PERIDOT.makeStack), 1, 4, 2, 7)
+    val ORERUBY = new OreVal("ruby_ore", 2, (() => PartDefs.RUBY.makeStack), 1, 2, 2, 7)
+    val ORESAPPHIRE = new OreVal("sapphire_ore", 2, (() => PartDefs.SAPPHIRE.makeStack), 1, 2, 2, 7)
+    val OREPERIDOT = new OreVal("peridot_ore", 2, (() => PartDefs.PERIDOT.makeStack), 1, 2, 2, 7)
 
     val ORECOPPER = new OreVal("copper_ore", 1, null, 1, 1, 0, 0)
     val ORETIN = new OreVal("tin_ore", 1, null, 1, 1, 0, 0)
@@ -117,6 +116,9 @@ class BlockDecorativeStone extends BlockCore(Material.ROCK) with TSimpleProperty
     setHardness(3.0F)
     setResistance(10.0F)
     setCreativeTab(ProjectRedExploration.tabExploration)
+
+    override def getSoundType(state:IBlockState,world:World,pos:BlockPos,entity:Entity):SoundType =
+        if getMetaFromState(state)>=DecorativeStoneDefs.RUBYBLOCK.meta then SoundType.METAL else SoundType.STONE
 
     override def getBlockHardness(state:IBlockState, w:World, pos:BlockPos) =
     {
@@ -165,18 +167,18 @@ object DecorativeStoneDefs extends BlockDefinition
     override type EnumVal = StoneVal
     override def getBlock = ProjectRedExploration.blockDecorativeStone
 
-    val MARBLE = new StoneVal("marble", 2, 1.0F, 14.0F, null)
-    val MARBLEBRICK = new StoneVal("marble_brick", 2, 1.0F, 14.0F, null)
-    val BASALTCOBBLE = new StoneVal("basalt_cobble", 2, 2.5F, 14.0F, null)
-    val BASALT = new StoneVal("basalt", 2, 2.5F, 16, (() => BASALTCOBBLE.makeStack))
-    val BASALTBRICK = new StoneVal("basalt_brick", 2, 2.5F, 20, null)
+    val MARBLE = new StoneVal("marble", 1, 1.0F, 14.0F, null)
+    val MARBLEBRICK = new StoneVal("marble_brick", 1, 1.0F, 14.0F, null)
+    val BASALTCOBBLE = new StoneVal("basalt_cobble", 1, 2.5F, 14.0F, null)
+    val BASALT = new StoneVal("basalt", 1, 2.5F, 16, (() => BASALTCOBBLE.makeStack))
+    val BASALTBRICK = new StoneVal("basalt_brick", 1, 2.5F, 20, null)
     val RUBYBLOCK = new StoneVal("ruby_block", 2, 5.0F, 10.0F, null)
     val SAPPHIREBLOCK = new StoneVal("sapphire_block", 2, 5.0F, 10.0F, null)
     val PERIDOTBLOCK = new StoneVal("peridot_block", 2, 5.0F, 10.0F, null)
-    val COPPERBLOCK = new StoneVal("copper_block", 2, 5.0F, 10.0F, null)
-    val TINBLOCK = new StoneVal("tin_block", 2, 5.0F, 10.0F, null)
+    val COPPERBLOCK = new StoneVal("copper_block", 1, 5.0F, 10.0F, null)
+    val TINBLOCK = new StoneVal("tin_block", 1, 5.0F, 10.0F, null)
     val SILVERBLOCK = new StoneVal("silver_block", 2, 5.0F, 10.0F, null)
-    val ELECTROTINEBLOCK = new StoneVal("electrotine_block", 2, 5.0F, 10.0F, null)
+    val ELECTROTINEBLOCK = new StoneVal("electrotine_block", 1, 5.0F, 10.0F, null)
 
     class StoneVal(iconName:String, val harvest:Int, val hardness:Float, val explosion:Float, val dropFactory:()=>ItemStack) extends BlockDef(iconName)
     {
@@ -198,9 +200,14 @@ class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimpleProp
     import java.lang.{Boolean  as JBool}
 
     setCreativeTab(ProjectRedExploration.tabExploration)
-    // Retain the legacy break properties; this backport changes wall connections.
-    setHardness(0.0F)
-    setResistance(0.0F)
+    override def getBlockHardness(state:IBlockState,world:World,pos:BlockPos):Float =
+        DecorativeStoneDefs(getMetaFromState(state)).hardness
+
+    override def getExplosionResistance(world:World,pos:BlockPos,entity:Entity,explosion:Explosion):Float =
+        DecorativeStoneDefs(getMetaFromState(world.getBlockState(pos))).explosion
+
+    override def getSoundType(state:IBlockState,world:World,pos:BlockPos,entity:Entity):SoundType =
+        if getMetaFromState(state)>=DecorativeStoneDefs.RUBYBLOCK.meta then SoundType.METAL else SoundType.STONE
     setDefaultState(getDefaultState.withProperty(UP, JBool.FALSE).withProperty(NORTH, JBool.FALSE).withProperty(SOUTH, JBool.FALSE).withProperty(EAST, JBool.FALSE).withProperty(WEST, JBool.FALSE).withProperty(getTypeProperty, "marble"))
 
     def getItemBlockClass:Class[? <: ItemBlock] = classOf[ItemBlockCore]

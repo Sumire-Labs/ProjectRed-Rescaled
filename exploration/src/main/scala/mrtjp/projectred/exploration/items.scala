@@ -272,7 +272,7 @@ class ItemGemSaw(val toolDef:ToolDef) extends ItemCraftingDamage with Saw
     override def getCuttingStrength(item:ItemStack) = toolDef.mat.getHarvestLevel
 }
 
-class ItemGemSickle(override val toolDef:ToolDef) extends ItemTool(3, 0/*TODO This needs the correct values thrown in from the ToolDef*/,toolDef.mat, new java.util.HashSet) with TGemTool
+class ItemGemSickle(override val toolDef:ToolDef) extends ItemTool(1, -2.8F,toolDef.mat, new java.util.HashSet) with TGemTool
 {
     private val radiusLeaves = 1
     private val radiusCrops = 2

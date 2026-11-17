@@ -11,6 +11,7 @@ object GateSettingChecks {
         checkICCounter(world)
         val clock:World = world
         val originalTime = clock.getTotalWorldTime
+        val originalDay = clock.getWorldTime
         val pos = new BlockPos(8,80,8)
         class Probe extends SequentialGatePart {
             var notifications = 0
@@ -80,10 +81,19 @@ object GateSettingChecks {
                 assert(chunk.needsSaving(false), "Timer interval edit did not mark its chunk for saving")
                 world.setBlockToAir(pos)
             }
+            val sequencer=place(GateDefinition.Sequencer)
+            val sequence=sequencer.getLogic[mrtjp.projectred.integration.Sequencer]
+            sequence.setTimerMax(sequencer,Int.MaxValue)
+            for (day,output)<-Seq(2147483647L->2,4294967294L->4,6442450941L->8,8589934588L->1) do {
+                clock.getWorldInfo.setWorldTime(day)
+                sequence.onTick(sequencer)
+                assert((sequencer.state>>4)==output,s"Long-period sequencer overflow at day time $day")
+            }
         } finally {
             world.setBlockToAir(pos)
             world.setBlockToAir(pos.down())
             clock.getWorldInfo.setWorldTotalTime(originalTime)
+            clock.getWorldInfo.setWorldTime(originalDay)
         }
     }
 

@@ -22,16 +22,15 @@ trait TCachedPowerConductor extends IPowerConnectable
     {
         if needsCache then rebuildCache()
 
-        var wr = condCache(id)
-
-        wr match {
-            case WeakReference(cond) if cond.isValid =>
-            case _ =>
-                rebuildCache()
-                wr = condCache(id)
+        val reference = condCache(id)
+        // An absent connection stays absent until a neighbor/mask notification.
+        // A collected or replaced conductor, unlike an empty slot, needs a refresh.
+        if reference == null then return null
+        reference match {
+            case WeakReference(cond) if cond.isValid => return cond
+            case _ => rebuildCache()
         }
-
-        wr match {
+        condCache(id) match {
             case WeakReference(cond) if cond.isValid => cond
             case _ => null
         }
@@ -39,7 +38,7 @@ trait TCachedPowerConductor extends IPowerConnectable
 
     def rebuildCache(): Unit =
     {
-        for i <- 0 until condCache.length do condCache(i) = new WeakReference(null)
+        for i <- 0 until condCache.length do condCache(i) = null
         for id <- idRange do {
             val c = getExternalCond(id)
             if c != null && c.isValid then condCache(id) = new WeakReference(c)
@@ -50,6 +49,14 @@ trait TCachedPowerConductor extends IPowerConnectable
 
 trait TPowerPartCommons extends TMultiPart with TCachedPowerConductor with TConnectableCommons
 {
+    abstract override def onNeighborChanged():Unit = {
+        needsCache = true
+        super.onNeighborChanged()
+    }
+    abstract override def onPartChanged(part:TMultiPart):Unit = {
+        needsCache = true
+        super.onPartChanged(part)
+    }
     abstract override def onMaskChanged(): Unit =
     {
         super.onMaskChanged()

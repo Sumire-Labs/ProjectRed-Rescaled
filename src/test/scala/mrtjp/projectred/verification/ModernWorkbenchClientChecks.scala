@@ -33,8 +33,8 @@ object ModernWorkbenchClientChecks {
                 }
                 io(Point(8,0),0,0,ICGateDefinition.IOBundledBus.ordinal)
                 io(Point(8,15),2,1,ICGateDefinition.IOBundledBus.ordinal)
-                io(Point(0,8),3,0,ICGateDefinition.IOBundled.ordinal)
-                io(Point(15,8),1,0,ICGateDefinition.IOAnalog.ordinal)
+                io(Point(0,8),3,0,ICGateDefinition.IOBundledBus.ordinal)
+                io(Point(15,8),1,0,ICGateDefinition.IOBundledBus.ordinal)
                 for y <- 1 to 14 do {
                     val wire=new BundledCableICTile;wire.colour=(-1).toByte
                     tile.editor.setTile(Point(8,y),wire)
@@ -102,6 +102,9 @@ object ModernWorkbenchClientChecks {
                 ticks=0;phase=3
             case 3 =>
                 gui.pref.children.foreach(_.removeFromParent())
+                gui.pref.focusAt(Point(8,0));ticks=0;phase=20
+            case 20 if ticks>12 =>
+                ScreenShotHelper.saveScreenshot(mc.gameDir,"projectred-workbench-bus-model.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer)
                 gui.pref.focusAt(Point(3,3));ticks=0;phase=5
             case 5 if ticks>12 =>
                 val point=gui.pref.zoneScreenPoint(Point(3,3),7)

@@ -8,7 +8,7 @@ package mrtjp.projectred.fabrication
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.math.MathHelper
 import codechicken.lib.render.CCRenderState
-import codechicken.lib.vec.Transformation
+import codechicken.lib.vec.{Rotation,Transformation,Translation,Vector3}
 import mrtjp.projectred.core.TFaceOrient.*
 import mrtjp.projectred.fabrication.ICComponentStore.*
 import net.minecraft.client.renderer.texture.TextureMap
@@ -131,9 +131,38 @@ class RenderBundledIO extends RenderIO
     override def dynColour(gate:IOGateICTile) = EnumColour.values()(gate.getLogic[TFreqIOGateTileLogic].freq).rgba
 }
 
-class RenderBusIO extends RenderIO {
-    override def invColour = EnumColour.GRAY.rgba
-    override def dynColour(gate:IOGateICTile) = EnumColour.GRAY.rgba
+class RenderBusIO extends ICGateRenderer[IOGateICTile] {
+    private val base = new mrtjp.projectred.integration.BaseComponentModel
+    private val connector = new mrtjp.projectred.integration.IOBundledConnectorModel
+    private val cable = new mrtjp.projectred.integration.IOBundledBusCableModel
+    val inputPanel = new mrtjp.projectred.integration.SigLightPanelModel(8,10,false)
+    val outputPanel = new mrtjp.projectred.integration.SigLightPanelModel(8,10,true)
+    private val inputModels = Seq(base,connector,cable,inputPanel)
+    private val outputModels = Seq(base,connector,cable,outputPanel)
+    private var input = true
+    private var rotation = 0
+    override def coreModels = Seq.empty
+    override def prepareInv():Unit = {
+        input=true;rotation=0;inputPanel.signal=0;outputPanel.signal=0
+    }
+    override def prepareDynamic(gate:IOGateICTile,frame:Float):Unit = {
+        input=gate.shape==0;rotation=gate.rotation
+        inputPanel.signal=gate.getLogic[BundledBusIOGateTileLogic].busMask
+        outputPanel.signal=inputPanel.signal
+    }
+    override def renderModels(ccrs:CCRenderState,t:Transformation,orient:Int,ortho:Boolean):Unit = {
+        val depth = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_DEPTH_TEST)
+        net.minecraft.client.renderer.GlStateManager.enableDepth()
+        try {
+            prepairRender(ccrs)
+            // The solid models bake rotation into their geometry and cable UVs.
+            val lift = if ortho then 0D else -.125D // Solid models already include the viewport's sprite lift.
+            val unrotated = Rotation.quarterRotations((-rotation)&3).at(Vector3.center).`with`(new Translation(0,lift,0)).`with`(t)
+            for model <- (if input then inputModels else outputModels) do
+                model.renderModel(unrotated,rotation,ccrs)
+            finishRender(ccrs)
+        } finally if !depth then net.minecraft.client.renderer.GlStateManager.disableDepth()
+    }
 }
 
 class RenderOR extends ICGateRenderer[ComboGateICTile]
@@ -728,8 +757,8 @@ class RenderSequencer extends ICGateRenderer[SequentialGateICTile]
         torches(3).on = (gate.state&0x40) != 0
         torches(4).on = (gate.state&0x80) != 0
 
-        val max = gate.getLogic[Sequencer].pointer_max*4
-        pointer.angle = if gate.editor != null then (gate.editor.getTotalSimTimeClient%max+frame)/max*2*MathHelper.pi else 0
+        val max = gate.getLogic[Sequencer].pointer_max*4L
+        pointer.angle = if gate.editor != null then (gate.editor.getTotalSimTimeClient%max+frame.toDouble)/max*2*MathHelper.pi else 0
         if gate.shape == 1 then pointer.angle *= -1
     }
 }

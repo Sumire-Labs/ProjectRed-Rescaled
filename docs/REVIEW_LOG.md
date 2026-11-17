@@ -439,3 +439,53 @@ integrated local channels otherwise skip serialization. The client renders 459
 currently exposed creative variants. Migration screenshots were inspected. See
 LEGACY_SAVE_MIGRATION.md for supported schemas, operator steps and remaining
 historical-save validation.
+
+## Existing-content comparison on cleanroom
+
+Switched to the user's `cleanroom` branch and fast-forwarded it to the reviewed
+migration baseline before making these changes. The comparison remains pinned to
+1.21.1 `e631f983c9b31c79f04deffa92ae5e68468326a0`. Existing features without a direct
+counterpart remain available, following the user's clarification.
+
+The shared conductor still ran the old inductive solver. It now follows the
+reference capacitance/current-exchange model. Save conversion preserves settled
+voltage and pending voltage change and archives old fields. Connection caches
+invalidate on neighbor/part changes, reject removed/replaced conductors and cache
+vacant connections. Charging Bench now visits one input slot each tick, has 8,000
+storage, uses the newer conductor skim cost, moves full items without stored power
+and exposes its lower slots on every non-UP face. Battery Box persists internal
+energy transfers. Manufacturing tables draw the reference 100 watts per work tick,
+correcting an earlier 1,100-watt value.
+
+Golden values extracted from the unchanged newer halo code exposed different
+palette brightness, channel composition and world/item white. The shared renderer
+now uses those values and fixed halo alpha. Smart Lamp lit faces follow the
+quantized light level, while low-strength signals still produce halos. Its item
+cube and view distance/bounds follow the reference.
+
+Workbench Bus I/O now uses the reference base/connector/cable/box/channel-panel
+models. Rotation bakes the corresponding cable UVs, and the solid model does not
+inherit the flat sprites' extra height. Signal-panel LEDs rotate with their
+housing. Sequencer output and both pointer renderers use a 64-bit cycle length.
+Exploration corrections cover wall strength, sounds/tool tiers, uniform gem/dust
+loot followed by the Fortune multiplier, and sickle combat attributes. Existing
+Sickle area harvesting and Athame abilities remain available where the reference
+has unfinished equivalents.
+
+Development server checks cover the power model, cache lookup counts, replacement,
+real machine/wire connections, removed multipart conductors, retained solar
+generation, old power NBT and repeated loads, charging/automation, production,
+solar-fed 100-watt work over 1,000 ticks and night-time shutdown,
+long Sequencer periods, ore drop sequences and material properties. Long
+manufacturing tests now include continuous supply instead of treating a charged
+conductor as an unlimited source. The installed Cleanroom/SRG distribution passes
+the same server checks without JEI. Native client checks exercise all four Bus I/O
+rotations, channel-15 input reaching simulation, layer changes, production GUI,
+Smart Lamps, walls and the 459 exposed creative variants. Bus model, lamp and
+layer screenshots were inspected. Reference texture/model hashes were checked.
+
+EXISTING_CONTENT_AUDIT.md records the compared source, observed changes, retained
+extensions and remaining coverage. Frame/relocation details, world generation,
+remaining recipes/automation and most IC gate artwork are still outstanding;
+these results do not establish complete existing-content parity. The user's
+concurrent README edits are excluded from this change.

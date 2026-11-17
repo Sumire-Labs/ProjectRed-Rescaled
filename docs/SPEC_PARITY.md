@@ -14,6 +14,11 @@ override the 1.21.1 specification or replace the Sumire dependency forks.
 Its identified omissions are addressed separately from the wider conformance
 work below.
 
+[EXISTING_CONTENT_AUDIT.md](EXISTING_CONTENT_AUDIT.md) records the next comparison
+pass, its power/lamp/Workbench/Exploration corrections and the remaining coverage.
+Existing features without a direct newer counterpart are retained as extensions,
+following the user's explicit preference. Their absence is not a removal request.
+
 ## Current comparison
 
 | Area | Implemented comparison | Remaining work |
@@ -23,8 +28,9 @@ work below.
 | Lithography | 4096 nm rough wafer, standard 16x16 die at 64 nm, 50% defects and 16 total dies in production | Advanced processes remain unimplemented upstream; track actual upstream availability. Newer manufacturing currently assumes 16x16 even for a larger design; the GUI estimates from actual dimensions, following upstream |
 | Plotting / Packaging | Basic production chain and nominal work durations; old Printer/chip saves migrate into Packaging and recovery archives, with legacy direct recipes removed | Continue recipe, side-access and cancellation comparisons; exercise historical real saves |
 | Pneumatic Tubes | Newer geometry, routing and return-buffer delivery; all nine old pipe types load as modern tubes. Filtered Importers migrate to ordinary Importers with recovery data. New tube recipe and device transfers follow the pinned source | Continue full routing/insertion/bouncing audits and larger-network checks; test additional historical codecs and inventories |
-| Smart Lamps | Mixed bundled-channel colour, brightness and six orientations | Compare all color math, light updates, recipes and drops with 1.21.1; Pulsar still needs its own Smart Lamp adapter |
-| Decorative walls | Vanilla wall/gate connectivity and existing variants | Compare newer shape and placement rules within the 1.12 world API |
+| Shared power and charging | Native capacitive network, conductor cache, Charging Bench rotation/storage/side access, Battery Box transfer persistence, and 100-watt Fabrication processing; old voltage/pending-current conversion | Wider multi-machine networks, other retained generators and historical saves |
+| Smart Lamps | Reference color math and world/item palettes, fixed halo alpha, quantized lit faces, six orientations and renderer bounds/distance | Remaining recipes/drops and integration-specific adapters; Pulsar still needs its own Smart Lamp adapter |
+| Decorative walls / Exploration | Wall material properties/tool tiers/sounds, connectivity, gem/dust loot and Fortune, sickle combat attributes | Modern wall geometry/waterlogging, world generation, raw-metal chain and remaining recipes/tools |
 | Other existing content | No claim of full conformance | Audit gates/timers, wire propagation, machines, tools, recipes, world generation, relocation, inventories, drops, GUI controls and automation |
 
 Old registrations now serve as save readers, aliases and retired configuration

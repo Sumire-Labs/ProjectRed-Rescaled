@@ -41,7 +41,7 @@ class SolarPanelPart extends TMultiPart with TFaceElectricalDevice with ILowLoad
 {
     val cond = new PowerConductor(this, 0 until 4)
     {
-        override def capacitance = 4.0
+        override protected def legacyInverseCapacitance = 4.0D
     }
 
     override def save(tag:NBTTagCompound): Unit =
@@ -82,8 +82,10 @@ class SolarPanelPart extends TMultiPart with TFaceElectricalDevice with ILowLoad
             cond.update()
             if cond.voltage() < 100.0 then
             {
-                val I = 2.5*heightMultiplier*timeOfDayMultiplier*sideMultiplier*rainMultiplier*visibilityMultiplier
-                cond.applyCurrent(I)
+                // The legacy panel supplied up to 2.5 A at its 100 V ceiling.
+                // Use the machine capacitance and power API of the new network.
+                val power = 250.0D*heightMultiplier*timeOfDayMultiplier*sideMultiplier*rainMultiplier*visibilityMultiplier
+                cond.applyPower(power)
             }
         }
     }
