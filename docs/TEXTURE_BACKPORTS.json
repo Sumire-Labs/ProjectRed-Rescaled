@@ -662,6 +662,70 @@
       "blobSha1": "bbeabc7525c6bdd7d2c0ed9d2e2261228688b1cd",
       "oldSize": null,
       "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/bottom.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_bottom.png",
+      "sourceKind": "projectred",
+      "blobSha1": "7d8e498600891965631ff692152bddd17fa0f2b8",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/top.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_top.png",
+      "sourceKind": "projectred",
+      "blobSha1": "621d848a772d3fdb0c1b3f439e5ed18283142452",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/side1.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_side.png",
+      "sourceKind": "projectred",
+      "blobSha1": "8f58b8b5e210c99befc94cc3efbe98e8ab94cd80",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/side2a.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_front_0.png",
+      "sourceKind": "projectred",
+      "blobSha1": "3e5197f342cbe49540ed7498031cc7e6a8715fc4",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/side2b.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_front_1.png",
+      "sourceKind": "projectred",
+      "blobSha1": "e946512a736447795b541446fae69a7daff8fe90",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/side2c.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_front_2.png",
+      "sourceKind": "projectred",
+      "blobSha1": "b3968cfa13fffc53c66a9d50e85a4d9fd1fd9520",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/elecgen/side2d.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/block/electrotine_generator_front_3.png",
+      "sourceKind": "projectred",
+      "blobSha1": "698e08f963d56b6b38fafd85da2c90eda4dfbc82",
+      "oldSize": "16x16",
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/gui/electrotine_generator.png",
+      "source": "core/src/main/resources/assets/projectred_core/textures/gui/electrotine_generator.png",
+      "sourceKind": "projectred",
+      "blobSha1": "e1649e9d9cfd973254f57c53350022d0cfe63ed5",
+      "oldSize": "0x0",
+      "newSize": "0x0"
     }
   ],
   "models": [

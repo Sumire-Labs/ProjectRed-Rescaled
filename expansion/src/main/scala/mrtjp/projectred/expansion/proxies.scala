@@ -83,6 +83,7 @@ class ExpansionProxy_server extends IProxy with IPartFactory
         //Machine1 (machines)
         machine1.addTile(classOf[TileInductiveFurnace], 0)
         machine1.addTile(classOf[TileElectrotineGenerator], 1)
+        machine1.setHarvestLevel("pickaxe",0,machine1.getStateFromMeta(1))
 
         //Machine2 (devices)
         machine2.addTile(classOf[TileBlockBreaker], 0)

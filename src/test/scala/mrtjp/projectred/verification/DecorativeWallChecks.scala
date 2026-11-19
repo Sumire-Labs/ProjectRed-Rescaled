@@ -14,6 +14,8 @@ object DecorativeWallChecks {
         val pos = new BlockPos(32,80,16)
         try {
             for variant <- DecorativeStoneDefs.values do {
+                if variant==DecorativeStoneDefs.TINBLOCK || variant==DecorativeStoneDefs.SILVERBLOCK then
+                    assert(variant.hardness==3F && variant.explosion==6F,"Tin/silver parent properties differ from the native registered blocks")
                 val state = wall.getStateFromMeta(variant.meta)
                 world.setBlockState(pos,state,3)
                 world.setBlockState(pos.east(),Blocks.COBBLESTONE_WALL.getDefaultState,3)

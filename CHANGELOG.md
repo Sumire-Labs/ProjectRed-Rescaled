@@ -19,6 +19,10 @@
 
 ### Changed
 
+- Correct the Electrotine Generator counterpart mapping to Core and align its 120 V target, fuel order, recipe, placement, material, light and GUI transfers with 1.21.1.
+- Preserve old generator IDs/NBT and persist fuel/storage changes; record the retained-feature re-audit and verify the retained recipe set.
+- Match native tin/silver block strength and blast resistance, including their retained wall variants.
+
 - Align frame mover costs, voltage triggering, controller callbacks, finalization, pause behavior and full state synchronization with the pinned reference.
 - Preserve moved inventories and scheduled ticks; refresh heights, light and chunk saves; cancel obstructed/unloaded moves without animation markers.
 - Update 62 existing static recipes and 16 backpack dye recipes; preserve independent NBT and match crafting-tool wear, repair ingredients and saw enchantability.

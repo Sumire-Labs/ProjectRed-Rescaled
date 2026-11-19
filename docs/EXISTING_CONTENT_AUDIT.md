@@ -59,8 +59,13 @@ the reference conductor loader.
 
 ## Existing features retained
 
+The Electrotine Generator absence claim in this pass was incorrect: its 1.21.1
+counterpart is in Core. It is now compared and aligned while keeping the old
+Expansion ID. [COUNTERPART_REAUDIT.md](COUNTERPART_REAUDIT.md) supersedes that
+classification and records the complete retained-feature recheck.
+
 The user requested that existing features without a direct 1.21.1 counterpart
-remain available. Electric Furnace, Electrotine Generator, Solar Panel, Teleposer,
+remain available. Electric Furnace, Solar Panel, Teleposer,
 Barrel, the diamond breaker and legacy-only decorative variants remain existing
 extensions. No direct successor has been established for each of them. Absence
 from the reference is not a removal instruction.

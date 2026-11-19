@@ -1,0 +1,228 @@
+{
+  "reference": "e631f983c9b31c79f04deffa92ae5e68468326a0",
+  "sourceTreeSha256": "44e0dbb52f3e0a336472e9d3b17db852cc927e738824df37f9f1bb2e83a6b8a9",
+  "modules": [
+    "api",
+    "core",
+    "expansion",
+    "exploration",
+    "fabrication",
+    "illumination",
+    "integration",
+    "transmission"
+  ],
+  "javaFileCount": 612,
+  "method": "Manual registration/implementation/recipe review with a complete-tree identifier check. Negative findings are bounded to this pinned ProjectRed source, not all external mods or vanilla.",
+  "reviewedEvidenceBlobs": {
+    "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java": "4dcc1541e36fd42ae090669216018276ba35ded6",
+    "core/src/main/java/mrtjp/projectred/core/init/CoreItems.java": "ab1842c1131d9eaa873ea814c96e6e9cc3a37603",
+    "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java": "659886fd8eea6b408d4b6d0d43d38a885dc1774a",
+    "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionItems.java": "3c1073e9ffa9ef7b0ddcfce887ccd0c3e6a22ef0",
+    "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationBlocks.java": "e446997ec3a3264e24829fa8cbe0c70feb30dbf3",
+    "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationItems.java": "012946d66244cb56647a70386785e5c8a51fd57d",
+    "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationWorldFeatures.java": "5c315ed2a7a1225cde0e72fd8b2700947578ca1d",
+    "illumination/src/main/java/mrtjp/projectred/illumination/init/IlluminationBlocks.java": "c030756099b19fc74410813452dd2c26f225a40d",
+    "illumination/src/main/java/mrtjp/projectred/illumination/MultipartLightType.java": "d7430435ab439177db45573e6b9c14d19cc6e6be",
+    "integration/src/main/java/mrtjp/projectred/integration/GateType.java": "a2130944afefdf2537672ab53ce8e5d2e8f7125b",
+    "transmission/src/main/java/mrtjp/projectred/transmission/WireType.java": "953f15a68a9afa4eb57b18b9fe68806735199e3e",
+    "fabrication/src/main/java/mrtjp/projectred/fabrication/init/FabricationBlocks.java": "1d210d99d5903c16082392b50747ca8faf5b01ee",
+    "fabrication/src/main/java/mrtjp/projectred/fabrication/init/FabricationItems.java": "7f45d98438651f30f1778e805dbee20ccef3462e",
+    "fabrication/src/main/java/mrtjp/projectred/fabrication/engine/ICTileType.java": "59d7c2741c656d2df336e507a80fc70ed7705a6d",
+    "core/src/main/java/mrtjp/projectred/core/tile/ElectrotineGeneratorBlockEntity.java": "46e518eeccddf585b43befdf4438d45738e5e416",
+    "core/src/main/generated/data/projectred_core/recipe/electrotine_generator.json": "29f444caa62aff5db5c535e52be159e29be632db",
+    "exploration/src/main/java/mrtjp/projectred/exploration/data/ExplorationRecipeProvider.java": "4111ba173b30bc8b01464e8a4becfdde8f250e5d",
+    "core/src/main/java/mrtjp/projectred/core/data/CoreRecipeProvider.java": "9e44a466724beb3b858de81dc8f4d812b0ebc5fc",
+    "exploration/src/main/java/mrtjp/projectred/exploration/item/SickleItem.java": "5c10317cd2f349edce08979ba857a69acbb29465",
+    "exploration/src/main/java/mrtjp/projectred/exploration/item/AthameItem.java": "2ca543b6c89146751b408def57d670725d02e863",
+    "fabrication/src/main/java/mrtjp/projectred/fabrication/engine/gates/ICGateTileType.java": "5032c5f89bcbfbf432cf4f2252df1ce50cff5a17"
+  },
+  "entries": [
+    {
+      "feature": "Electrotine Generator",
+      "classification": "direct-projectred-counterpart",
+      "legacy": "projectred-expansion:machine1@1",
+      "native": "projectred_core:electrotine_generator",
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java",
+        "core/src/main/java/mrtjp/projectred/core/tile/ElectrotineGeneratorBlockEntity.java",
+        "core/src/main/generated/data/projectred_core/recipe/electrotine_generator.json"
+      ],
+      "matches": [
+        {
+          "path": "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java",
+          "line": 19,
+          "text": "public static final String ID_ELECTROTINE_GENERATOR = \"electrotine_generator\";"
+        }
+      ],
+      "notes": "Corrects the earlier false absence caused by looking for an Expansion implementation. Keep the legacy registry ID and port the Core behavior/recipe."
+    },
+    {
+      "feature": "Electric / Inductive Furnace",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "electric_furnace",
+        "inductive_furnace"
+      ],
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java",
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java"
+      ],
+      "notes": "Keep the existing powered furnace."
+    },
+    {
+      "feature": "Solar Panel",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "solar_panel"
+      ],
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java",
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java",
+        "fabrication/src/main/java/mrtjp/projectred/fabrication/init/FabricationBlocks.java"
+      ],
+      "notes": "Integration solar-array artwork is not a generating panel. Keep the adapted legacy generator."
+    },
+    {
+      "feature": "Teleposer",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "teleposer"
+      ],
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreBlocks.java",
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java"
+      ],
+      "notes": "Keep the existing teleport device."
+    },
+    {
+      "feature": "Bulk Barrel",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "barrel",
+        "bulk_barrel"
+      ],
+      "evidence": [
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationBlocks.java",
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java"
+      ],
+      "notes": "Vanilla barrel storage is a different function; it is not a replacement for the legacy bulk barrel."
+    },
+    {
+      "feature": "Diamond Block Breaker",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "diamond_block_breaker"
+      ],
+      "evidence": [
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionBlocks.java"
+      ],
+      "notes": "The ordinary iron-tier Block Breaker exists. Keep the distinct diamond-tier variant and its config gate."
+    },
+    {
+      "feature": "Jetpack",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "jetpack",
+        "electrotine_jetpack"
+      ],
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreItems.java",
+        "expansion/src/main/java/mrtjp/projectred/expansion/init/ExpansionItems.java",
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationItems.java"
+      ],
+      "notes": "Keep the existing jetpack."
+    },
+    {
+      "feature": "Light / Feedback Light Buttons",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "light_button",
+        "feedback_light_button",
+        "illumar_button",
+        "illuminated_button"
+      ],
+      "evidence": [
+        "illumination/src/main/java/mrtjp/projectred/illumination/MultipartLightType.java",
+        "illumination/src/main/java/mrtjp/projectred/illumination/init/IlluminationBlocks.java"
+      ],
+      "notes": "Keep both sixteen-color families; GUI button classes and the Bus Input Panel are not equivalent standalone lights."
+    },
+    {
+      "feature": "Copper / Tin / Silver Walls",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "copper_block_wall",
+        "tin_block_wall",
+        "silver_block_wall"
+      ],
+      "evidence": [
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationBlocks.java"
+      ],
+      "notes": "Keep these walls. Tin/silver base blocks do have ProjectRed counterparts and use 3/6 strength/resistance."
+    },
+    {
+      "feature": "Volcano",
+      "classification": "retained-no-registered-projectred-counterpart",
+      "searchedIdentifiers": [
+        "volcano"
+      ],
+      "evidence": [
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationWorldFeatures.java"
+      ],
+      "notes": "Keep legacy volcano generation. Ore distribution is separately retained by explicit user policy."
+    },
+    {
+      "feature": "Copper ingot, ore and storage block",
+      "classification": "vanilla-equivalent-outside-projectred-registration",
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/init/CoreItems.java",
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationBlocks.java",
+        "exploration/src/main/java/mrtjp/projectred/exploration/data/ExplorationRecipeProvider.java"
+      ],
+      "notes": "These are vanilla features in modern Minecraft. Preserve 1.12 IDs/recipes; absence of ProjectRed recipe outputs does not establish absence of the feature."
+    },
+    {
+      "feature": "Diamond-panel to diamonds recipe",
+      "classification": "retained-recipe-helper",
+      "evidence": [
+        "core/src/main/java/mrtjp/projectred/core/data/CoreRecipeProvider.java"
+      ],
+      "notes": "No diamond output recipe in the pinned ProjectRed recipe set. Keep the helper; do not infer a missing feature in vanilla or dependencies from that bounded search."
+    },
+    {
+      "feature": "Sickle area harvesting",
+      "classification": "registered-item-with-unfinished-or-absent-special-behavior",
+      "evidence": [
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationItems.java",
+        "exploration/src/main/java/mrtjp/projectred/exploration/item/SickleItem.java"
+      ],
+      "notes": "The item is present. Preserve the working legacy special ability instead of describing the entire item as absent."
+    },
+    {
+      "feature": "Athame special attack",
+      "classification": "registered-item-with-unfinished-or-absent-special-behavior",
+      "evidence": [
+        "exploration/src/main/java/mrtjp/projectred/exploration/init/ExplorationItems.java",
+        "exploration/src/main/java/mrtjp/projectred/exploration/item/AthameItem.java"
+      ],
+      "notes": "The item is present. Preserve the working legacy special ability instead of describing the entire item as absent."
+    },
+    {
+      "feature": "Legacy IC Lever / Button / array Cells / Dec Randomizer",
+      "classification": "retained-not-in-native-ic-registry",
+      "evidence": [
+        "fabrication/src/main/java/mrtjp/projectred/fabrication/engine/ICTileType.java",
+        "fabrication/src/main/java/mrtjp/projectred/fabrication/engine/gates/ICGateTileType.java"
+      ],
+      "searchedICTypes": [
+        "LEVER",
+        "BUTTON",
+        "NULL_CELL_GATE",
+        "INVERT_CELL_GATE",
+        "BUFFER_CELL_GATE",
+        "DEC_RANDOMIZER_GATE"
+      ],
+      "notes": "World gates and vanilla controls are separate registrations. State Cell is present and is not one of the missing array Cells."
+    }
+  ]
+}

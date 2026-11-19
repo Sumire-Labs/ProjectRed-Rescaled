@@ -6,10 +6,10 @@
     "originalRecipes": 485,
     "addedExistingItemRecipes": 32,
     "total": 517,
-    "staticCounterparts": 456,
+    "staticCounterparts": 457,
     "customBackpackRecipes": 16,
-    "retainedWithoutProjectRedOutputCounterpart": 45,
-    "updatedExistingRecipes": 78
+    "retainedWithoutProjectRedOutputCounterpart": 44,
+    "updatedExistingRecipes": 79
   },
   "referenceBlobs": {
     "core/src/main/generated/data/projectred_core/recipe/black_illumar.json": "4705b71c466af644cd010ca5a93e38f50c73ed0a",
@@ -64,6 +64,7 @@
     "expansion/src/main/generated/data/projectred_expansion/recipe/battery.json": "308e8abb1b9af01ff760503e3db55970e108930f",
     "expansion/src/main/generated/data/projectred_expansion/recipe/electric_screwdriver.json": "a21f492972ff31becc414a9278020fdaaeb42723",
     "expansion/src/main/generated/data/projectred_expansion/recipe/recipe_plan.json": "0cd3bfaea55ea79ecc1b96dcf7b8fb51a78a60f4",
+    "core/src/main/generated/data/projectred_core/recipe/electrotine_generator.json": "29f444caa62aff5db5c535e52be159e29be632db",
     "exploration/src/main/generated/data/projectred_exploration/recipe/peridot_boots.json": "c4f94d9b20a2df0d06dac6c17566462529d003f4",
     "exploration/src/main/generated/data/projectred_exploration/recipe/peridot_chestplate.json": "3c484aad0b2e5f61654a73ace072813fca623863",
     "exploration/src/main/generated/data/projectred_exploration/recipe/peridot_helmet.json": "33324d48ba87446b5d6eee23272caf0ad46ab281",
@@ -872,10 +873,10 @@
     },
     {
       "legacy": "src/main/resources/assets/projectred-expansion/recipes/machines/electrotine_generator.json",
-      "status": "retained",
-      "change": "unchanged",
-      "normalizedTextSha256": "d8d65f0130f2f10243dafe6b1ee922e8420a07c3e4418e5864d1d9cfef2fa3fb",
-      "reference": null
+      "status": "static-counterpart",
+      "change": "updated",
+      "normalizedTextSha256": "524b0deea9ee707b05633501b0acbafc89f66579553a5bc41b0a8aa3cca70b16",
+      "reference": "core/src/main/generated/data/projectred_core/recipe/electrotine_generator.json"
     },
     {
       "legacy": "src/main/resources/assets/projectred-expansion/recipes/machines/inductive_furnace.json",
@@ -4090,5 +4091,16 @@
       "normalizedTextSha256": "e268ee2527a87ebef0839c816072ed3233410966fbb33dba4930f9212ba2eab8",
       "reference": "expansion/src/main/generated/data/projectred_expansion/recipe/pneumatic_tube.json"
     }
-  ]
+  ],
+  "corrections": [
+    {
+      "legacy": "src/main/resources/assets/projectred-expansion/recipes/machines/electrotine_generator.json",
+      "native": "projectred_core:electrotine_generator",
+      "reason": "Direct counterpart moved from Expansion to Core. Recipe-output lookup alone was not a feature-absence audit."
+    }
+  ],
+  "retainedBaseline": {
+    "commit": "1eda33b7",
+    "unchangedRecipes": 44
+  }
 }

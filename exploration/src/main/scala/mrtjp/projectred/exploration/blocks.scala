@@ -176,8 +176,8 @@ object DecorativeStoneDefs extends BlockDefinition
     val SAPPHIREBLOCK = new StoneVal("sapphire_block", 2, 5.0F, 10.0F, null)
     val PERIDOTBLOCK = new StoneVal("peridot_block", 2, 5.0F, 10.0F, null)
     val COPPERBLOCK = new StoneVal("copper_block", 1, 5.0F, 10.0F, null)
-    val TINBLOCK = new StoneVal("tin_block", 1, 5.0F, 10.0F, null)
-    val SILVERBLOCK = new StoneVal("silver_block", 2, 5.0F, 10.0F, null)
+    val TINBLOCK = new StoneVal("tin_block", 1, 3.0F, 6.0F, null)
+    val SILVERBLOCK = new StoneVal("silver_block", 2, 3.0F, 6.0F, null)
     val ELECTROTINEBLOCK = new StoneVal("electrotine_block", 1, 5.0F, 10.0F, null)
 
     class StoneVal(iconName:String, val harvest:Int, val hardness:Float, val explosion:Float, val dropFactory:()=>ItemStack) extends BlockDef(iconName)

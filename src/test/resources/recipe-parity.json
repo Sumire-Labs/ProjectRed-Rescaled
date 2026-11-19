@@ -846,6 +846,25 @@
       "count": 1
     },
     {
+      "id": "projectred-expansion:machines/electrotine_generator",
+      "reference": "core/src/main/generated/data/projectred_core/recipe/electrotine_generator.json",
+      "referenceBlob": "29f444caa62aff5db5c535e52be159e29be632db",
+      "width": 3,
+      "inputs": [
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "#dustElectrotine",
+        "minecraft:brick_block@0",
+        "minecraft:clay@0",
+        "#ingotElectrotineAlloy",
+        "minecraft:clay@0"
+      ],
+      "output": "projectred-expansion:machine1@1",
+      "count": 1
+    },
+    {
       "id": "projectred-exploration:armor/peridot_boots",
       "reference": "exploration/src/main/generated/data/projectred_exploration/recipe/peridot_boots.json",
       "referenceBlob": "c4f94d9b20a2df0d06dac6c17566462529d003f4",
@@ -7875,6 +7894,612 @@
       ],
       "output": "projectred-transportation:pipe@66",
       "count": 8
+    }
+  ],
+  "retainedRecipes": [
+    {
+      "id": "projectred-core:misc/panel_2_diamonds",
+      "width": 0,
+      "inputs": [
+        "micro|face|2|minecraft:diamond_block"
+      ],
+      "output": "minecraft:diamond@0",
+      "count": 2,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "2870e8fe9671d01977fe1dc7722cfa5c2e8ab4a7"
+    },
+    {
+      "id": "projectred-expansion:device/diamond_block_breaker",
+      "width": 3,
+      "inputs": [
+        "minecraft:cobblestone@0",
+        "minecraft:diamond_pickaxe@0",
+        "minecraft:cobblestone@0",
+        "minecraft:cobblestone@0",
+        "minecraft:piston@0",
+        "minecraft:cobblestone@0",
+        "minecraft:cobblestone@0",
+        "minecraft:redstone@0",
+        "minecraft:cobblestone@0"
+      ],
+      "output": "projectred-expansion:machine2@12",
+      "count": 1,
+      "enabledBy": "enableDiamondBlockBreaker",
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "37399511c4285d255b4e58c1b16adf0b99a7d72f"
+    },
+    {
+      "id": "projectred-expansion:device/solar_panel",
+      "width": 3,
+      "inputs": [
+        "projectred-core:resource_item@342",
+        "projectred-core:resource_item@342",
+        "projectred-core:resource_item@342",
+        "#ingotIron",
+        "#slabWood",
+        "#ingotIron",
+        "#slabWood",
+        "#ingotElectrotineAlloy",
+        "#slabWood"
+      ],
+      "output": "projectred-expansion:solar_panel@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "f6a986cc159811b40c0e66569c5b31bbf46ffc2b"
+    },
+    {
+      "id": "projectred-expansion:device/teleposer",
+      "width": 3,
+      "inputs": [
+        "#obsidian",
+        "#gemDiamond",
+        "#obsidian",
+        "#plankWood",
+        "#enderpearl",
+        "#plankWood",
+        "#ingotIron",
+        "#ingotElectrotineAlloy",
+        "#ingotIron"
+      ],
+      "output": "projectred-expansion:machine2@7",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "f5c51f435b63f6e3f2bdb8ba872d449e60861b96"
+    },
+    {
+      "id": "projectred-expansion:items/jetpack",
+      "width": 3,
+      "inputs": [
+        "projectred-expansion:charged_battery@0",
+        "",
+        "projectred-expansion:charged_battery@0",
+        "projectred-expansion:charged_battery@0",
+        "minecraft:diamond_chestplate@0",
+        "projectred-expansion:charged_battery@0",
+        "#gemEmerald",
+        "projectred-expansion:machine2@5",
+        "#gemEmerald"
+      ],
+      "output": "projectred-expansion:jetpack@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "37873b1fd5d957e27ef7e3ce870bbc08c032d3a9"
+    },
+    {
+      "id": "projectred-expansion:machines/inductive_furnace",
+      "width": 3,
+      "inputs": [
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "minecraft:brick_block@0",
+        "",
+        "minecraft:brick_block@0",
+        "#ingotIron",
+        "#ingotElectrotineAlloy",
+        "#ingotIron"
+      ],
+      "output": "projectred-expansion:machine1@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "99e320ae1dedc2a69afada55b7e5681fb194c0a1"
+    },
+    {
+      "id": "projectred-exploration:blocks/barrel",
+      "width": 3,
+      "inputs": [
+        "#logWood",
+        "#slabWood",
+        "#logWood",
+        "#ingotIron",
+        "",
+        "#ingotIron",
+        "#logWood",
+        "#logWood",
+        "#logWood"
+      ],
+      "output": "projectred-exploration:barrel@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "6693ec92fb3632ef91615f1adda66a1b462a6fea"
+    },
+    {
+      "id": "projectred-exploration:blocks/storage/Copper_block",
+      "width": 3,
+      "inputs": [
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper",
+        "#ingotCopper"
+      ],
+      "output": "projectred-exploration:stone@8",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "1af9ff4adfa716205828f074055a179ebfb0c8a5"
+    },
+    {
+      "id": "projectred-exploration:blocks/storage/Copper_block_un",
+      "width": 0,
+      "inputs": [
+        "#blockCopper"
+      ],
+      "output": "projectred-core:resource_item@100",
+      "count": 9,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "7872ad4a80c76656e2cdee24672ed162e83141ab"
+    },
+    {
+      "id": "projectred-exploration:blocks/wall/copper_block_wall",
+      "width": 3,
+      "inputs": [
+        "#blockCopper",
+        "#blockCopper",
+        "#blockCopper",
+        "#blockCopper",
+        "#blockCopper",
+        "#blockCopper"
+      ],
+      "output": "projectred-exploration:stone_wall@8",
+      "count": 6,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "a6889a9c1499cbbab281f93b164d0a5ef78685be"
+    },
+    {
+      "id": "projectred-exploration:blocks/wall/silver_block_wall",
+      "width": 3,
+      "inputs": [
+        "#blockSilver",
+        "#blockSilver",
+        "#blockSilver",
+        "#blockSilver",
+        "#blockSilver",
+        "#blockSilver"
+      ],
+      "output": "projectred-exploration:stone_wall@10",
+      "count": 6,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "57d91ffc0c7f2effe057b2ce632d49f7dc9a792c"
+    },
+    {
+      "id": "projectred-exploration:blocks/wall/tin_block_wall",
+      "width": 3,
+      "inputs": [
+        "#blockTin",
+        "#blockTin",
+        "#blockTin",
+        "#blockTin",
+        "#blockTin",
+        "#blockTin"
+      ],
+      "output": "projectred-exploration:stone_wall@9",
+      "count": 6,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "15bdd71148d94642dfe2ca7ee3b976c388311ed8"
+    },
+    {
+      "id": "projectred-illumination:button/black_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@515",
+        "projectred-core:resource_item@515"
+      ],
+      "output": "projectred-illumination:light_button@15",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "694c8041bab8c4b0288eb6cc9904784fff0c5ea6"
+    },
+    {
+      "id": "projectred-illumination:button/black_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@15",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@15",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "8f7e66f0d26ac9f7eb8eff54825c1b22851eddfb"
+    },
+    {
+      "id": "projectred-illumination:button/blue_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@511",
+        "projectred-core:resource_item@511"
+      ],
+      "output": "projectred-illumination:light_button@11",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "6d1c98c7a00f92b2900b0976fe919e1892e92dd9"
+    },
+    {
+      "id": "projectred-illumination:button/blue_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@11",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@11",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "b74d69d77ea57bff5c8d670c4a8242dd3cc28b36"
+    },
+    {
+      "id": "projectred-illumination:button/brown_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@512",
+        "projectred-core:resource_item@512"
+      ],
+      "output": "projectred-illumination:light_button@12",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "e3d5cca7f44a4edca72946bdc056807c97496f63"
+    },
+    {
+      "id": "projectred-illumination:button/brown_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@12",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@12",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "15878ff2fc2c3c5d590fb1eef1b89410ec6d0e48"
+    },
+    {
+      "id": "projectred-illumination:button/cyan_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@509",
+        "projectred-core:resource_item@509"
+      ],
+      "output": "projectred-illumination:light_button@9",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "7b10f12a60c73f7140b80c5b3410f56001439289"
+    },
+    {
+      "id": "projectred-illumination:button/cyan_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@9",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@9",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "8bebb5866e1db933022ad824046ae92d190f4f54"
+    },
+    {
+      "id": "projectred-illumination:button/gray_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@507",
+        "projectred-core:resource_item@507"
+      ],
+      "output": "projectred-illumination:light_button@7",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "77cb03d0f6f6d135bf65140616f42db6b1e6c014"
+    },
+    {
+      "id": "projectred-illumination:button/gray_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@7",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@7",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "92f0037dfad10557df2992f751a50d3e35830f70"
+    },
+    {
+      "id": "projectred-illumination:button/green_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@513",
+        "projectred-core:resource_item@513"
+      ],
+      "output": "projectred-illumination:light_button@13",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "97317f422f8d107f62211ee5c9917b10c2d9a584"
+    },
+    {
+      "id": "projectred-illumination:button/green_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@13",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@13",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "15e8c01858c9f7185daeea52477a9ca9d8d79638"
+    },
+    {
+      "id": "projectred-illumination:button/light_blue_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@503",
+        "projectred-core:resource_item@503"
+      ],
+      "output": "projectred-illumination:light_button@3",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "93dbf2129f827c4641f337c441f40340934e32ce"
+    },
+    {
+      "id": "projectred-illumination:button/light_blue_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@3",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@3",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "95af8edc7481abf7cef91c8f4a7edced2d4e36a4"
+    },
+    {
+      "id": "projectred-illumination:button/light_gray_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@508",
+        "projectred-core:resource_item@508"
+      ],
+      "output": "projectred-illumination:light_button@8",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "73fadf05da0c35cc9eca0f5e662d59f1cf7d83b9"
+    },
+    {
+      "id": "projectred-illumination:button/light_gray_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@8",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@8",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "412812637e261343c2fd2c8670a65ef9888f2a9d"
+    },
+    {
+      "id": "projectred-illumination:button/lime_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@505",
+        "projectred-core:resource_item@505"
+      ],
+      "output": "projectred-illumination:light_button@5",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "bc9e499a47963775882f8b0ff89b416b6680a63b"
+    },
+    {
+      "id": "projectred-illumination:button/lime_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@5",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@5",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "fe72b2dcda51f80d52ad697fda1b3d8749c64b18"
+    },
+    {
+      "id": "projectred-illumination:button/magenta_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@502",
+        "projectred-core:resource_item@502"
+      ],
+      "output": "projectred-illumination:light_button@2",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "1daa6484920e743819b6dc4c707d7b458a1137b4"
+    },
+    {
+      "id": "projectred-illumination:button/magenta_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@2",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@2",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "68f98cd75c56394e9a8ede7f89b2e920cc7f1fa2"
+    },
+    {
+      "id": "projectred-illumination:button/orange_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@501",
+        "projectred-core:resource_item@501"
+      ],
+      "output": "projectred-illumination:light_button@1",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "62c8d2d2af6533ff805e90d946ccc348d26658b7"
+    },
+    {
+      "id": "projectred-illumination:button/orange_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@1",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@1",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "b271fe178e400809d89fd9ecfda4b9d53e59ad71"
+    },
+    {
+      "id": "projectred-illumination:button/pink_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@506",
+        "projectred-core:resource_item@506"
+      ],
+      "output": "projectred-illumination:light_button@6",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "d2601ffc1530b1481b55a4f7251bfca8a866c22e"
+    },
+    {
+      "id": "projectred-illumination:button/pink_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@6",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@6",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "f32384fc98adba4a8324fabf1a6babb47f92560c"
+    },
+    {
+      "id": "projectred-illumination:button/purple_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@510",
+        "projectred-core:resource_item@510"
+      ],
+      "output": "projectred-illumination:light_button@10",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "93267fa09b4e89f4484ddcb91f37b1f97c68b354"
+    },
+    {
+      "id": "projectred-illumination:button/purple_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@10",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@10",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "b6d28355f97395863bea685fe380ceae9227d5a8"
+    },
+    {
+      "id": "projectred-illumination:button/red_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@514",
+        "projectred-core:resource_item@514"
+      ],
+      "output": "projectred-illumination:light_button@14",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "9d40b0bbb6534d89041cddb8aa4f3c9c836a950a"
+    },
+    {
+      "id": "projectred-illumination:button/red_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@14",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@14",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "7e4b9b8a79e762a4543b1b749f3b43a70ccc89c7"
+    },
+    {
+      "id": "projectred-illumination:button/white_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@500",
+        "projectred-core:resource_item@500"
+      ],
+      "output": "projectred-illumination:light_button@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "a62fff86bff6c3a0bc343c2e3612e5218af9ea60"
+    },
+    {
+      "id": "projectred-illumination:button/white_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@0",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@0",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "250a09372c3348446e9c982b7e0b5fae41bc6ce4"
+    },
+    {
+      "id": "projectred-illumination:button/yellow_button",
+      "width": 0,
+      "inputs": [
+        "minecraft:stone_button@0",
+        "projectred-core:resource_item@504",
+        "projectred-core:resource_item@504"
+      ],
+      "output": "projectred-illumination:light_button@4",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "511655f0dbf45a62046006ec4fa563eb8dc96296"
+    },
+    {
+      "id": "projectred-illumination:button/yellow_button_inverted",
+      "width": 0,
+      "inputs": [
+        "projectred-illumination:light_button@4",
+        "minecraft:redstone_torch@0"
+      ],
+      "output": "projectred-illumination:feedback_light_button@4",
+      "count": 1,
+      "legacyBaseline": "1eda33b7",
+      "legacyBlob": "d66de1b2b2923072254fb7b347651a01d2428608"
     }
   ]
 }

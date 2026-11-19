@@ -9,6 +9,7 @@ import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.model.bakery.SimpleBlockRenderer
+import codechicken.lib.vec.Rotation
 import codechicken.lib.texture.TextureUtils
 import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
 import mrtjp.core.gui.*
@@ -35,6 +36,7 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
     var isCharged = false
     var burnTimeRemaining = 0
     var powerStorage = 0
+    private var refreshLegacyLight = true
 
     override def save(tag:NBTTagCompound): Unit =
     {
@@ -42,18 +44,22 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
         saveInv(tag)
         tag.setInteger("storage", powerStorage)
         tag.setShort("btime", burnTimeRemaining.toShort)
+        tag.setInteger("stored",powerStorage)
+        tag.setInteger("burnTime",burnTimeRemaining)
     }
 
     override def load(tag:NBTTagCompound): Unit =
     {
         super.load(tag)
+        clear()
         loadInv(tag)
-        powerStorage = tag.getInteger("storage")
-        burnTimeRemaining = tag.getShort("btime")
+        powerStorage = if tag.hasKey("stored",99) then tag.getInteger("stored") else tag.getInteger("storage")
+        burnTimeRemaining = if tag.hasKey("burnTime",99) then tag.getInteger("burnTime") else tag.getInteger("btime")
         isBurning = burnTimeRemaining > 0
         isCharged = cond.canWork
         ib = isBurning
         ic = isCharged
+        refreshLegacyLight = true
     }
 
     override def writeDesc(out:MCDataOutput): Unit =
@@ -68,6 +74,8 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
         super.readDesc(in)
         isCharged = in.readBoolean()
         isBurning = in.readBoolean()
+        markRender()
+        markLight()
     }
 
     override def read(in:MCDataInput, key:Int) = key match
@@ -86,6 +94,12 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
     }
 
     override def getBlock = ProjectRedExpansion.machine1
+
+    override def onBlockPlaced(clickedSide:Int,player:EntityPlayer,stack:ItemStack):Unit = {
+        setSide(0)
+        // Keep the old South-based renderer/NBT convention while matching the newer horizontal placement.
+        setRotation((Rotation.rotationTo(0,player.getHorizontalFacing.getIndex)+2)&3)
+    }
 
     override def openGui(player:EntityPlayer) =
         GuiElectrotineGenerator.open(player, createContainer(player), _.writePos(getPos))
@@ -107,19 +121,26 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
 
     def getMaxStorage = 800
     def getBurnTimePerDust = 2750
+    def getBurnTimeForDust(stack:ItemStack) = getBurnTimePerDust
     def getBurnUseOnCharge = 10
     def getBurnUseOnIdle = 1
     def getDrawSpeed = 100
-    def getDrawFloor = 1000
+    def getDrawFloor = 1200
+    def getMaxBurnTime = 2750
 
     override def updateServer(): Unit =
     {
         super.updateServer()
+        if refreshLegacyLight then {
+            refreshLegacyLight = !world.checkLight(getPos)
+        }
+        val previousBurn=burnTimeRemaining
+        val previousStorage=powerStorage
 
         tryBurnDust()
         tryChargeStorage()
         tryChargeConductor()
-        tryBurnDust()
+        if previousBurn!=burnTimeRemaining || previousStorage!=powerStorage then markDirty()
 
         if world.getTotalWorldTime%10 == 0 then updateRenderIfNeeded()
     }
@@ -129,10 +150,10 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
         if powerStorage < getMaxStorage && burnTimeRemaining < getBurnUseOnCharge then
         {
             val inslot = getStackInSlot(0)
-            if !inslot.isEmpty then
+            if isItemValidForSlot(0,inslot) then
             {
-                inslot.shrink(1)
-                burnTimeRemaining = getBurnTimePerDust
+                val fuel=inslot.splitStack(1)
+                burnTimeRemaining = math.min(getMaxBurnTime,burnTimeRemaining+getBurnTimeForDust(fuel))
                 if inslot.isEmpty then setInventorySlotContents(0, ItemStack.EMPTY)
                 else setInventorySlotContents(0, inslot)
             }
@@ -141,7 +162,7 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
 
     def tryChargeStorage(): Unit =
     {
-        if burnTimeRemaining > 0 then
+        if burnTimeRemaining != 0 then
         {
             if powerStorage < getMaxStorage && burnTimeRemaining >= getBurnUseOnCharge then
             {
@@ -150,7 +171,7 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
             }
             else
             {
-                burnTimeRemaining -= getBurnUseOnIdle
+                burnTimeRemaining -= math.min(burnTimeRemaining,getBurnUseOnIdle)
             }
         }
     }
@@ -177,7 +198,7 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
         ic = isCharged
     }
 
-    override def getLightValue = if isBurning then 13 else 0
+    override def getLightValue = 0
 
     override def onBlockRemoval(): Unit =
     {
@@ -215,6 +236,17 @@ class ContainerElectrotineGenerator(p:EntityPlayer, tile:TileElectrotineGenerato
         case 3 => tile.powerStorage = bar
         case 4 => tile.burnTimeRemaining = bar
         case _ => super.updateProgressBar(id, bar)
+    }
+
+    override def doMerge(stack:ItemStack,from:Int):Boolean = {
+        if from==0 then {
+            val count=stack.getCount
+            tryMergeItemStack(stack,10,37,false)
+            if !stack.isEmpty then tryMergeItemStack(stack,1,10,false)
+            stack.getCount!=count
+        } else if tile.isItemValidForSlot(0,stack) then tryMergeItemStack(stack,0,1,false)
+        else if from>=10 then tryMergeItemStack(stack,1,10,false)
+        else tryMergeItemStack(stack,10,37,false)
     }
 }
 
@@ -311,7 +343,7 @@ object RenderElectrotineGenerator extends SimpleBlockRenderer
         Triple.of(side, rotation, iconT)
     }
 
-    override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT1)
+    override def getItemTransforms(stack: ItemStack) = Triple.of(0, 2, iconT1)
 
     override def shouldCull() = true
     override def getParticleTexture(state: IExtendedBlockState) = bottom

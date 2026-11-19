@@ -30,6 +30,19 @@ class BlockMachine(regName:String, bakery:IBlockBakery) extends MultiTileBlock(M
     setHardness(2)
     setCreativeTab(ProjectRedExpansion.tabExpansion)
 
+    private def isElectrotineGenerator(state:IBlockState):Boolean =
+        (this eq ProjectRedExpansion.machine1) && (state.getBlock eq this) && getMetaFromState(state)==1
+
+    override def getBlockHardness(state:IBlockState,world:World,pos:BlockPos):Float =
+        if isElectrotineGenerator(state) then 3.5F else super.getBlockHardness(state,world,pos)
+
+    override def getPlayerRelativeBlockHardness(state:IBlockState,player:EntityPlayer,world:World,pos:BlockPos):Float =
+        if isElectrotineGenerator(state) then net.minecraftforge.common.ForgeHooks.blockStrength(state,player,world,pos)
+        else super.getPlayerRelativeBlockHardness(state,player,world,pos)
+
+    override def getExplosionResistance(world:World,pos:BlockPos,entity:net.minecraft.entity.Entity,explosion:net.minecraft.world.Explosion):Float =
+        if isElectrotineGenerator(world.getBlockState(pos)) then 3.5F else super.getExplosionResistance(world,pos,entity,explosion)
+
     override def isOpaqueCube(blockState: IBlockState) = true
 
     override def isNormalCube(blockState: IBlockState) = true

@@ -36,6 +36,7 @@ class ServerSmokeMod {
             ArrayCellPulseChecks.run(server.getWorld(0))
             SmartLampChecks.run(server.getWorld(0))
             PowerParityChecks.run(server.getWorld(0))
+            ElectrotineGeneratorChecks.run(server.getWorld(0))
             FrameMovementChecks.run(server.getWorld(0))
             FabricationProductionChecks.run(server.getWorld(0))
             PneumaticChecks.run(server.getWorld(0))

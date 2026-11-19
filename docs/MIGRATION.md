@@ -7,6 +7,10 @@ The current project policy is behavioral and specification parity with ProjectRe
 legacy operating behavior are superseded. IDs and old saves should be handled by
 compatibility readers/migrations instead of preserving conflicting mechanics.
 Remaining deviations must be recorded; a visual-only adaptation is not full parity.
+The former Electrotine Generator absence classification was incorrect: 1.21.1
+registers it in Core. Its behavior/recipe are now aligned with that implementation
+while the existing Expansion block/tile ID remains readable. See
+[COUNTERPART_REAUDIT.md](COUNTERPART_REAUDIT.md) for the corrective inventory.
 Existing features without a direct newer counterpart remain available as extensions,
 as requested by the user. Sickle/Athame abilities missing from the unfinished
 reference implementations also remain available. See
@@ -268,6 +272,15 @@ break/repair behavior. Silver smelting XP is 0.7. No ore distribution, filter,
 generation ID or retrogen setting was changed.
 
 ## Other fixes
+
+Generator saves now write integer `burnTime` / `stored` alongside the legacy
+`btime` / `storage` mirrors; readers prefer the new fields and still accept old
+saves. Existing facing and inventory prefixes remain unchanged. The conductor
+target is 120 V, fuel refill occurs once before storage/output processing, and
+internal state changes persist without relying on a slot edit. Native generator
+hardness/resistance are 3.5 and intrinsic light is zero; cached old light is
+refreshed after load. The updated crafting recipe uses bricks and center dust
+instead of charged batteries. No ore-generation setting changed.
 
 - Correct the compound-list tag type used to load machine payloads.
 - Preserve payload FIFO order and clear queue entries before repeated loads.

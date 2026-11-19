@@ -196,7 +196,11 @@ object ClientSmokeChecks {
                     FrameMovementClientChecks.start()
                     state = 15
                 }
-                case 15 => if FrameMovementClientChecks.tick() then finish()
+                case 15 => if FrameMovementClientChecks.tick() then {
+                    ElectrotineGeneratorClientChecks.start()
+                    state = 16
+                }
+                case 16 => if ElectrotineGeneratorClientChecks.tick() then finish()
                 case _ =>
             }
         } catch { case error:Throwable => failure = error; finish() }

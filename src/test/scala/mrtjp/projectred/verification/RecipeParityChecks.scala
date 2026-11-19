@@ -53,7 +53,17 @@ object RecipeParityChecks {
         val fixtures=try new JsonParser().parse(reader).getAsJsonObject finally reader.close()
         assert(fixtures.get("reference").getAsString=="e631f983c9b31c79f04deffa92ae5e68468326a0")
         val entries=fixtures.getAsJsonArray("recipes").asScala
-        for entry<-entries do {
+        val retained=fixtures.getAsJsonArray("retainedRecipes").asScala
+        val enabledRetained=retained.filter { entry=>
+            val data=entry.getAsJsonObject
+            if data.has("enabledBy") then assert(data.get("enabledBy").getAsString=="enableDiamondBlockBreaker")
+            if data.has("enabledBy") && !mrtjp.projectred.core.Configurator.enableDiamondBlockBreaker then {
+                assert(ForgeRegistries.RECIPES.getValue(new ResourceLocation(data.get("id").getAsString))==null,
+                    "Disabled legacy recipe ignored its existing configuration")
+                false
+            } else true
+        }
+        for entry<-entries++enabledRetained do {
             val data=entry.getAsJsonObject
             val id=data.get("id").getAsString
             val r=recipe(id)
@@ -137,6 +147,6 @@ object RecipeParityChecks {
         tag.setString("source","paper");paper.setTagCompound(tag);inv.setInventorySlotContents(3,paper)
         val result=copying.getCraftingResult(inv);result.getTagCompound.setString("source","changed")
         assert(paper.getTagCompound.getString("source")=="paper","NBT-copy crafting aliases its input tag")
-        println(s"PROJECTRED_RECIPE_PARITY_PASS: ${entries.size} pinned recipe fixtures, all backpack color pairs, wool colors and independent NBT copies")
+        println(s"PROJECTRED_RECIPE_PARITY_PASS: ${entries.size} pinned recipes, ${enabledRetained.size}/${retained.size} enabled retained recipes, all backpack color pairs, wool colors and independent NBT copies")
     }
 }

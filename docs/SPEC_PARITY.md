@@ -14,6 +14,10 @@ override the 1.21.1 specification or replace the Sumire dependency forks.
 Its identified omissions are addressed separately from the wider conformance
 work below.
 
+[COUNTERPART_REAUDIT.md](COUNTERPART_REAUDIT.md) corrects the generator's former
+false absence classification. Its direct Core counterpart is now ported, and
+the retained feature families have been reviewed across all reference modules.
+
 [EXISTING_CONTENT_AUDIT.md](EXISTING_CONTENT_AUDIT.md) records the next comparison
 pass, its power/lamp/Workbench/Exploration corrections and the remaining coverage.
 Existing features without a direct newer counterpart are retained as extensions,
@@ -38,7 +42,7 @@ rules.
 | Smart Lamps | Reference color math and world/item palettes, fixed halo alpha, quantized lit faces, six orientations and renderer bounds/distance | Remaining recipes/drops and integration-specific adapters; Pulsar still needs its own Smart Lamp adapter |
 | Decorative walls / Exploration | Wall material properties/tool tiers/sounds, connectivity, gem/dust loot and Fortune, sickle combat attributes; ore generation retained by policy | Modern wall geometry/waterlogging, full newer marble cave carver, raw-metal chain and remaining tools |
 | Frames | Reference movement costs/voltage trigger, connections, controllers, finalization, lifecycle and pause behavior; height/light/save updates; full descriptions and wider row codec | External tile-mover compatibility and historical saves; validate the native client/installed distribution for each change |
-| Crafting | Static comparison and fixtures for 456 counterpart recipes, including 32 missing recipes for existing framed bundled cables; dynamic backpack dyeing and tool containers/repairs | Dependency-owned container behavior, custom machine recipes and real saved crafting plans |
+| Crafting | Static comparison and fixtures for 457 counterpart recipes, including the corrected Core generator mapping and 32 existing framed bundled cable recipes; retained-recipe checks, dynamic backpack dyeing and tool containers/repairs | Dependency-owned container behavior, custom machine recipes and real saved crafting plans |
 | Other existing content | No claim of full conformance | Audit remaining gate/timer and propagation edge cases, machines, custom recipes, inventories, drops, GUI controls and automation; full newer marble cave carver remains outstanding |
 
 Old registrations now serve as save readers, aliases and retired configuration

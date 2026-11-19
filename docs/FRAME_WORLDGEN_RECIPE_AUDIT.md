@@ -98,24 +98,24 @@ replacement of the newer engine or its protocol.
 
 The comparison starts from 485 existing crafting JSON files:
 
-- 424 have a static counterpart after translating metadata items and tags into
-  the 1.12 registry/OreDictionary representation. Sixty-two needed recipe-data
+- 425 have a static counterpart after translating metadata items and tags into
+  the 1.12 registry/OreDictionary representation. Sixty-three needed recipe-data
   updates. A committed test fixture records counterpart paths and blob IDs.
 - Sixteen backpack recolor recipes use the newer dynamic rules through a dedicated
   factory: exactly one backpack and one dye, a different target color, and an
   independent copy of the backpack's data. Tagged dye cannot replace contents.
-- Forty-five have no output counterpart in the pinned ProjectRed recipe data and
+- Forty-four have no output counterpart in the pinned ProjectRed recipe data and
   remain available. This includes legacy machinery, light buttons, extra walls,
   copper conversions and the diamond-microblock helper. A vanilla/dependency
   equivalent outside that data set is not treated as a deletion instruction.
 
 A reverse comparison found 32 missing creation/recolor recipes for the sixteen
 already-registered colored Framed Bundled Cables. These are now added, bringing
-the static-counterpart fixtures to 456 and the crafting JSON inventory to 517.
+the static-counterpart fixtures to 457 and the crafting JSON inventory to 517.
 No new item or module registration was needed.
 
 `RECIPE_COMPARISON.json` records the per-file classifications and source blobs.
-`src/test/resources/recipe-parity.json` supplies the 456 registered-recipe
+`src/test/resources/recipe-parity.json` supplies the 457 registered-recipe
 fixtures. Registry names and legacy metadata are preserved.
 
 Notable changes include conductive plates in Platformed Plate; simpler Deployer
@@ -155,7 +155,7 @@ colors and NBT independence. Native client checks exercise movement rendering,
 pause/resume, tile arrival and cancellation packets.
 
 The development build/server/client and installed Cleanroom/SRG checks pass.
-The server executes 456 pinned static recipe fixtures, all backpack color pairs,
+The server executes 457 pinned static recipe fixtures, all backpack color pairs,
 all wool colors, tool wear/repair/NBT checks and the frame scenarios above. Client
 checks cover movement, pause/resume, full tile arrival and cancellation messages;
 moving and finalized screenshots were inspected after actual render completion.
@@ -171,3 +171,8 @@ not an unfinished attempt to port negative-height generation.
 Diamond Saw container behavior belongs to CBMultipart; the ProjectRed-owned
 gold/gem saws and Wool Gin now implement the newer behavior, while dependency
 feature updates remain a separate task.
+
+The generator re-audit corrected the earlier 456/45 classification: its direct
+counterpart is in Core. See [COUNTERPART_REAUDIT.md](COUNTERPART_REAUDIT.md) for
+that correction and the bounded source/registry review. Retained recipe fixtures
+also verify the 44 unchanged files and their existing configuration gates.

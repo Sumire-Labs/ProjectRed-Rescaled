@@ -542,3 +542,48 @@ broader client suite still renders 459 creative variants and exercises existing
 IC, production, migration and pneumatic paths. The one-jar distribution check
 passes with the relocated AT and matching module versions. The user's concurrent
 README edits remain excluded.
+
+## Corrected counterpart inventory and Electrotine Generator
+
+The previous Electrotine Generator absence classification was wrong. Its 1.21.1
+registration, implementation and recipe are in Core, not Expansion. The recipe
+normalizer also treated the entire legacy machine1 family as legacy-only. The
+generator now maps to its Core counterpart while retaining the existing
+Expansion metadata/tile IDs and saved orientation.
+
+Rechecked the retained families through all eight reference source modules and
+612 Java files, with explicit registration, implementation and recipe evidence.
+COUNTERPART_AUDIT.json records fifteen grouped findings and reviewed blob IDs.
+The tracked audit script searches the complete tree, verifies module coverage
+and requires the corrected Core generator recipe mapping. No other direct
+ProjectRed counterpart omission was found in these classifications at the pinned
+revision. Vanilla equivalents, unrelated controls and registered items whose
+special abilities are unfinished are recorded separately from absent features.
+
+The generator uses the reference 120 V target and burn/storage/output order with
+one refill per tick. Refill adds/caps burn time; idle use cannot underflow. Integer
+canonical fields preserve wide burn values and legacy fields remain readable.
+Internal state changes mark the chunk dirty, repeated inventory loads clear old
+slots, and invalid stored fuel is preserved. Material strength/resistance 3.5,
+pickaxe mining, no intrinsic light, horizontal placement and native GUI transfer
+rules are implemented. The recipe uses bricks and center Electrotine Dust instead
+of two charged batteries. All eight texture/GUI files were already byte-identical
+to the reference; their provenance is now included. Tin/silver parent blocks were
+also confirmed present and corrected to native 3/6 properties, inherited by their
+retained wall variants.
+
+The corrected crafting inventory has 457 static counterpart matches, sixteen
+custom dye recipes and 44 retained recipes, with the total still 517. The retained
+recipe texts are unchanged from 1eda33b7. Runtime fixtures craft the 43 enabled
+retained recipes and verify the existing disabled Diamond Block Breaker gate;
+they also execute all 457 counterpart fixtures and the broader regression suite.
+
+Development build/server/client checks and the installed Cleanroom/SRG server
+without JEI pass. Generator coverage includes the dust boundary tick, output at
+110 V and cutoff at 120 V, idle/energy-only persistence, invalid fuel, old/new/
+repeated loads, integer burn values, legacy light-cache removal, all placement
+faces/yaws, material/mining/descriptions and partial shift-click transfers. The
+client uses actual window clicks and restores its previous inventory afterward.
+Its GUI screenshot was inspected and all 459 creative variants still render.
+The source classification check and all 90 texture mappings pass. Ore generation
+and the user's separate README edits remain unchanged.

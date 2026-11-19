@@ -7,7 +7,7 @@
 	},
 	"pattern": [
 		"bbb",
-		"a a",
+		"bdb",
 		"cec"
 	],
 	"key": {
@@ -16,10 +16,9 @@
 			"item": "minecraft:brick_block",
 			"data": 0
 		},
-		"a": {
-			"type": "minecraft:item",
-			"item": "projectred-expansion:charged_battery",
-			"data": 0
+		"d": {
+			"type": "forge:ore_dict",
+			"ore": "dustElectrotine"
 		},
 		"c": {
 			"type": "minecraft:item",
