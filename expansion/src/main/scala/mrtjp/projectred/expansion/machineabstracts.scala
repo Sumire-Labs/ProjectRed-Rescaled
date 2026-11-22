@@ -12,7 +12,8 @@ import mrtjp.core.inventory.{TInventory, TInventoryCapablilityTile}
 import mrtjp.projectred.ProjectRedExpansion
 import mrtjp.projectred.api.*
 import mrtjp.projectred.core.*
-import net.minecraft.block.material.Material
+import net.minecraft.block.SoundType
+import net.minecraft.block.material.{MapColor, Material}
 import net.minecraft.block.state.BlockStateContainer.Builder
 import net.minecraft.block.state.{BlockStateContainer, IBlockState}
 import net.minecraft.client.particle.ParticleManager
@@ -20,28 +21,55 @@ import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.inventory.{Container, IContainerListener, ISidedInventory}
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
+import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.{BlockPos, RayTraceResult}
 import net.minecraft.world.{IBlockAccess, World}
+import net.minecraftforge.common.capabilities.Capability
 import net.minecraftforge.common.property.{IExtendedBlockState, IUnlistedProperty}
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
+import net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
 
 class BlockMachine(regName:String, bakery:IBlockBakery) extends MultiTileBlock(Material.ROCK) with IBakeryProvider
 {
     setHardness(2)
     setCreativeTab(ProjectRedExpansion.tabExpansion)
 
-    private def isElectrotineGenerator(state:IBlockState):Boolean =
-        (this eq ProjectRedExpansion.machine1) && (state.getBlock eq this) && getMetaFromState(state)==1
+    private def usesStoneMachineProperties(state:IBlockState):Boolean =
+        (state.getBlock eq this) &&
+            ((this eq ProjectRedExpansion.machine1) && getMetaFromState(state) == 1 ||
+                (this eq ProjectRedExpansion.machine2) && BlockMachine.stoneMachineVariants.contains(getMetaFromState(state)))
+
+    private def isBatteryBox(state:IBlockState): Boolean =
+        (this eq ProjectRedExpansion.machine2) && (state.getBlock eq this) && getMetaFromState(state) == 5
 
     override def getBlockHardness(state:IBlockState,world:World,pos:BlockPos):Float =
-        if isElectrotineGenerator(state) then 3.5F else super.getBlockHardness(state,world,pos)
+        if usesStoneMachineProperties(state) then 3.5F
+        else if isBatteryBox(state) then 2.5F
+        else super.getBlockHardness(state,world,pos)
 
     override def getPlayerRelativeBlockHardness(state:IBlockState,player:EntityPlayer,world:World,pos:BlockPos):Float =
-        if isElectrotineGenerator(state) then net.minecraftforge.common.ForgeHooks.blockStrength(state,player,world,pos)
+        if usesStoneMachineProperties(state) || isBatteryBox(state) then
+            net.minecraftforge.common.ForgeHooks.blockStrength(state,player,world,pos)
         else super.getPlayerRelativeBlockHardness(state,player,world,pos)
 
-    override def getExplosionResistance(world:World,pos:BlockPos,entity:net.minecraft.entity.Entity,explosion:net.minecraft.world.Explosion):Float =
-        if isElectrotineGenerator(world.getBlockState(pos)) then 3.5F else super.getExplosionResistance(world,pos,entity,explosion)
+    override def getExplosionResistance(world:World,pos:BlockPos,entity:net.minecraft.entity.Entity,explosion:net.minecraft.world.Explosion):Float = {
+        val state = world.getBlockState(pos)
+        if usesStoneMachineProperties(state) then 3.5F
+        else if isBatteryBox(state) then 2.5F
+        else super.getExplosionResistance(world,pos,entity,explosion)
+    }
+
+    override def getMaterial(state:IBlockState): Material =
+        if isBatteryBox(state) then Material.WOOD else super.getMaterial(state)
+
+    override def getMapColor(state:IBlockState, world:IBlockAccess, pos:BlockPos): MapColor =
+        if isBatteryBox(state) then MapColor.WOOD else super.getMapColor(state, world, pos)
+
+    override def getSoundType(state:IBlockState, world:World, pos:BlockPos, entity:net.minecraft.entity.Entity): SoundType =
+        if isBatteryBox(state) then SoundType.WOOD else super.getSoundType(state, world, pos, entity)
+
+    override def isFullCube(state:IBlockState): Boolean = usesStoneMachineProperties(state) || isBatteryBox(state)
+    override def isFullBlock(state:IBlockState): Boolean = isFullCube(state)
 
     override def isOpaqueCube(blockState: IBlockState) = true
 
@@ -69,6 +97,17 @@ class BlockMachine(regName:String, bakery:IBlockBakery) extends MultiTileBlock(M
     override def addDestroyEffects(world:World, pos:BlockPos, manager:ParticleManager):Boolean =
         CustomParticleHandler.handleDestroyEffects(world, pos, manager)
 
+}
+
+object BlockMachine {
+    private[expansion] val stoneMachineVariants = Set(0, 1, 2, 4, 6, 8, 9, 10, 11)
+}
+
+trait TSidedMachineItemHandler extends ISidedInventory with TInventoryCapablilityTile {
+    override def getCapability[T](capability:Capability[T], facing:EnumFacing): T =
+        if capability == ITEM_HANDLER_CAPABILITY && facing == null then
+            super.getCapability(capability, EnumFacing.DOWN)
+        else super.getCapability(capability, facing)
 }
 
 object BlockProperties

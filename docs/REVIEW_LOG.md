@@ -626,3 +626,33 @@ an overdue Repeater transition and the absence of unintended chunk loads. The
 timing probes cover Comparator equality and subtraction, a container through
 solid stone, both State Cell orientations, delayed bundled notifications and
 sampled array pulses.
+
+### Expansion devices and inventory
+
+The pinned Expansion devices face the clicked side on placement. The Deployer
+tries entities in the target cell before sending the Forge block-use event with
+the real target position and face. The 1.12 adapter uses a world-local fake
+player per Deployer. It preserves modified stacks if an interaction throws and
+drops excess item remainders at the machine if its inventory fills. A machine
+removed during a callback drops the updated inventory when that callback
+returns. The Fire Starter checks whether vanilla fire can occupy the target
+and uses the shared four-tick falling-edge delay. Minecraft 1.12 has no vanilla
+Campfire or Soul Fire. The Block Breaker exports drops only after the target was
+removed. Legacy Diamond Block Breakers still have their higher harvest tier.
+
+Stone devices and frame machines use the reference hardness, resistance and
+pickaxe tier. The Battery Box uses the wooden material properties. The Fire
+Starter and Deployer use the reference active bottom texture and particle
+appearance. Project Bench transfers one quarter of surplus grid materials per
+tick, displays unavailable plan ingredients and synchronizes edited plan stacks
+through the inventory. Shift-click reserves space for the full crafting result
+before consuming one craft. The 1.12 Item Plan codec remains readable.
+
+Main inventory and hotbar routing now follows the native menus for the Project
+Bench, Auto Crafter, Charging Bench, Battery Box and Deployer. Unsided Forge
+access exposes the same slots as the underside for the four sided inventories.
+The server fixtures cover six Deployer faces, entity priority, Forge denial,
+removal during a callback, Fire Starter pulse timing, Project Bench result
+capacity, mining properties and sided menu routes. The client fixture crafts
+in the Project Bench, verifies the missing-plan marker and clears the marker
+by supplying the ingredient.

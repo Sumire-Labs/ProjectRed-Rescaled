@@ -110,6 +110,11 @@ class ItemStorage
 
 trait TActiveDevice extends TileMachine
 {
+    override def onBlockPlaced(clickedSide:Int, player:EntityPlayer, stack:ItemStack): Unit = {
+        setSide(clickedSide ^ 1)
+        setRotation(0)
+    }
+
     private var legacyArchive:NBTTagCompound = null
     private var hasRecovery = false
     var suppressLegacyRecoveryDrop = false
@@ -157,7 +162,23 @@ trait TActiveDevice extends TileMachine
             if !getWorld.isRemote then player.sendMessage(new net.minecraft.util.text.TextComponentTranslation("message.projectred.migration.queue_unreadable"))
             return true
         }
-        if !hasRecovery || !player.getHeldItemMainhand.isEmpty then return super.onBlockActivated(player,face)
+        if !hasRecovery || !player.getHeldItemMainhand.isEmpty then {
+            val held = player.getHeldItemMainhand
+            held.getItem match {
+                case tool:mrtjp.projectred.api.IScrewdriver if doesOrient && !held.isEmpty =>
+                    if !tool.canUse(player, held) then return false
+                    if !getWorld.isRemote then {
+                        setSide((side + 1) % 6)
+                        tool.damageScrewdriver(player, held)
+                        markDirty()
+                        sendOrientUpdate()
+                        getWorld.notifyNeighborsRespectDebug(getPos, getBlock, false)
+                        onBlockRotated()
+                    }
+                    return true
+                case _ => return super.onBlockActivated(player, face)
+            }
+        }
         if !getWorld.isRemote then {
             val items = legacyArchive.getTagList("recovered_items",10)
             val carrier = LegacySaveMigration.recoveryItem(legacyArchive,items)
@@ -209,14 +230,16 @@ trait TActiveDevice extends TileMachine
             else if !powered then
             {
                 active = false
-                onDeactivate()
                 sendStateUpdate()
+                onDeactivate()
+                markDirty()
             }
         }
     }
 
     override def onNeighborBlockChange(): Unit =
     {
+        if getWorld.isRemote then return
         if getWorld.isBlockPowered(getPos) then
         {
             if powered then return
@@ -224,8 +247,8 @@ trait TActiveDevice extends TileMachine
             markDirty()
             if active then return
             active = true
-            onActivate()
             sendStateUpdate()
+            onActivate()
         }
         else
         {

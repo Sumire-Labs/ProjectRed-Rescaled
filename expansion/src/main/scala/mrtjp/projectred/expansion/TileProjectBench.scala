@@ -10,6 +10,7 @@ import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.model.bakery.SimpleBlockRenderer
 import codechicken.lib.texture.TextureUtils
+import codechicken.lib.vec.Rotation
 import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
 import mrtjp.core.gui.*
 import mrtjp.core.inventory.{ArrayWrapInventory, InvWrapper, TInventory, TInventoryCapablilityTile}
@@ -25,19 +26,23 @@ import net.minecraft.item.ItemStack
 import net.minecraft.item.crafting.{CraftingManager, IRecipe}
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.util.{EnumFacing, NonNullList, ResourceLocation}
-import net.minecraft.world.World
+import net.minecraft.util.math.BlockPos
+import net.minecraft.world.{IBlockAccess, World}
 import net.minecraftforge.common.property.IExtendedBlockState
 import net.minecraftforge.fml.common.FMLCommonHandler
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
+import net.minecraftforge.items.ItemHandlerHelper
 import org.lwjgl.input.Keyboard
 
 import scala.jdk.CollectionConverters.*
 import scala.language.postfixOps
 
-class TileProjectBench extends TileMachine with TInventory with ISidedInventory with TInventoryCapablilityTile with TGuiMachine
+class TileProjectBench extends TileMachine with TInventory with TSidedMachineItemHandler with TGuiMachine
 {
     val craftHelper = new CraftingResultTestHelper
     var isPlanRecipe = false
+    private var missingMask = 0
+    def missingIngredientMask: Int = missingMask
 
     private var recipeNeedsUpdate = true
 
@@ -48,7 +53,9 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
 
     override def load(tag: NBTTagCompound): Unit = {
         super.load(tag)
+        clear()
         loadInv(tag)
+        recipeNeedsUpdate = true
     }
 
     override def readFromClient(in:MCDataInput, key:Int, player:EntityPlayer):Unit =
@@ -73,6 +80,11 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
     override def doesRotate = false
 
     override def doesOrient = false
+
+    override def onBlockPlaced(clickedSide:Int, player:EntityPlayer, stack:ItemStack): Unit = {
+        setSide(0)
+        setRotation(Rotation.rotationTo(0, player.getHorizontalFacing.getIndex))
+    }
 
     //0-8 crafting, 9-26 ingredients, 27 plan, 28 result
     override protected val storage = Array.fill(28)(ItemStack.EMPTY)//new Array[ItemStack](28)
@@ -106,6 +118,7 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
 
     def updateRecipe(): Unit = {
         isPlanRecipe = false
+        missingMask = 0
         craftHelper.clear()
 
         if (0 until 9).exists(!getStackInSlot(_).isEmpty) then {
@@ -124,6 +137,8 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
                 if craftHelper.recipe != null then {
                     isPlanRecipe = true
                     craftHelper.loadResultFromRecipe()
+                    if world.isRemote then
+                        missingMask = craftHelper.previewMissing(world, (9 until 27).map(getStackInSlot).toArray)
                 }
             }
         }
@@ -137,8 +152,11 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
             val out = craftHelper.recipe.getCraftingResult(craftHelper.invCrafting)
             if !out.isEmpty then {
                 val stack = getStackInSlot(27)
-                if !stack.isEmpty then
-                    ItemPlan.savePlan(stack, (0 until 9).map(getStackInSlot).toArray, out)
+                if !stack.isEmpty && stack.getItem.isInstanceOf[ItemPlan] then {
+                    val written = stack.copy()
+                    ItemPlan.savePlan(written, (0 until 9).map(getStackInSlot).toArray, out)
+                    setInventorySlotContents(27, written)
+                }
             }
         }
     }
@@ -152,7 +170,7 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
     }
 
     def clearGrid(player:EntityPlayer):Unit = player.openContainer match {
-        case container:ContainerProjectBench =>
+        case container:ContainerProjectBench if container.bench eq this =>
             container.transferAllFromGrid()
             updateRecipeIfNeeded()
         case _ =>
@@ -167,7 +185,7 @@ class TileProjectBench extends TileMachine with TInventory with ISidedInventory 
                 if w == null then
                     w = InvWrapper.wrapInternal(this, 9 until 27)
 
-                val toMove = math.max(1, s.getCount/8)
+                val toMove = math.max(1, s.getCount/4)
                 val ins = w.injectItem(ItemKey.get(s), toMove)
                 if ins > 0 then {
                     s.shrink(ins)
@@ -252,23 +270,39 @@ class CraftingResultTestHelper
             val result = recipe.getCraftingResult(invCrafting)
             if result.isEmpty then return (ItemStack.EMPTY, null)
 
-            val consumed = (0 until 9).forall { i =>
-                val prevInput = invCrafting.getStackInSlot(i)
-                prevInput.isEmpty || eatIngredient(0, { input =>
-                    // Remainders must use the actual ingredient's wear/NBT, independently
-                    // of the storage stack that eatIngredient subsequently decrements.
-                    invCrafting.setInventorySlotContents(i, input.copy())
-                    val resultSame = recipe.matches(invCrafting, w) && ItemStack.areItemStacksEqual(recipe.getCraftingResult(invCrafting), result)
-                    if !resultSame then invCrafting.setInventorySlotContents(i, prevInput)
-                    resultSame
-                })
-            }
-            if !consumed then return (ItemStack.EMPTY, null)
+            if consumeIngredients(w, result) != 0 then return (ItemStack.EMPTY, null)
             val remaining = recipe.getRemainingItems(invCrafting)
             committed = true
             (result, remaining)
         } finally {
             if !committed then rollback()
+        }
+    }
+
+    private def consumeIngredients(world:World, result:ItemStack): Int = {
+        var missing = 0
+        for i <- 0 until 9 do {
+            val previous = invCrafting.getStackInSlot(i)
+            if !previous.isEmpty && !eatIngredient(0, input => {
+                // Use the selected stack's actual wear and NBT for crafting remainders.
+                invCrafting.setInventorySlotContents(i, input.copy())
+                val matches = recipe.matches(invCrafting, world) &&
+                    ItemStack.areItemStacksEqual(recipe.getCraftingResult(invCrafting), result)
+                if !matches then invCrafting.setInventorySlotContents(i, previous)
+                matches
+            }) then missing |= 1 << i
+        }
+        missing
+    }
+
+    private[expansion] def previewMissing(world:World, ingredients:Array[ItemStack]): Int = {
+        val previousStorage = storage
+        loadStorage(ingredients, copy = true)
+        val rollback = snapshotForRollback()
+        try consumeIngredients(world, invResult.getStackInSlot(0))
+        finally {
+            rollback()
+            storage = previousStorage
         }
     }
 
@@ -331,13 +365,12 @@ class SlotProjectCrafting(player: EntityPlayer, tile: TileProjectBench, idx: Int
     extends SlotCrafting(player, tile.craftHelper.invCrafting, tile.craftHelper.invResult, idx, x, y) with TSlot3 {
 
     override def canTakeStack(player: EntityPlayer): Boolean = {
+        tile.updateRecipeIfNeeded()
         if tile.isPlanRecipe then {
             val storage = (9 until 27).map {tile.getStackInSlot}.toArray
 
-            tile.craftHelper.loadStorage(storage, true)
-
-            val (res, _) = tile.craftHelper.consumeAndCraft(player.world)
-            return !res.isEmpty
+            return tile.craftHelper.previewMissing(player.world, storage) == 0 &&
+                !tile.craftHelper.invResult.getStackInSlot(0).isEmpty
         }
 
         //copied from super for obfuscation bug
@@ -390,7 +423,8 @@ class SlotProjectCrafting(player: EntityPlayer, tile: TileProjectBench, idx: Int
     }
 }
 
-class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench) extends mrtjp.projectred.core.TileContainer(tile) {
+class ContainerProjectBench(player: EntityPlayer, private[expansion] val bench: TileProjectBench) extends mrtjp.projectred.core.TileContainer(bench) {
+    private val tile = bench
     {
         for ((x, y), i) <- GuiLib.createSlotGrid(48, 18, 3, 3, 0, 0).zipWithIndex do
             addSlotToContainer(new Slot3(tile, i, x, y))
@@ -409,7 +443,7 @@ class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench) extend
         output.canPlaceDelegate = { _ => false }
         addSlotToContainer(output)
 
-        addPlayerInv(player, 8, 126)
+        addMainInventoryFirst(player, 8, 126)
     }
 
 
@@ -420,11 +454,8 @@ class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench) extend
         detectAndSendChanges()
     }
 
-    override def slotClick(id: Int, mouse: Int, shift: ClickType, player: EntityPlayer) = {
-        var mode = shift
-        if id == 28 && mode == ClickType.PICKUP_ALL then mode = ClickType.PICKUP
-        super.slotClick(id, mouse, mode, player)
-    }
+    override def canMergeSlot(stack:ItemStack, slot:Slot): Boolean =
+        (slot.inventory ne tile.craftHelper.invResult) && super.canMergeSlot(stack, slot)
 
     override def transferStackInSlot(player:EntityPlayer, i:Int):ItemStack = {
         if i == 28 && !getSlot(28).canTakeStack(player) then
@@ -442,7 +473,7 @@ class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench) extend
         else if 9 until 27 contains from then //storage
         {
             if stack.getItem.isInstanceOf[ItemPlan] then {
-                if !getSlot(27).getStack.isEmpty && ItemKey.get(getSlot(27).getStack) != ItemKey.get(stack) then
+                if getSlot(27).getHasStack then
                     transferStackInSlot(player, 27) //transfer existing stack
 
                 if tryMergeItemStack(stack, 27, 28, false) then return true //merge to plan
@@ -456,18 +487,35 @@ class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench) extend
         }
         else if from == 28 then //output slot
         {
-            if tryMergeItemStack(stack, 29, 65, true) then return true //merge to inventory
-            if tryMergeItemStack(stack, 9, 27, true) then return true //merge to storage
+            // Check capacity before transferring a recipe result that cannot be split across crafts.
+            val destinations = (29 until 65) ++ (9 until 27)
+            val capacity = destinations.iterator.map { index =>
+                val slot = getSlot(index)
+                val present = slot.getStack
+                if !slot.isItemValid(stack) then 0
+                else if present.isEmpty || (stack.isStackable && ItemHandlerHelper.canItemStacksStack(present, stack)) then
+                    math.max(0, math.min(slot.getSlotStackLimit, stack.getMaxStackSize) - present.getCount)
+                else 0
+            }.sum
+            if capacity < stack.getCount then return false
+            tryMergeItemStack(stack, 29, 65, true)
+            if !stack.isEmpty then tryMergeItemStack(stack, 9, 27, true)
+            return stack.isEmpty
         }
         else if 29 until 65 contains from then //player inventory
         {
             if stack.getItem.isInstanceOf[ItemPlan] then {
-                if !getSlot(27).getStack.isEmpty && ItemKey.get(getSlot(27).getStack) != ItemKey.get(stack) then
+                if getSlot(27).getHasStack then
                     transferStackInSlot(player, 27) //transfer existing stack
 
                 if tryMergeItemStack(stack, 27, 28, false) then return true //merge to plan
+                if tryMergeItemStack(stack, 9, 27, false) then return true
+            } else if from < 56 then {
+                if tryMergeItemStack(stack, 9, 27, false) then return true
+                return tryMergeItemStack(stack, 56, 65, false)
+            } else {
+                return tryMergeItemStack(stack, 29, 56, false)
             }
-            if tryMergeItemStack(stack, 9, 27, false) then return true //merge to storage
         }
 
         false
@@ -514,7 +562,8 @@ class GuiProjectBench(tile: TileProjectBench, c: ContainerProjectBench) extends 
             for ((x, y), i) <- GuiLib.createSlotGrid(48, 18, 3, 3, 0, 0).zipWithIndex do {
                 val stack = inputs(i)
                 if !stack.isEmpty then {
-                    GuiDraw.drawRect(x, y, 16, 16, EnumColour.GRAY.argb)
+                    val colour = if (tile.missingIngredientMask & (1 << i)) != 0 then EnumColour.RED else EnumColour.GRAY
+                    GuiDraw.drawRect(x, y, 16, 16, (colour.argb & 0xFFFFFF) | 0x77000000)
                     ItemDisplayNode.renderItem(Point(x, y), Size(16, 16), zPosition, false, stack)
                 }
             }
@@ -558,6 +607,7 @@ object GuiProjectBench extends TGuiFactory {
 object RenderProjectBench extends SimpleBlockRenderer
 {
     import org.apache.commons.lang3.tuple.Triple
+    import BlockProperties.UNLISTED_ROTATION_PROPERTY
 
     var bottom: TextureAtlasSprite = scala.compiletime.uninitialized
     var top: TextureAtlasSprite = scala.compiletime.uninitialized
@@ -566,10 +616,17 @@ object RenderProjectBench extends SimpleBlockRenderer
 
     var iconT: UVTransformation = scala.compiletime.uninitialized
 
-    override def getWorldTransforms(state: IExtendedBlockState) = Triple.of(0, 0, iconT)
+    override def handleState(state:IExtendedBlockState, world:IBlockAccess, pos:BlockPos): IExtendedBlockState =
+        world.getTileEntity(pos) match {
+            case bench:TileProjectBench => state.withProperty(UNLISTED_ROTATION_PROPERTY, Integer.valueOf(bench.rotation))
+            case _ => state
+        }
+
+    override def getWorldTransforms(state: IExtendedBlockState) =
+        Triple.of(0, Option(state.getValue(UNLISTED_ROTATION_PROPERTY)).fold(0)(_.intValue()), iconT)
     override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT)
     override def shouldCull() = true
-    override def getParticleTexture(state: IExtendedBlockState) = bottom
+    override def getParticleTexture(state: IExtendedBlockState) = side1
 
 
     override def registerIcons(map: TextureMap): Unit = {

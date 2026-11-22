@@ -32,7 +32,7 @@ import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 import scala.language.postfixOps
 
-class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachine with TInventory with ISidedInventory with TInventoryCapablilityTile
+class TileChargingBench extends TileMachine with TPoweredMachine with TGuiMachine with TInventory with TSidedMachineItemHandler
 {
     var powerStorage = 0
     var isCharged = false
@@ -198,7 +198,7 @@ class ContainerChargingBench(p:EntityPlayer, tile:TileChargingBench) extends Con
             addSlotToContainer(new Slot3(tile, id, x, y))
             id += 1
         }
-        addPlayerInv(p, 8, 101)
+        addMainInventoryFirst(p, 8, 101)
     }
 
     private var st = -1
@@ -222,18 +222,12 @@ class ContainerChargingBench(p:EntityPlayer, tile:TileChargingBench) extends Con
 
     override def doMerge(stack:ItemStack, from:Int):Boolean =
     {
-        if 0 until 8 contains from then { //from input slots
-            if tryMergeItemStack(stack, 25, 52, false) then return true //to player inv
-            if tryMergeItemStack(stack, 16, 25, false) then return true //then to hotbar
-        }
-        else if 8 until 16 contains from then { //from output slots
-            if tryMergeItemStack(stack, 16, 25, true) then return true //to hotbar inversed
-            if tryMergeItemStack(stack, 25, 52, true) then return true //then to player inv inversed
-        }
+        if from < 16 then return tryMergeItemStack(stack, 16, 52, true)
 
-        stack.getItem match { //from player inv
+        stack.getItem match {
             case _:IChargable => tryMergeItemStack(stack, 0, 8, false)
-            case _ => false
+            case _ if from < 43 => tryMergeItemStack(stack, 43, 52, false)
+            case _ => tryMergeItemStack(stack, 16, 43, false)
         }
     }
 }

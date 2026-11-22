@@ -11,15 +11,15 @@ import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.model.bakery.SimpleBlockRenderer
-import codechicken.lib.raytracer.{IndexedCuboid6, RayTracer}
+import mrtjp.core.world.WorldLib
 import codechicken.lib.texture.TextureUtils
 import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
-import codechicken.lib.vec.{Cuboid6, Vector3}
+import mrtjp.core.item.ItemKey
 import codechicken.multipart.IRedstoneConnector
 import com.mojang.authlib.GameProfile
 import mrtjp.core.block.TTileOrient
 import mrtjp.core.gui.*
-import mrtjp.core.inventory.{SimpleInventory, TInventory, TInventoryCapablilityTile}
+import mrtjp.core.inventory.{InvWrapper, TInventory, TInventoryCapablilityTile}
 import mrtjp.core.vec.Point
 import mrtjp.projectred.ProjectRedExpansion
 import mrtjp.projectred.api.{IFrame, IRelocationAPI}
@@ -27,23 +27,19 @@ import mrtjp.projectred.expansion.TileBlockPlacer.*
 import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.client.resources.I18n
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.entity.{Entity, EntityLivingBase}
-import net.minecraft.inventory.IInventory
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.util.math.{BlockPos, Vec3d}
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos, Vec3d}
 import net.minecraft.util.{EnumActionResult, EnumFacing, EnumHand, ResourceLocation}
 import net.minecraft.world.{IBlockAccess, World, WorldServer}
 import net.minecraftforge.common.ForgeHooks
 import net.minecraftforge.common.capabilities.Capability
 import net.minecraftforge.common.property.IExtendedBlockState
-import net.minecraftforge.common.util.FakePlayerFactory
+import net.minecraftforge.common.util.FakePlayer
 import net.minecraftforge.event.ForgeEventFactory
 import net.minecraftforge.fml.common.eventhandler.Event
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
-import scala.collection.mutable.{Stack as MStack}
-import scala.ref.WeakReference
 
 class TileBlockPlacer extends TileMachine with TActiveDevice with TInventory with TInventoryCapablilityTile with IRedstoneConnector with TNonStickableFrontFace
 {
@@ -56,18 +52,14 @@ class TileBlockPlacer extends TileMachine with TActiveDevice with TInventory wit
     override def load(tag:NBTTagCompound): Unit =
     {
         super.load(tag)
+        clear()
         loadInv(tag)
-    }
-
-    override def markDirty(): Unit =
-    {
-        super.markDirty()
     }
 
     override def getDisplayName = super.getDisplayName
     override def getBlock = ProjectRedExpansion.machine2
     override def doesRotate = false
-    override def doesOrient = true
+    override def doesOrient = false
 
     override protected val storage = Array.fill(9)(ItemStack.EMPTY)//new Array[ItemStack](9)
 
@@ -75,169 +67,130 @@ class TileBlockPlacer extends TileMachine with TActiveDevice with TInventory wit
 
     override def getName = "block_placer"
 
-    def locateFakePlayer(): Unit =
-    {
-        val pos = new Vector3(x, y, z).add(positions(side))
-        val (pitch, yaw) = angles(side)
-        fakePlayer.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, pitch)
-    }
+    private var deployerPlayer: DeployerPlayer = null
+    private var deploying = false
+    private var removedDuringDeployment = false
 
-    override def onBlockRemoval(): Unit =
-    {
+    override def onBlockRemoval(): Unit = {
         super.onBlockRemoval()
-        dropInvContents(world, getPos)
+        if deploying then removedDuringDeployment = true
+        else dropInvContents(world, getPos)
     }
 
-    override def onBlockActivated(player:EntityPlayer, actside:Int):Boolean =
-    {
+    override def onBlockActivated(player:EntityPlayer, actside:Int):Boolean = {
         if super.onBlockActivated(player, actside) then return true
-
         if !world.isRemote then
             GuiBlockPlacer.open(player, createContainer(player), _.writePos(getPos))
         true
     }
 
-    def createContainer(player:EntityPlayer) =
-        new ContainerBlockPlacer(player, this)
+    def createContainer(player:EntityPlayer) = new ContainerBlockPlacer(player, this)
 
-    override def onActivate(): Unit =
-    {
-        if world.isRemote then return
-        spawnFakePlayer(world.asInstanceOf[WorldServer])
+    override def onActivate(): Unit = {
+        val forward = EnumFacing.VALUES(side ^ 1)
+        val target = getPos.offset(forward)
+        if world.isRemote || deploying || !world.isBlockLoaded(target) then return
 
-        val upos = getPos.offset(EnumFacing.VALUES(side^1))
-
-        pushFakePlayerData()
-        copyInvToPlayer()
-        locateFakePlayer()
-
-        var used = false
-        for i <- 0 until 9 do if !used then {
-            val stack = getStackInSlot(i)
-            if !stack.isEmpty && tryUseItem(stack, upos, i) then {
-                if fakePlayer.isHandActive then fakePlayer.stopActiveHand()
-                used = true
-            }
-        }
-        copyInvFromPlayer()
-        popFakePlayerData()
-    }
-
-    def copyInvToPlayer(): Unit =
-    {
-        for i <- 0 until 9 do
-            fakePlayer.inventory.setInventorySlotContents(i, getStackInSlot(i))
-    }
-
-    def copyInvFromPlayer(): Unit =
-    {
-        for i <- 0 until 9 do
-            setInventorySlotContents(i, fakePlayer.inventory.getStackInSlot(i))
-    }
-    //TODO
-    //FIXME This all need a complete rewrite due to the new interaction system.
-    def tryUseItem(stack:ItemStack, pos:BlockPos, slot:Int) =
-    {
-        fakePlayer.inventory.currentItem = slot
-
+        if deployerPlayer == null || deployerPlayer.world != world then
+            deployerPlayer = new DeployerPlayer(world.asInstanceOf[WorldServer])
+        val player = deployerPlayer
+        val inventory = player.inventory
+        deploying = true
         try {
-            tryRightClick(stack, pos, slot) || tryEntityClick(stack, pos)
+            inventory.clear()
+            for slot <- 0 until 9 do inventory.setInventorySlotContents(slot, getStackInSlot(slot).copy())
+            val eye = new Vec3d(getPos).add(0.5, 0.5, 0.5)
+                .add(forward.getXOffset * 0.9, forward.getYOffset * 0.9, forward.getZOffset * 0.9)
+            val (pitch, yaw) = lookAngles(forward.getIndex)
+            player.setLocationAndAngles(eye.x, eye.y - player.getEyeHeight, eye.z, yaw, pitch)
+
+            var used = false
+            for slot <- 0 until 9 if !used && !removedDuringDeployment do {
+                inventory.currentItem = slot
+                if !player.getHeldItemMainhand.isEmpty then
+                    used = interactWithEntity(player, target) || interactWithBlock(player, target, forward.getOpposite)
+            }
         } catch {
-            case e:Throwable => false
-        }
-    }
-
-    def tryRightClick(stack:ItemStack, pos:BlockPos, slot:Int):Boolean =
-    {
-        def tryUse(pos:BlockPos):Boolean =
-        {
-            //TODO, Ensure the fake players's inventory is setup properly. We can no longer pass a stack here, so the implementor gets it from the player with the given hand.
-            val event = ForgeHooks.onRightClickBlock(fakePlayer, EnumHand.MAIN_HAND, pos, EnumFacing.UP, new Vec3d(0.5, 0.5, 0.5))
-            if event.isCanceled || event.getUseBlock == Event.Result.DENY then return false
-
-            import EnumActionResult.*
-
-            stack.onItemUseFirst(fakePlayer, world, pos, EnumHand.MAIN_HAND,
-                EnumFacing.UP, 0.5F, 0.5f, 0.5F) match {
-                case FAIL => return false
-                case SUCCESS => return true
-                case PASS =>
-            }
-
-            stack.onItemUse(fakePlayer, world, pos, EnumHand.MAIN_HAND,
-                EnumFacing.UP, 0.5f, 0.5f, 0.5f) match {
-                case FAIL => return false
-                case SUCCESS => return true
-                case PASS =>
-            }
-
-            val size = stack.getCount
-            val result = stack.useItemRightClick(world, fakePlayer, EnumHand.MAIN_HAND)
-            val resStack = result.getResult
-            if stack != resStack || resStack.getCount != size then {
-                fakePlayer.setHeldItem(EnumHand.MAIN_HAND, resStack)
-                if resStack.isEmpty then {
-                    ForgeEventFactory.onPlayerDestroyItem(fakePlayer, stack, EnumHand.MAIN_HAND)
+            case scala.util.control.NonFatal(error) =>
+                mrtjp.projectred.ProjectRedCore.log.warn(s"Deployer interaction at ${getPos} failed", error)
+        } finally {
+            try {
+                // Preserve remainders even when a mod throws after changing the held stack.
+                for slot <- 0 until 9 do {
+                    val stack = inventory.getStackInSlot(slot)
+                    if !ItemStack.areItemStacksEqual(getStackInSlot(slot), stack) then setInventorySlotContents(slot, stack)
+                }
+                lazy val storage = InvWrapper.wrapInternal(this)
+                for slot <- 9 until inventory.getSizeInventory do {
+                    val extra = inventory.getStackInSlot(slot)
+                    if !extra.isEmpty then {
+                        extra.shrink(storage.injectItem(ItemKey.get(extra), extra.getCount))
+                        if !extra.isEmpty then WorldLib.dropItem(world, getPos, extra)
+                    }
+                }
+            } finally {
+                player.resetActiveHand()
+                inventory.clear()
+                deploying = false
+                if removedDuringDeployment then {
+                    removedDuringDeployment = false
+                    dropInvContents(world, getPos)
                 }
             }
-            result.getType match {
-                case FAIL => return false
-                case SUCCESS => return true
-                case PASS =>
-            }
-
-            false
         }
+    }
 
-        if tryUse(pos) then return true
-        if tryUse(pos.down) then return true
-
+    private def interactWithEntity(player: DeployerPlayer, pos: BlockPos): Boolean = {
+        val hit = new Vec3d(pos).add(0.5, 0.5, 0.5)
+        val hand = EnumHand.MAIN_HAND
+        val entities = world.getEntitiesWithinAABBExcludingEntity(player, new AxisAlignedBB(pos)).iterator()
+        while entities.hasNext do {
+            val entity = entities.next()
+            if player.interactOn(entity, hand) == EnumActionResult.SUCCESS then return true
+            val relative = hit.subtract(entity.posX, entity.posY, entity.posZ)
+            val eventResult = ForgeHooks.onInteractEntityAt(player, entity, relative, hand)
+            if eventResult != null then return eventResult == EnumActionResult.SUCCESS
+            if entity.applyPlayerInteraction(player, relative, hand) == EnumActionResult.SUCCESS then return true
+        }
         false
     }
 
-    def tryEntityClick(stack:ItemStack, pos:BlockPos):Boolean =
-    {
-        val start = Vector3.fromBlockPosCenter(pos)
-        val end = Vector3.fromBlockPosCenter(pos.offset(EnumFacing.VALUES(side^1), 2))
-        val e = traceEntityHits(start, end)
-        e != null && useOnEntity(stack, e)
-    }
-
-    def useOnEntity(stack:ItemStack, e:Entity):Boolean =
-    {
+    private def interactWithBlock(player: DeployerPlayer, pos: BlockPos, face: EnumFacing): Boolean = {
         import EnumActionResult.*
-        //TODO Same here.
-        e.applyPlayerInteraction(fakePlayer, new Vec3d(0, 0, 0), EnumHand.MAIN_HAND) match {
-            case FAIL => return false
-            case SUCCESS => return true
-            case PASS =>
+        val hand = EnumHand.MAIN_HAND
+        val hit = new Vec3d(pos).add(0.5, 0.5, 0.5)
+        val event = ForgeHooks.onRightClickBlock(player, hand, pos, face, hit)
+        if event.isCanceled then return event.getCancellationResult == SUCCESS
+
+        val itemAllowed = event.getUseItem != Event.Result.DENY
+        if itemAllowed then {
+            val first = player.getHeldItemMainhand.onItemUseFirst(player, world, pos, hand, face, 0.5F, 0.5F, 0.5F)
+            if first != PASS then return first == SUCCESS
         }
 
-        if e.isInstanceOf[EntityLivingBase] then
-            if stack.interactWithEntity(fakePlayer, e.asInstanceOf[EntityLivingBase], EnumHand.MAIN_HAND) then
-                return true
-        false
+        val state = world.getBlockState(pos)
+        if event.getUseBlock != Event.Result.DENY &&
+            state.getBlock.onBlockActivated(world, pos, state, player, hand, face, 0.5F, 0.5F, 0.5F) then return true
+        if !itemAllowed then return false
+
+        val held = player.getHeldItemMainhand
+        val before = held.copy()
+        if held.onItemUse(player, world, pos, hand, face, 0.5F, 0.5F, 0.5F) == SUCCESS then {
+            if !before.isEmpty && held.isEmpty then ForgeEventFactory.onPlayerDestroyItem(player, before, hand)
+            return true
+        }
+        val itemEvent = ForgeHooks.onItemRightClick(player, hand)
+        if itemEvent != null then return itemEvent == SUCCESS
+        if held.isEmpty then return false
+
+        val result = held.useItemRightClick(world, player, hand)
+        if result.getType == SUCCESS then {
+            player.setHeldItem(hand, result.getResult)
+            if !before.isEmpty && result.getResult.isEmpty then ForgeEventFactory.onPlayerDestroyItem(player, before, hand)
+            player.releaseUse()
+            true
+        } else false
     }
-
-    def traceEntityHits(start:Vector3, end:Vector3): Entity =
-    {
-        val box = new Cuboid6(0, 1, 0, 1, 3.5, 1).apply(rotationT).add(pos)
-        val elist = world.getEntitiesWithinAABBExcludingEntity(fakePlayer, box.aabb)
-
-        import scala.jdk.CollectionConverters.*
-        val eBoxes = elist.asScala.zipWithIndex.filter(_._1.canBeCollidedWith).map { pair =>
-            new IndexedCuboid6(pair._2, new Cuboid6(pair._1.getEntityBoundingBox)
-                    .expand(pair._1.getCollisionBorderSize))
-        }.asJava
-
-        val hit = RayTracer.rayTraceCuboidsClosest(start, end, pos, eBoxes)
-        if hit != null then
-            elist.get(hit.cuboid6.data.asInstanceOf[Int])
-        else
-            null
-
-    }
-
     override def getConnectionMask(side:Int) = if (side^1) == this.side then 0 else 0x1F
     override def weakPowerLevel(side:Int, mask:Int) = 0
 
@@ -258,59 +211,18 @@ trait TNonStickableFrontFace extends TTileOrient with IFrame
     override def stickIn(w:World, pos:BlockPos, side:EnumFacing) = (this.side^1) != side.getIndex
 }
 
-object TileBlockPlacer
-{
-    var fakePlayerWeakRef = WeakReference[EntityPlayer](null)
-    val fakePlayerDataStack = new MStack[(Vector3, Float, Float, IInventory)]()
+object TileBlockPlacer {
+    private val profile = new GameProfile(UUID.fromString("6140461b-e5b4-41ba-beb1-dce616e6abc0"), "[ProjectRed]")
 
-    def fakePlayer = fakePlayerWeakRef.get.orNull
+    private val lookAngles = Seq((90F, 0F), (-90F, 0F), (0F, 180F), (0F, 0F), (0F, 90F), (0F, 270F))
 
-    val angles = Seq(
-        (-90F, 0F),
-        (90F, 0F),
-        (0F, 0F),
-        (0F, 180F),
-        (0F, 270F),
-        (0F, 90F)
-    )
-
-    val positions = Seq(
-        new Vector3(0.5D,       -1.12D+0.60D, 0.5D),
-        new Vector3(0.5D,       -1.12D-0.52D, 0.5D),
-        new Vector3(0.5D,       -1.12D,       0.5D+0.52D),
-        new Vector3(0.5D,       -1.12D,       0.5D-0.52D),
-        new Vector3(0.5D+0.52D, -1.12D,       0.5D),
-        new Vector3(0.5D-0.52D, -1.12D,       0.5D)
-    )
-
-    def spawnFakePlayer(world:WorldServer): Unit =
-    {
-        if fakePlayer == null then
-            fakePlayerWeakRef = WeakReference(FakePlayerFactory.get(world,
-                new GameProfile(UUID.randomUUID(), "[PR_FAKE]")))
-    }
-
-    def pushFakePlayerData(): Unit =
-    {
-        val size = fakePlayer.inventory.getSizeInventory
-        val inv = new SimpleInventory(size)
-        for i <- 0 until size do
-            inv.setInventorySlotContents(i, fakePlayer.inventory.getStackInSlot(i))
-        val pos = new Vector3(fakePlayer.posX, fakePlayer.posY, fakePlayer.posZ)
-        val yaw = fakePlayer.rotationYaw
-        val pitch = fakePlayer.rotationPitch
-        fakePlayerDataStack.push((pos, yaw, pitch, inv))
-    }
-
-    def popFakePlayerData(): Unit =
-    {
-        val (pos, yaw, pitch, inv) = fakePlayerDataStack.pop()
-        for i <- 0 until inv.getSizeInventory do
-            fakePlayer.inventory.setInventorySlotContents(i, inv.getStackInSlot(i))
-        fakePlayer.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, pitch)
+    private class DeployerPlayer(world: WorldServer) extends FakePlayer(world, profile) {
+        def releaseUse(): Unit = if isHandActive then {
+            activeItemStackUseCount = 0
+            stopActiveHand()
+        }
     }
 }
-
 class ContainerBlockPlacer(p:EntityPlayer, tile:TileBlockPlacer) extends mrtjp.projectred.core.TileContainer(tile)
 {
     {
@@ -320,8 +232,12 @@ class ContainerBlockPlacer(p:EntityPlayer, tile:TileBlockPlacer) extends mrtjp.p
             addSlotToContainer(new Slot3(tile, s, x, y))
             s += 1
         }
-        addPlayerInv(p, 8, 86)
+        addMainInventoryFirst(p, 8, 86)
     }
+
+    override def doMerge(stack:ItemStack, from:Int): Boolean =
+        if from < 9 then tryMergeItemStack(stack, 9, 45, true)
+        else tryMergeItemStack(stack, 0, 9, false)
 }
 
 class GuiBlockPlacer(c:ContainerBlockPlacer) extends NodeGui(c, 176, 168)
@@ -361,6 +277,7 @@ object RenderBlockPlacer extends SimpleBlockRenderer
     import org.apache.commons.lang3.tuple.Triple
 
     var bottom:TextureAtlasSprite = scala.compiletime.uninitialized
+    var bottomActive:TextureAtlasSprite = scala.compiletime.uninitialized
     var side1A:TextureAtlasSprite = scala.compiletime.uninitialized
     var side2A:TextureAtlasSprite = scala.compiletime.uninitialized
     var topA:TextureAtlasSprite = scala.compiletime.uninitialized
@@ -386,13 +303,13 @@ object RenderBlockPlacer extends SimpleBlockRenderer
         val side = state.getValue(UNLISTED_SIDE_PROPERTY)
         val rotation = state.getValue(UNLISTED_ROTATION_PROPERTY)
         val active = state.getValue(UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
-        val powered = state.getValue(UNLISTED_POWERED_PROPERTY).asInstanceOf[Boolean]
-        Triple.of(side, rotation, if active || powered then iconT2 else iconT1)
+        Triple.of(side, rotation, if active then iconT2 else iconT1)
     }
 
     override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT1)
     override def shouldCull() = true
-    override def getParticleTexture(state: IExtendedBlockState) = bottom
+    override def getParticleTexture(state: IExtendedBlockState) =
+        if java.lang.Boolean.TRUE == state.getValue(UNLISTED_ACTIVE_PROPERTY) then side1B else side1A
 
 
     def getIcon(s:Int, meta:Int) = s match
@@ -410,6 +327,7 @@ object RenderBlockPlacer extends SimpleBlockRenderer
     {
         def register(s:String) = reg.registerSprite(new ResourceLocation(s"projectred:blocks/mechanical/placer/$s"))
         bottom = register("bottom")
+        bottomActive = register("bottom_active")
 
         side1A = register("side1a")
         side2A = register("side2a")
@@ -420,6 +338,6 @@ object RenderBlockPlacer extends SimpleBlockRenderer
         topB = register("topb")
 
         iconT1 = new MultiIconTransformation(bottom, topA, side1A, side1A, side2A, side2A)
-        iconT2 = new MultiIconTransformation(bottom, topB, side1B, side1B, side2B, side2B)
+        iconT2 = new MultiIconTransformation(bottomActive, topB, side1B, side1B, side2B, side2B)
     }
 }

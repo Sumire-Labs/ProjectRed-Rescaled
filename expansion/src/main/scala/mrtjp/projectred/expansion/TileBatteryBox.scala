@@ -100,7 +100,7 @@ trait TPowerStorage extends TileMachine with TPoweredMachine with TInventoryCapa
     }
 }
 
-class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine with TInventory with ISidedInventory
+class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine with TInventory with TSidedMachineItemHandler
 {
     override def save(tag:NBTTagCompound): Unit =
     {
@@ -235,7 +235,7 @@ class ContainerBatteryBox(p:EntityPlayer, tile:TileBatteryBox) extends Container
     {
         addSlotToContainer(new Slot3(tile, 0, 80, 31))
         addSlotToContainer(new Slot3(tile, 1, 80, 53))
-        addPlayerInv(p, 8, 89)
+        addMainInventoryFirst(p, 8, 89)
     }
 
     private var st = -1
@@ -259,13 +259,12 @@ class ContainerBatteryBox(p:EntityPlayer, tile:TileBatteryBox) extends Container
 
     override def doMerge(stack:ItemStack, from:Int):Boolean =
     {
-        if from == 0 || from == 1 then {//if item in battery box
-            if tryMergeItemStack(stack, 2, 11, true) then return true //to hotbar
-            if tryMergeItemStack(stack, 11, 38, true) then return true //then to player inventory
-        }
+        if from < 2 then return tryMergeItemStack(stack, 2, 38, true)
 
         stack.getItem match {
-            case b:TItemBattery => tryMergeItemStack(stack, 0, 2, b.nonEmpty) //to discharge slot if battery not empty
+            case battery:IChargable =>
+                val discharge = battery.getStoredPower(stack) > 0 && tile.powerStored < tile.getMaxStorage
+                tryMergeItemStack(stack, 0, 2, discharge)
             case _ => false
         }
     }

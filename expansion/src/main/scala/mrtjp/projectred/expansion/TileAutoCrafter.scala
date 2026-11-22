@@ -28,7 +28,7 @@ import net.minecraftforge.common.property.IExtendedBlockState
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import org.lwjgl.input.Keyboard
 
-class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory with ISidedInventory with TGuiMachine with TInventoryCapablilityTile
+class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory with TGuiMachine with TSidedMachineItemHandler
 {
     var planSlot = 0
     var isCharged = false
@@ -236,7 +236,7 @@ class ContainerAutoCrafter(player:EntityPlayer, tile:TileAutoCrafter) extends Co
         for ((x, y), i) <- GuiLib.createSlotGrid(8, 80, 9, 2, 0, 0).zipWithIndex do
             addSlotToContainer(new Slot3(tile, i+9, x, y))
 
-        addPlayerInv(player, 8, 130)
+        addMainInventoryFirst(player, 8, 130)
     }
 
     var slot = -1
@@ -272,23 +272,26 @@ class ContainerAutoCrafter(player:EntityPlayer, tile:TileAutoCrafter) extends Co
     {
         if 0 until 9 contains from then //plan slots
         {
-            if tryMergeItemStack(stack, 36, 63, false) then return true //to player inv
-            if tryMergeItemStack(stack, 27, 36, false) then return true //to hotbar
+            if tryMergeItemStack(stack, 27, 63, false) then return true
+            if tryMergeItemStack(stack, 9, 27, false) then return true
         }
         else if 9 until 27 contains from then //storage
         {
             if stack.getItem.isInstanceOf[ItemPlan] then
                 if tryMergeItemStack(stack, 0, 9, false) then return true //merge to plan
 
-            if tryMergeItemStack(stack, 27, 36, true) then return true //to hotbar reversed
-            if tryMergeItemStack(stack, 36, 63, true) then return true //to player inv reversed
+            if tryMergeItemStack(stack, 27, 63, false) then return true
         }
         else if 27 until 63 contains from then //player inventory
         {
             if stack.getItem.isInstanceOf[ItemPlan] then {
                 if tryMergeItemStack(stack, 0, 9, false) then return true //merge to plan
-            } else
-                if tryMergeItemStack(stack, 9, 27, false) then return true //merge to storage
+                if tryMergeItemStack(stack, 9, 27, false) then return true
+            } else {
+                if tryMergeItemStack(stack, 9, 27, false) then return true
+                if from < 54 then return tryMergeItemStack(stack, 54, 63, false)
+                else return tryMergeItemStack(stack, 27, 54, false)
+            }
         }
 
         false

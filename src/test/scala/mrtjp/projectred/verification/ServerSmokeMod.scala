@@ -40,6 +40,7 @@ class ServerSmokeMod {
             PowerParityChecks.run(server.getWorld(0))
             ElectrotineGeneratorChecks.run(server.getWorld(0))
             FrameMovementChecks.run(server.getWorld(0))
+            ExpansionDeviceParityChecks.run(server.getWorld(0))
             FabricationProductionChecks.run(server.getWorld(0))
             PneumaticChecks.run(server.getWorld(0))
             BackportRecipeChecks.run(server.getWorld(0))

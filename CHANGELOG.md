@@ -19,6 +19,9 @@
 
 ### Changed
 
+- Align Deployer targeting and click handling, Fire Starter ignition, Block Breaker drops, and machine mining properties with the 1.21.1 reference.
+- Align Project Bench ingredient previews, excess storage, and plan transfers. Match shift-click and automation access on the Bench, Auto Crafter, Battery Box and Charging Bench.
+
 - Restore Timer phase on chunk reload and preserve delayed gate output updates across saves. Match 1.21.1 Comparator behavior on equal inputs and its sampling through solid blocks.
 - Refresh gate and wire connections and signals when chunks load or unload. Skip unloaded neighbors and keep the actual source position in redstone notifications.
 

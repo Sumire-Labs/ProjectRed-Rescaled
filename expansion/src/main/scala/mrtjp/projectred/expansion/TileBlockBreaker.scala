@@ -10,7 +10,6 @@ import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
 import codechicken.multipart.IRedstoneConnector
 import mrtjp.core.item.ItemKey
 import mrtjp.projectred.ProjectRedExpansion
-import net.minecraft.block.Block
 import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.init.Blocks
 import net.minecraft.item.ItemStack
@@ -34,6 +33,7 @@ class TileBlockBreaker extends TileMachine with TPressureActiveDevice with IReds
     override def onActivate(): Unit =
     {
         val bc = getPos.offset(EnumFacing.VALUES(side^1))
+        if !world.isBlockLoaded(bc) then return
         val state = world.getBlockState(bc)
 
         if state.getBlock == Blocks.BEDROCK then return
@@ -41,10 +41,11 @@ class TileBlockBreaker extends TileMachine with TPressureActiveDevice with IReds
         if state.getBlockHardness(world, bc) < 0 then return
         if state.getBlock.getHarvestLevel(state) > getHarvestLevel then return
 
-        state.getBlock.getDrops(world, bc, state, 0).asScala.foreach(itemStorage.add)
-        world.playEvent(null, 2001, getPos, Block.getStateId(state))
-        world.setBlockToAir(bc)
-        exportBuffer()
+        val drops = state.getBlock.getDrops(world, bc, state, 0)
+        if world.destroyBlock(bc, false) then {
+            drops.asScala.foreach(itemStorage.add)
+            exportBuffer()
+        }
     }
 
     def getHarvestLevel = 2

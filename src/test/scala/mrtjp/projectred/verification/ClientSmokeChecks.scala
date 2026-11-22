@@ -148,12 +148,48 @@ object ClientSmokeChecks {
                                         "Server did not accept the Project Bench craft")
                                     val tile = player.getServerWorld.getTileEntity(benchPosition.get()).asInstanceOf[mrtjp.projectred.expansion.TileProjectBench]
                                     assert(tile.getStackInSlot(0).isEmpty,"Project Bench craft did not consume its log")
-                                    player.connection.setPlayerLocation(player.posX+20, player.posY, player.posZ, player.rotationYaw, player.rotationPitch)
+                                    val plan = new ItemStack(mrtjp.projectred.ProjectRedExpansion.itemPlan)
+                                    val inputs = Array.fill(9)(ItemStack.EMPTY)
+                                    inputs(0) = new ItemStack(net.minecraft.init.Blocks.LOG)
+                                    mrtjp.projectred.expansion.ItemPlan.savePlan(plan, inputs, held.copy())
+                                    tile.setInventorySlotContents(27, plan)
                                 }
                             })
-                            ticks = 0; state = 6
+                            ticks = 0; state = 17
                         }
                     } else assert(ticks < 100, "Project Bench server GUI did not reach the client")
+                case 17 =>
+                    ticks += 1
+                    val tile = mc.world.getTileEntity(benchPosition.get()).asInstanceOf[mrtjp.projectred.expansion.TileProjectBench]
+                    if serverAction.isDone && tile.isPlanRecipe && tile.missingIngredientMask == 1 && ticks >= 5 then {
+                        serverAction.get()
+                        screenshot("projectred-project-bench-missing.png")
+                        val server = mc.getIntegratedServer
+                        val id = mc.player.getUniqueID
+                        serverAction = server.addScheduledTask(new Runnable {
+                            def run():Unit = {
+                                val player = server.getPlayerList.getPlayerByUUID(id)
+                                val bench = player.getServerWorld.getTileEntity(benchPosition.get()).asInstanceOf[mrtjp.projectred.expansion.TileProjectBench]
+                                bench.setInventorySlotContents(9, new ItemStack(net.minecraft.init.Blocks.LOG))
+                            }
+                        })
+                        ticks = 0; state = 18
+                    } else assert(ticks < 100, "Project Bench missing-ingredient overlay did not synchronize")
+                case 18 =>
+                    ticks += 1
+                    val tile = mc.world.getTileEntity(benchPosition.get()).asInstanceOf[mrtjp.projectred.expansion.TileProjectBench]
+                    if serverAction.isDone && tile.isPlanRecipe && tile.missingIngredientMask == 0 && ticks >= 5 then {
+                        serverAction.get()
+                        val server = mc.getIntegratedServer
+                        val id = mc.player.getUniqueID
+                        serverAction = server.addScheduledTask(new Runnable {
+                            def run():Unit = {
+                                val player = server.getPlayerList.getPlayerByUUID(id)
+                                player.connection.setPlayerLocation(player.posX+20, player.posY, player.posZ, player.rotationYaw, player.rotationPitch)
+                            }
+                        })
+                        ticks = 0; state = 6
+                    } else assert(ticks < 100, "Project Bench did not clear the missing-ingredient overlay after restocking")
                 case 6 =>
                     ticks += 1
                     if serverAction.isDone then {

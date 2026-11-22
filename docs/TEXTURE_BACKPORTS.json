@@ -726,6 +726,22 @@
       "blobSha1": "e1649e9d9cfd973254f57c53350022d0cfe63ed5",
       "oldSize": "0x0",
       "newSize": "0x0"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/fire/bottom_active.png",
+      "source": "expansion/src/main/resources/assets/projectred_expansion/textures/block/fire_starter_bottom_active.png",
+      "sourceKind": "projectred",
+      "blobSha1": "8daa40ab997f9d2cea2677abe004499f271d4bfc",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/mechanical/placer/bottom_active.png",
+      "source": "expansion/src/main/resources/assets/projectred_expansion/textures/block/deployer_bottom_active.png",
+      "sourceKind": "projectred",
+      "blobSha1": "ac13392122e07dc605d69e6226d6d76e9e03a106",
+      "oldSize": null,
+      "newSize": "16x16"
     }
   ],
   "models": [

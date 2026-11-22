@@ -106,6 +106,9 @@ class ItemBattery extends ItemCore with TItemBattery
 
 trait IChargable
 {
+    def getStoredPower(stack:ItemStack): Int =
+        Math.max(0, stack.getMaxDamage - stack.getItemDamage)
+
     def addPower(stack:ItemStack, pow:Int):(ItemStack, Int) =
     {
         stack.getItem match

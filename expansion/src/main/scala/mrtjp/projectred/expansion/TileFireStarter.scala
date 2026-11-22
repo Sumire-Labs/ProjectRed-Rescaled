@@ -29,10 +29,10 @@ class TileFireStarter extends TileMachine with TActiveDevice with IRedstoneConne
     override def onActivate(): Unit =
     {
         val pos = getPos.offset(EnumFacing.VALUES(side^1))
-        if world.isAirBlock(pos) then
+        if world.isAirBlock(pos) && Blocks.FIRE.canPlaceBlockAt(world, pos) then
         {
-            world.setBlockState(pos, Blocks.FIRE.getDefaultState, 3)
             world.playSound(null, pos.getX + 0.5D, pos.getY + 0.5D, pos.getZ + 0.5D, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat*0.4F+0.8F)
+            world.setBlockState(pos, Blocks.FIRE.getDefaultState, 11)
         }
     }
 
@@ -41,10 +41,10 @@ class TileFireStarter extends TileMachine with TActiveDevice with IRedstoneConne
         val pos = getPos.offset(EnumFacing.VALUES(side^1))
         val s = world.getBlockState(pos)
         if s.getBlock == Blocks.FIRE || s.getBlock == Blocks.PORTAL then
-            world.setBlockToAir(pos)
+            world.setBlockState(pos, Blocks.AIR.getDefaultState, 11)
     }
 
-    override def isFireSource(s:Int) = side == 0 && s == 1 && active
+    override def isFireSource(s:Int) = active && s == (side ^ 1)
 
     override def getConnectionMask(side:Int) = if (side^1) == this.side then 0 else 0x1F
     override def weakPowerLevel(side:Int, mask:Int) = 0
@@ -58,6 +58,7 @@ object RenderFireStarter extends SimpleBlockRenderer
     import mrtjp.projectred.expansion.BlockProperties.*
 
     var bottom:TextureAtlasSprite = scala.compiletime.uninitialized
+    var bottomActive:TextureAtlasSprite = scala.compiletime.uninitialized
     var side1A:TextureAtlasSprite = scala.compiletime.uninitialized
     var side2A:TextureAtlasSprite = scala.compiletime.uninitialized
     var topA:TextureAtlasSprite = scala.compiletime.uninitialized
@@ -83,14 +84,14 @@ object RenderFireStarter extends SimpleBlockRenderer
         val side = state.getValue(UNLISTED_SIDE_PROPERTY)
         val rotation = state.getValue(UNLISTED_ROTATION_PROPERTY)
         val active = state.getValue(UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
-        val powered = state.getValue(UNLISTED_POWERED_PROPERTY).asInstanceOf[Boolean]
-        Triple.of(side, rotation, if active || powered then iconT2 else iconT1)
+        Triple.of(side, rotation, if active then iconT2 else iconT1)
     }
 
     override def getItemTransforms(stack:ItemStack) = Triple.of(0, 0, iconT1)
 
     override def shouldCull() = true
-    override def getParticleTexture(state: IExtendedBlockState) = bottom
+    override def getParticleTexture(state: IExtendedBlockState) =
+        if java.lang.Boolean.TRUE == state.getValue(UNLISTED_ACTIVE_PROPERTY) then side1B else side1A
 
 
     def getIcon(s:Int, meta:Int) = s match
@@ -108,6 +109,7 @@ object RenderFireStarter extends SimpleBlockRenderer
     {
         def register(s:String) = reg.registerSprite(new ResourceLocation(s"projectred:blocks/mechanical/fire/$s"))
         bottom = register("bottom")
+        bottomActive = register("bottom_active")
 
         side1A = register("side1A")
         side2A = register("side2A")
@@ -118,6 +120,6 @@ object RenderFireStarter extends SimpleBlockRenderer
         topB = register("topB")
 
         iconT1 = new MultiIconTransformation(bottom, topA, side1A, side1A, side2A, side2A)
-        iconT2 = new MultiIconTransformation(bottom, topB, side1B, side1B, side2B, side2B)
+        iconT2 = new MultiIconTransformation(bottomActive, topB, side1B, side1B, side2B, side2B)
     }
 }

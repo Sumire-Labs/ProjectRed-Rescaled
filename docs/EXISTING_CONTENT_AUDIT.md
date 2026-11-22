@@ -92,8 +92,9 @@ audit. Continue these before prioritizing new-version-only additions:
 - Exercise larger gate and wire networks and third-party signal providers beyond
   the sequential, bundled and array timing and chunk-boundary regression fixtures.
   The follow-up comparison and fixes are recorded in [REVIEW_LOG.md](REVIEW_LOG.md).
-- Compare Project Bench/Deployer/Fire Starter inventory and interaction details,
-  external frame tile-mover compatibility and other machine automation/GUI paths.
+- The follow-up reviewed Project Bench, Deployer, Fire Starter and the shared
+  Expansion inventory paths. Continue third-party interaction and custom crafting
+  checks, external frame tile movers and other machine automation/GUI paths.
 - Continue custom machine-recipe/drop and dependency-owned crafting-remainder
   comparisons after the static crafting pass. Tin and silver raw-item loot depends on adding the newer raw
   items; existing metal ores keep dropping their blocks until that connected

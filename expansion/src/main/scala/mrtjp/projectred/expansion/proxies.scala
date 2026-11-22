@@ -99,6 +99,7 @@ class ExpansionProxy_server extends IProxy with IPartFactory
         machine2.addTile(classOf[TileProjectBench], 10)
         machine2.addTile(classOf[TileAutoCrafter], 11)
         machine2.addTile(classOf[TileDiamondBlockBreaker], 12)
+        for meta <- BlockMachine.stoneMachineVariants do machine2.setHarvestLevel("pickaxe", 1, machine2.getStateFromMeta(meta))
     }
 
     def init(): Unit =
@@ -282,7 +283,10 @@ class ExpansionProxy_client extends ExpansionProxy_server
                 state.getBlock.getRegistryName.toString + s",meta=$meta,s=$side,r=$rotation,w=$isWorking,c=$isCharged"
             }
         })
-        machine2Bakery.registerSubBakery(10, RenderProjectBench)
+        machine2Bakery.registerSubBakery(10, RenderProjectBench, new IBlockStateKeyGenerator {
+            override def generateKey(state:IExtendedBlockState): String =
+                state.getBlock.getRegistryName.toString + ",meta=10,r=" + state.getValue(UNLISTED_ROTATION_PROPERTY)
+        })
         machine2Bakery.registerSubBakery(11, RenderAutoCrafter, new IBlockStateKeyGenerator {
             override def generateKey(state:IExtendedBlockState):String = {
                 val meta = state.getBlock.getMetaFromState(state)
