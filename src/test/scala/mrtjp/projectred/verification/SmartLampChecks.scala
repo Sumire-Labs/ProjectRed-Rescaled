@@ -1,15 +1,21 @@
 package mrtjp.projectred.verification
 
 import codechicken.lib.packet.PacketCustom
+import codechicken.multipart.TileMultipart
 import mrtjp.projectred.ProjectRedIllumination
 import mrtjp.projectred.api.IBundledTile
 import mrtjp.projectred.core.BundledLightColour
-import mrtjp.projectred.illumination.TileSmartLamp
+import mrtjp.projectred.illumination.{LightFactoryFixture, TileLamp, TileSmartLamp}
+import net.minecraft.block.SoundType
+import net.minecraft.block.material.MapColor
+import net.minecraft.init.Blocks
+import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.tileentity.TileEntity
 import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.BlockPos
-import net.minecraft.world.WorldServer
+import net.minecraft.world.{World, WorldServer}
+import net.minecraftforge.common.util.FakePlayerFactory
 
 object SmartLampChecks {
     class Emitter extends TileEntity with IBundledTile {
@@ -18,9 +24,10 @@ object SmartLampChecks {
         def getBundledSignal(side:Int):Array[Byte] = signal
     }
     def run(world:WorldServer):Unit = {
+        checkConventionalLamps(world)
         val pos = new BlockPos(24,80,8)
-        val player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world)
-        val stack = new net.minecraft.item.ItemStack(ProjectRedIllumination.itemBlockSmartLamp)
+        val player = FakePlayerFactory.getMinecraft(world)
+        val stack = new ItemStack(ProjectRedIllumination.itemBlockSmartLamp)
         val signal = new Array[Byte](16)
         assert(BundledLightColour.blend(signal) == 0)
         // Golden values from the unchanged e631f983 HaloRenderer methods, run on the JVM.
@@ -105,5 +112,79 @@ object SmartLampChecks {
             world.setBlockToAir(pos)
             EnumFacing.VALUES.foreach(side => world.setBlockToAir(pos.offset(side)))
         }
+    }
+
+    private def checkConventionalLamps(world:WorldServer):Unit = {
+        val clock:World = world
+        val initialTime = clock.getTotalWorldTime
+        val pos = new BlockPos(24, 90, 8)
+        val input = pos.east()
+        val player = FakePlayerFactory.getMinecraft(world)
+        val block = ProjectRedIllumination.blockLamp
+        val state = block.getDefaultState
+        def tick(delta:Int, lamp:TileLamp):Unit = {
+            clock.getWorldInfo.setWorldTotalTime(initialTime + delta)
+            lamp.update()
+        }
+        def place(meta:Int):TileLamp = {
+            world.setBlockToAir(pos)
+            world.setBlockState(pos, state, 3)
+            val tile = world.getTileEntity(pos).asInstanceOf[TileLamp]
+            tile.onBlockPlaced(EnumFacing.UP.getIndex, player, new ItemStack(block, 1, meta))
+            tile
+        }
+        try {
+            world.setBlockToAir(input)
+            val lamp = place(14)
+            assert(!lamp.isOn && block.getMapColor(state, world, pos) == MapColor.GRAY)
+            assert(block.getSoundType(state, world, pos, null) == SoundType.GLASS)
+            assert(state.getBlockHardness(world, pos) == 0.5F && block.getExplosionResistance(world, pos, null, null) == 0.5F)
+            world.setBlockState(input, Blocks.REDSTONE_BLOCK.getDefaultState, 3)
+            tick(1, lamp)
+            assert(!lamp.isOn, "Illumar Lamp reacted before two ticks")
+            tick(2, lamp)
+            assert(lamp.isOn && block.getMapColor(state, world, pos) == MapColor.RED_STAINED_HARDENED_CLAY)
+
+            world.setBlockToAir(input)
+            val saved = lamp.writeToNBT(new NBTTagCompound)
+            val reloaded = new TileLamp
+            reloaded.setWorld(world)
+            reloaded.readFromNBT(saved)
+            world.setTileEntity(pos, reloaded)
+            tick(3, reloaded)
+            assert(reloaded.isOn, "Lamp lost the light of a pending saved transition")
+            tick(4, reloaded)
+            assert(!reloaded.isOn && block.getMapColor(state, world, pos) == MapColor.GRAY)
+
+            val inverted = place(16)
+            assert(inverted.isOn, "An inverted lamp did not light on placement")
+            world.setBlockState(input, Blocks.REDSTONE_BLOCK.getDefaultState, 3)
+            tick(5, inverted)
+            world.setBlockToAir(input)
+            tick(6, inverted)
+            assert(inverted.isOn && !inverted.isTickScheduled, "One-tick pulse flipped an inverted lamp")
+            world.setBlockState(input, Blocks.REDSTONE_BLOCK.getDefaultState, 3)
+            assert(!place(16).isOn, "A newly placed inverted lamp ignored existing power")
+
+            world.setBlockToAir(pos)
+            world.setBlockToAir(input)
+            world.setBlockState(pos.down(), Blocks.STONE.getDefaultState, 3)
+            world.setBlockState(pos.up(), Blocks.STONE.getDefaultState, 3)
+            val lower = LightFactoryFixture.createPart
+            lower.preparePlacement(EnumFacing.DOWN.getIndex, 14, false)
+            val upper = LightFactoryFixture.createPart
+            upper.preparePlacement(EnumFacing.UP.getIndex, 11, true)
+            assert(TileMultipart.canPlacePart(world, pos, lower))
+            val tile = TileMultipart.addPart(world, pos, lower)
+            assert((tile.partMap(6) eq lower) && !TileMultipart.canPlacePart(world, pos, upper),
+                "A second light could be placed in the same multipart space")
+        } finally {
+            world.setBlockToAir(pos)
+            world.setBlockToAir(input)
+            world.setBlockToAir(pos.down())
+            world.setBlockToAir(pos.up())
+            clock.getWorldInfo.setWorldTotalTime(initialTime)
+        }
+        println("PROJECTRED_LAMP_PARITY_PASS: two-tick transitions, reload, map colors and multipart placement")
     }
 }

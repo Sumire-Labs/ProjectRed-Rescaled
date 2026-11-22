@@ -656,3 +656,34 @@ removal during a callback, Fire Starter pulse timing, Project Bench result
 capacity, mining properties and sided menu routes. The client fixture crafts
 in the Project Bench, verifies the missing-plan marker and clears the marker
 by supplying the ingredient.
+
+### Fabrication tables and conventional lamps
+
+The three production tables use the placing player's horizontal direction and
+the pinned stone hardness, resistance and harvest tier. Placing against a wall
+or ceiling no longer changes the rotation rule. Their menus open on sneak use
+when 1.12 sends the block interaction, and shift-click follows the reference
+slot ranges. Packaging shift-click fills the die slot for a valid die; all
+other player stacks move between the main inventory and hotbar. Direct menu
+placement still accepts plates in the grid. The menus expose the same inventory
+positions visually. The 1.12 hopper sees no sided slots and Forge item handlers
+are absent because 1.21.1 exposes these inventories only inside the menus.
+
+The production test exercises the three recipes, pauses, exact work durations,
+material consumption and output, invalid-input cancellation, mining, six faces
+of placement and denied hopper insertion. This port keeps persisted progress:
+the reference saves the working flag but omits the remaining and total work.
+With a working flag and zero remaining work, its next tick can complete the
+job immediately. The client suite opens every table and takes a photomask, and
+the Packaging migration fixture waits for all four recovery inventories to
+reach the client before checking their values.
+
+Normal and inverted Illumar Lamps sample redstone on placement and schedule
+subsequent changes after two ticks. The tick samples the current input, which
+filters a short pulse that ends before the deadline. The 1.12 tile scheduler
+persists the deadline. Lit lamps use their color's terracotta map palette and
+unlit lamps use gray. The four multipart light types reserve the same center
+slot as the reference. Their existing save codec still reads lights placed
+when the slot mask was zero. Conventional lights keep the lighting hook used
+by optional 1.12 integrations. The server fixtures cover old lamp save state,
+map colors and multipart placement.

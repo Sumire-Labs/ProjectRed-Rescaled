@@ -7,7 +7,6 @@ package mrtjp.projectred.fabrication
 
 import codechicken.lib.data.MCDataInput
 import mrtjp.core.gui.*
-import mrtjp.core.inventory.{TInventory, TInventoryCapablilityTile}
 import mrtjp.core.vec.Point
 import mrtjp.projectred.ProjectRedFabrication
 import mrtjp.projectred.fabrication.lithography.{Lithography, ProcessNode, YieldCalculator}
@@ -28,15 +27,12 @@ import net.minecraftforge.fml.relauncher.{Side, SideOnly}
   * including its current TODO to read dimensions from the photomask. The GUI's
   * design-size estimate is separate, as it is upstream.
   */
-class TileLithographyTable extends TGuiFabricationMachine with TInventory with TInventoryCapablilityTile:
+class TileLithographyTable extends TGuiFabricationMachine:
 
     override protected val storage = Array.fill(4)(ItemStack.EMPTY)
 
     override def getInventoryStackLimit = 64
     override def getName = "lithography_table"
-
-    //Resolves the diamond between TileEntity and IInventory.
-    override def getDisplayName = super.getDisplayName
 
     override def isItemValidForSlot(slot:Int, stack:ItemStack):Boolean = slot match
         case 0 => stack.getItem.isInstanceOf[ItemPhotomaskSet]
@@ -97,7 +93,7 @@ class TileLithographyTable extends TGuiFabricationMachine with TInventory with T
         super.onBlockRemoval()
         dropInvContents(world, pos)
 
-class ContainerLithographyTable(p:EntityPlayer, tile:TileLithographyTable) extends ContainerFabricationMachine(tile):
+class ContainerLithographyTable(p:EntityPlayer, tile:TileLithographyTable) extends ContainerFabricationMachine(p, tile):
 
     addSlotToContainer(new Slot3(tile, 0, 56, 31)) //photomask set input
     addSlotToContainer(new Slot3(tile, 1, 56, 49)) //wafer input
@@ -110,17 +106,11 @@ class ContainerLithographyTable(p:EntityPlayer, tile:TileLithographyTable) exten
     invalidOut.canPlaceDelegate = { _ => false }
     addSlotToContainer(invalidOut)
 
-    addPlayerInv(p, 8, 89)
-
-    //Machine slots are 0..3, hotbar 4..12, main inventory 13..39.
-    override def doMerge(stack:ItemStack, from:Int):Boolean =
-        if from < 2 then //inputs to player inventory
-            tryMergeItemStack(stack, 4, 40, false)
-        else if from < 4 then //outputs to player inventory, from the back
-            if tryMergeItemStack(stack, 4, 13, true) then true
-            else tryMergeItemStack(stack, 13, 40, true)
-        else //player inventory into the machine inputs
-            tryMergeItemStack(stack, 0, 2, false)
+    override def doMerge(player:EntityPlayer, stack:ItemStack, from:Int):Boolean =
+        if from >= machineSlotStart then tryMergeItemStack(stack, 0, machineSlotStart, true)
+        else if tile.isItemValidForSlot(0, stack) then moveToMachineSlot(stack, 0)
+        else if tile.isItemValidForSlot(1, stack) then moveToMachineSlot(stack, 1)
+        else moveWithinPlayerInventory(stack, from)
 
 class GuiLithographyTable(tile:TileLithographyTable, c:ContainerFabricationMachine) extends NodeGui(c, GuiFabricationMachine.WIDTH, GuiFabricationMachine.HEIGHT):
 

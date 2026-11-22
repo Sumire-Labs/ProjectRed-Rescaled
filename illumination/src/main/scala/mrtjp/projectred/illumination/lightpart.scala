@@ -180,6 +180,10 @@ class BaseLightPart(factory:LightFactory) extends TMultiPart with TCuboidPart wi
     override def getSlotMask = 1<<6
     override def getOcclusionBoxes = Seq(getBounds).asJava
 
+    // Saved 1.12 tiles can contain several lights that had no assigned slot.
+    override def occlusionTest(part:TMultiPart):Boolean =
+        !part.isInstanceOf[BaseLightPart] && super.occlusionTest(part)
+
     override def getDrops = Seq(getItem).asJava
     override def pickItem(hit:CuboidRayTraceResult) = getItem
 
@@ -202,7 +206,7 @@ object BaseLightPart
 class BaseLightFacePart(obj:LightFactory) extends BaseLightPart(obj) with TFacePart with IMaskedRedstonePart
 {
     override def solid(side:Int) = false
-    override def getSlotMask = (1<<getSide)&0x40
+    override def redstoneConductionMap = 0x1F
 
     override def getConnectionMask(s:Int) =
     {

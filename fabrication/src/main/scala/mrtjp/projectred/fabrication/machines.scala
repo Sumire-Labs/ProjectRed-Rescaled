@@ -24,12 +24,14 @@ import net.minecraft.client.particle.ParticleManager
 import net.minecraft.client.renderer.block.model.BakedQuad
 import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats
+import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.util.math.{BlockPos, RayTraceResult}
 import net.minecraft.util.{EnumFacing, ResourceLocation}
-import net.minecraft.world.{IBlockAccess, World}
+import net.minecraft.world.{Explosion, IBlockAccess, World}
+import net.minecraftforge.common.ForgeHooks
 import net.minecraftforge.common.property.IExtendedBlockState
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
@@ -55,8 +57,16 @@ import java.util.{List as JList}
   */
 class BlockFabricationMachine(bakery:IBakery) extends MultiTileBlock(Material.ROCK) with IBakeryProvider
 :
-    setHardness(2)
+    private val stoneStrength = 3.5F
+    setHardness(stoneStrength)
+    setHarvestLevel("pickaxe", 1)
     setCreativeTab(ProjectRedFabrication.tabFabrication)
+
+    override def getPlayerRelativeBlockHardness(state:IBlockState, player:EntityPlayer, world:World, pos:BlockPos):Float =
+        ForgeHooks.blockStrength(state, player, world, pos)
+
+    override def getExplosionResistance(world:World, pos:BlockPos, entity:Entity, explosion:Explosion):Float =
+        stoneStrength
 
     override def createBlockState(): BlockStateContainer = new Builder(this).add(MultiTileBlock.TILE_INDEX)
             .add(BlockFabricationMachine.UNLISTED_ROTATION_PROPERTY)
@@ -99,9 +109,9 @@ abstract class TileFabricationMachine extends MTBlockTile with TTileOrient
 :
     override def getBlock = ProjectRedFabrication.fabricationMachineBlock
 
-    override def onBlockPlaced(side:Int, player:EntityPlayer, stack:ItemStack): Unit =
+    override def onBlockPlaced(clickedSide:Int, player:EntityPlayer, stack:ItemStack): Unit =
         setSide(0)
-        setRotation((Rotation.getSidedRotation(player, side)+2)%4)
+        setRotation(Rotation.rotationTo(0, player.getHorizontalFacing.getIndex))
 
     override def writeDesc(out:MCDataOutput): Unit =
         super.writeDesc(out)

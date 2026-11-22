@@ -17,7 +17,8 @@ import codechicken.multipart.{BlockMultipart, IRedstoneConnectorBlock}
 import mrtjp.core.block.*
 import mrtjp.projectred.ProjectRedIllumination
 import mrtjp.projectred.core.RenderHalo
-import net.minecraft.block.material.Material
+import net.minecraft.block.SoundType
+import net.minecraft.block.material.{MapColor, Material}
 import net.minecraft.block.state.{BlockStateContainer, IBlockState}
 import net.minecraft.client.particle.ParticleManager
 import net.minecraft.client.renderer.block.model.BakedQuad
@@ -26,14 +27,15 @@ import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats
 import net.minecraft.creativetab.CreativeTabs
-import net.minecraft.entity.EntityLiving.SpawnPlacementType
+import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.tileentity.TileEntity
 import net.minecraft.util.*
 import net.minecraft.util.math.{BlockPos, RayTraceResult}
-import net.minecraft.world.{IBlockAccess, World}
+import net.minecraft.world.{Explosion, IBlockAccess, World}
+import net.minecraftforge.common.ForgeHooks
 import net.minecraftforge.common.property.IExtendedBlockState
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import org.apache.commons.lang3.tuple.Triple
@@ -41,8 +43,20 @@ import org.lwjgl.opengl.GL11
 
 class BlockLamp extends MultiTileBlock(Material.REDSTONE_LIGHT) with IRedstoneConnectorBlock with IBakeryProvider
 {
-    setHardness(0.5F)
+    private val glassStrength = 0.5F
+    setHardness(glassStrength)
+    setSoundType(SoundType.GLASS)
     setCreativeTab(ProjectRedIllumination.tabLighting)
+
+    override def getExplosionResistance(world:World, pos:BlockPos, entity:Entity, explosion:Explosion):Float = glassStrength
+
+    override def getPlayerRelativeBlockHardness(state:IBlockState, player:EntityPlayer, world:World, pos:BlockPos):Float =
+        ForgeHooks.blockStrength(state, player, world, pos)
+
+    override def getMapColor(state:IBlockState, world:IBlockAccess, pos:BlockPos):MapColor = world.getTileEntity(pos) match {
+        case lamp:TileLamp if lamp.isOn => MapColor.COLORS(MapColor.WHITE_STAINED_HARDENED_CLAY.colorIndex + lamp.getColor)
+        case _ => MapColor.GRAY
+    }
 
     override def isBlockNormalCube(state:IBlockState) = true
 
@@ -58,8 +72,6 @@ class BlockLamp extends MultiTileBlock(Material.REDSTONE_LIGHT) with IRedstoneCo
         for i <- 0 until 32 do
             list.add(new ItemStack(ProjectRedIllumination.blockLamp, 1, i))
     }
-
-    override def canCreatureSpawn(state:IBlockState, world:IBlockAccess, pos:BlockPos, t:SpawnPlacementType) = false
 
     override def canConnectRedstone(state:IBlockState, world:IBlockAccess, pos:BlockPos, side:EnumFacing) = true
 
@@ -208,7 +220,6 @@ class TileLamp extends MTBlockTile with ILight
     override def onBlockPlaced(side:Int, player:EntityPlayer, stack:ItemStack): Unit =
     {
         setShape(stack.getItemDamage%16, stack.getItemDamage > 15)
-        //scheduleTick(2)
         updateState(true)
     }
 
@@ -217,27 +228,20 @@ class TileLamp extends MTBlockTile with ILight
 
     override def onNeighborBlockChange(): Unit =
     {
-        if !world.isRemote then updateState(false)//scheduleTick(2)
-    }
-
-    def checkPower =
-    {
-        world.getRedstonePowerFromNeighbors(pos) != 0 ||
-            world.getStrongPower(pos) != 0
+        if !world.isRemote && !isTickScheduled && powered != world.isBlockPowered(pos) then scheduleTick(2)
     }
 
     def updateState(forceRender:Boolean): Unit =
     {
-        var updated = false
+        var changed = false
         if !world.isRemote then {
-            val old = powered
-            powered = checkPower
-            if old != powered then {
-                updated = true
-                updateRender()
-            }
+            val signal = world.isBlockPowered(pos)
+            changed = signal != powered
+            powered = signal
+            if forceRender || changed then markDirty()
         }
-        if forceRender && !updated then updateRender()
+        if forceRender || changed then updateRender()
+        if changed && !forceRender then world.notifyNeighborsOfStateChange(pos, getBlock, false)
     }
 
     def updateRender(): Unit =

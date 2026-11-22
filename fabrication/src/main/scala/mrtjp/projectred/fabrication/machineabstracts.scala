@@ -9,14 +9,16 @@ import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.texture.TextureUtils
-import mrtjp.core.gui.{GuiLib, NodeContainer}
+import mrtjp.core.gui.GuiLib
+import mrtjp.core.inventory.TInventory
 import mrtjp.projectred.api.IConnectable
 import mrtjp.projectred.core.*
 import net.minecraft.client.resources.I18n
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.inventory.Container
+import net.minecraft.inventory.{Container, ISidedInventory}
+import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.util.ResourceLocation
+import net.minecraft.util.{EnumFacing, ResourceLocation}
 
 import scala.jdk.CollectionConverters.*
 
@@ -147,19 +149,19 @@ trait TFabricationPowered extends TileFabricationMachine with TPowerTile with IL
         workRemaining = math.max(0,math.min(workMax,tag.getInteger("workRemaining")))
         if workRemaining == 0 then cancelWork()
 
-/**
-  * Opens a container GUI when the machine is used. 1.12's equivalent,
-  * `TGuiMachine`, also lives in the expansion module and is out of reach
-  * here, so this is the fabrication-local version.
-  */
-trait TGuiFabricationMachine extends TFabricationPowered:
+/** The production tables expose their inventory through the menu. */
+trait TGuiFabricationMachine extends TFabricationPowered with TInventory with ISidedInventory:
 
-    abstract override def onBlockActivated(player:EntityPlayer, side:Int):Boolean =
-        if super.onBlockActivated(player, side) then true
-        else if !player.isSneaking then
-            if !getWorld.isRemote then openGui(player)
-            true
-        else false
+    override def getDisplayName = super.getDisplayName
+
+    override def onBlockActivated(player:EntityPlayer, side:Int):Boolean =
+        if !getWorld.isRemote then openGui(player)
+        true
+
+    // The 1.12 hopper also discovers inventories without an item capability.
+    override def getSlotsForFace(face:EnumFacing):Array[Int] = Array.emptyIntArray
+    override def canInsertItem(slot:Int, stack:ItemStack, face:EnumFacing):Boolean = false
+    override def canExtractItem(slot:Int, stack:ItemStack, face:EnumFacing):Boolean = false
 
     def openGui(player:EntityPlayer):Unit
 
@@ -172,7 +174,17 @@ trait TGuiFabricationMachine extends TFabricationPowered:
   * conductor charge and flow drive the two tanks, remaining and total work
   * drive the progress arrow.
   */
-class ContainerFabricationMachine(tile:TFabricationPowered) extends TileContainer(tile):
+class ContainerFabricationMachine(player:EntityPlayer, tile:TFabricationPowered) extends TileContainer(tile):
+
+    protected final val machineSlotStart = 36
+    addMainInventoryFirst(player, 8, 89)
+
+    protected def moveWithinPlayerInventory(stack:ItemStack, from:Int):Boolean =
+        if from < 27 then tryMergeItemStack(stack, 27, machineSlotStart, false)
+        else tryMergeItemStack(stack, 0, 27, false)
+
+    protected def moveToMachineSlot(stack:ItemStack, slot:Int):Boolean =
+        tryMergeItemStack(stack, machineSlotStart + slot, machineSlotStart + slot + 1, false)
 
     private var lastCharge = -2
     private var lastFlow = -2

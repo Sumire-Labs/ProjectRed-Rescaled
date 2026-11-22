@@ -1,14 +1,20 @@
 package mrtjp.projectred.verification
 
+import com.mojang.authlib.GameProfile
 import mrtjp.core.vec.{Point, Size}
 import mrtjp.projectred.ProjectRedFabrication.*
 import mrtjp.projectred.core.PartDefs
 import mrtjp.projectred.fabrication.*
 import mrtjp.projectred.fabrication.lithography.{ProcessNode, WaferType, YieldCalculator}
+import net.minecraft.init.Items
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
+import net.minecraft.tileentity.TileEntityHopper
+import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.BlockPos
 import net.minecraft.world.{World, WorldServer}
+import net.minecraftforge.common.util.FakePlayerFactory
+import net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
 
 object FabricationProductionChecks {
     def blueprint():ItemStack = {
@@ -34,6 +40,7 @@ object FabricationProductionChecks {
         val clock:World = world
         val time = clock.getTotalWorldTime
         val pos = new BlockPos(28,80,8)
+        val player = FakePlayerFactory.get(world, new GameProfile(java.util.UUID.randomUUID(), "PRFabChecks"))
         val design = blueprint()
         assert(ICData.canFabricate(design),"Valid production design was rejected")
         val invalid = design.copy()
@@ -50,10 +57,22 @@ object FabricationProductionChecks {
         ItemICBlueprint.saveTileMap(conflict,bad)
         assert(!ICData.canFabricate(bad),"Unreported compile error passed production validation")
 
-        def place(meta:Int):TileFabricationMachine = {
+        def place(meta:Int):TGuiFabricationMachine = {
             world.setBlockToAir(pos)
-            world.setBlockState(pos,fabricationMachineBlock.getStateFromMeta(meta),3)
-            world.getTileEntity(pos).asInstanceOf[TileFabricationMachine]
+            val state = fabricationMachineBlock.getStateFromMeta(meta)
+            world.setBlockState(pos,state,3)
+            val table = world.getTileEntity(pos).asInstanceOf[TGuiFabricationMachine]
+            val stack = new ItemStack(fabricationMachineBlock, 1, meta)
+            player.rotationYaw = 90F
+            for face <- EnumFacing.VALUES do {
+                table.onBlockPlaced(face.getIndex, player, stack)
+                assert(table.rotation == codechicken.lib.vec.Rotation.rotationTo(0, player.getHorizontalFacing.getIndex))
+                assert(!table.hasCapability(ITEM_HANDLER_CAPABILITY, face) && table.getSlotsForFace(face).isEmpty)
+            }
+            assert(!table.hasCapability(ITEM_HANDLER_CAPABILITY, null))
+            assert(state.getBlockHardness(world, pos) == 3.5F && fabricationMachineBlock.getExplosionResistance(world, pos, null, null) == 3.5F)
+            assert(fabricationMachineBlock.getHarvestTool(state) == "pickaxe" && fabricationMachineBlock.getHarvestLevel(state) == 1)
+            table
         }
         def ticks(machine:TFabricationPowered,count:Int,supplied:Boolean=false):Unit =
             for _ <- 0 until count do {
@@ -64,8 +83,12 @@ object FabricationProductionChecks {
             }
         try {
             val plotting = place(0).asInstanceOf[TilePlottingTable]
-            plotting.setInventorySlotContents(0,design)
-            plotting.setInventorySlotContents(1,new ItemStack(itemBlankPhotomask))
+            val plottingMenu = plotting.createContainer(player)
+            player.inventory.setInventorySlotContents(9, design.copy())
+            player.inventory.setInventorySlotContents(10, new ItemStack(itemBlankPhotomask))
+            assert(!plottingMenu.transferStackInSlot(player, 0).isEmpty && !plottingMenu.transferStackInSlot(player, 1).isEmpty)
+            val returned = TileEntityHopper.putStackInInventoryAllSlots(null, plotting, new ItemStack(itemBlankPhotomask), EnumFacing.UP)
+            assert(returned.getCount == 1 && plotting.getStackInSlot(1).getCount == 1, "Hopper inserted a mask into the Plotting Table")
             ticks(plotting,11)
             assert(plotting.isWorking && plotting.workRemaining == 200,"Unpowered plotting advanced")
             plotting.cond.Vloc = 200
@@ -76,7 +99,7 @@ object FabricationProductionChecks {
             plotting.save(save)
             val resumed = new TilePlottingTable
             resumed.setWorld(world); resumed.setPos(pos)
-            resumed.setInventorySlotContents(2,new ItemStack(net.minecraft.init.Items.PAPER))
+            resumed.setInventorySlotContents(2,new ItemStack(Items.PAPER))
             resumed.load(save)
             world.setTileEntity(pos,resumed)
             assert(resumed.workRemaining == 120 && resumed.getStackInSlot(2).isEmpty,"Plotting progress/inventory reload failed")
@@ -90,7 +113,7 @@ object FabricationProductionChecks {
             resumed.setInventorySlotContents(1,new ItemStack(itemBlankPhotomask))
             ticks(resumed,6)
             assert(resumed.workRemaining < 200)
-            resumed.setInventorySlotContents(2,new ItemStack(net.minecraft.init.Items.PAPER))
+            resumed.setInventorySlotContents(2,new ItemStack(Items.PAPER))
             assert(!resumed.isWorking && resumed.getStackInSlot(1).getCount == 1,
                 "Blocked output consumed ingredients or retained in-progress work")
             resumed.setInventorySlotContents(2,ItemStack.EMPTY)
@@ -107,8 +130,13 @@ object FabricationProductionChecks {
                 "Production stages shared mutable design NBT")
 
             val lithography = place(1).asInstanceOf[TileLithographyTable]
-            lithography.setInventorySlotContents(0,mask)
-            lithography.setInventorySlotContents(1,new ItemStack(itemRoughSiliconWafer))
+            val lithographyMenu = lithography.createContainer(player)
+            player.inventory.setInventorySlotContents(0, mask)
+            player.inventory.setInventorySlotContents(9, new ItemStack(itemRoughSiliconWafer))
+            assert(!lithographyMenu.transferStackInSlot(player, 27).isEmpty && !lithographyMenu.transferStackInSlot(player, 0).isEmpty)
+            assert(!lithographyMenu.transferStackInSlot(player, 36).isEmpty && player.inventory.getStackInSlot(8).getItem == itemPhotomaskSet,
+                "Lithography input did not return to the end of the hotbar")
+            assert(!lithographyMenu.transferStackInSlot(player, 35).isEmpty)
             lithography.cond.Vloc = 200
             world.rand.setSeed(0L)
             ticks(lithography,1201,true)
@@ -123,7 +151,12 @@ object FabricationProductionChecks {
 
             val packaging = place(2).asInstanceOf[TilePackagingTable]
             valid.setCount(1)
-            packaging.setInventorySlotContents(4,valid)
+            val packagingMenu = packaging.createContainer(player)
+            player.inventory.setInventorySlotContents(9, valid)
+            player.inventory.setInventorySlotContents(10, PartDefs.PLATE.makeStack)
+            assert(!packagingMenu.transferStackInSlot(player, 0).isEmpty && packaging.getStackInSlot(4).getItem == itemValidDie)
+            assert(!packagingMenu.transferStackInSlot(player, 1).isEmpty && player.inventory.getStackInSlot(0).isItemEqual(PartDefs.PLATE.makeStack) &&
+                packaging.getStackInSlot(0).isEmpty, "Packaging sent a shift-clicked plate to the grid")
             for slot <- packaging.cornerSlots do packaging.setInventorySlotContents(slot,PartDefs.PLATE.makeStack)
             for r <- 0 until 4 do packaging.setInventorySlotContents(packaging.sideSlots(r),packaging.getPlateFor(ICData.getInterfaceType(valid,r)).makeStack)
             assert(packaging.canStartWork)
@@ -137,7 +170,6 @@ object FabricationProductionChecks {
             assert(output.getItem == mrtjp.projectred.ProjectRedIntegration.itemPartGate && ItemICBlueprint.hasICInside(output))
             assert((0 until 9).forall(i => packaging.getStackInSlot(i).isEmpty),"Packaging ingredient accounting changed")
             assert(ItemICBlueprint.loadTileMap(output).tiles.size == 3 && ItemICBlueprint.getICName(output) == "Production regression")
-            val player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world)
             player.setPosition(pos.getX+0.5,pos.getY+0.5,pos.getZ+0.5)
             val container = packaging.createContainer(player)
             assert(container.canInteractWith(player))

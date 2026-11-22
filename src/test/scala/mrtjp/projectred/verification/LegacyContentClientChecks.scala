@@ -97,7 +97,7 @@ object LegacyContentClientChecks {
                 ticks = 0; phase = 1
             case 1 =>
                 if !mc.currentScreen.isInstanceOf[GuiPackagingTable] || ticks < 4 then return false
-                val output = mc.player.openContainer.getSlot(9)
+                val output = mc.player.openContainer.getSlot(45)
                 if output.getStack.getItemDamage != 2 || output.getStack.getItem != ProjectRedFabrication.itemICChip then return false
                 // Integrated local channels skip packet serialization. Round-trip the actual
                 // vanilla codec and use that received stack for the following GUI transaction.
@@ -133,8 +133,9 @@ object LegacyContentClientChecks {
             case 4 =>
                 def count(item:net.minecraft.item.Item):Int =
                     (0 until mc.player.inventory.getSizeInventory).map(mc.player.inventory.getStackInSlot).filter(_.getItem == item).map(_.getCount).sum
-                if count(net.minecraft.init.Items.GOLD_INGOT) != 7 || count(net.minecraft.init.Items.DIAMOND) != 9 then return false
-                assert(count(ProjectRedFabrication.itemICBlueprint) == 1 && count(ProjectRedFabrication.itemRoughSiliconWafer) == 1)
+                // Recovery updates each client slot separately.
+                if count(net.minecraft.init.Items.GOLD_INGOT) != 7 || count(net.minecraft.init.Items.DIAMOND) != 9 ||
+                    count(ProjectRedFabrication.itemICBlueprint) != 1 || count(ProjectRedFabrication.itemRoughSiliconWafer) != 1 then return false
                 ScreenShotHelper.saveScreenshot(mc.gameDir,"projectred-legacy-recovery.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer)
                 action = server.addScheduledTask(new Runnable {
                     def run():Unit = {

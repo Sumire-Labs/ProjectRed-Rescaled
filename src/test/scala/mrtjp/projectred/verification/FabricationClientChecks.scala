@@ -73,7 +73,9 @@ object FabricationClientChecks {
                             val player = server.getPlayerList.getPlayerByUUID(id)
                             val tile = player.getServerWorld.getTileEntity(pos).asInstanceOf[TileFabricationMachine]
                             player.inventory.setItemStack(ItemStack.EMPTY)
-                            assert(tile.onBlockActivated(player,1))
+                            player.setSneaking(true)
+                            try assert(tile.onBlockActivated(player,1))
+                            finally player.setSneaking(false)
                         }
                     })
                     ticks = 0; phase = 1
@@ -86,7 +88,7 @@ object FabricationClientChecks {
                 }
                 if expected.isInstance(mc.currentScreen) && ticks >= 15 then {
                     if index == 0 && !clicked then {
-                        val slot = mc.player.openContainer.getSlot(2)
+                        val slot = mc.player.openContainer.getSlot(38)
                         if slot.getStack.getItem != itemPhotomaskSet then return false
                         val gui = mc.currentScreen.asInstanceOf[NodeGui]
                         val x = gui.position.x+slot.xPos+8

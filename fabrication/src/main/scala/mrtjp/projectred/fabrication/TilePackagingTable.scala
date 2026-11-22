@@ -9,7 +9,6 @@ import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
 import mrtjp.core.gui.*
-import mrtjp.core.inventory.{TInventory, TInventoryCapablilityTile}
 import mrtjp.core.vec.Point
 import mrtjp.projectred.core.PartDefs
 import mrtjp.projectred.integration.GateDefinition
@@ -33,7 +32,7 @@ import scala.jdk.CollectionConverters.*
   *
   * 20 seconds of work using the shared native power cost.
   */
-class TilePackagingTable extends TGuiFabricationMachine with TInventory with TInventoryCapablilityTile:
+class TilePackagingTable extends TGuiFabricationMachine:
     private var legacyArchive:NBTTagCompound = null
 
     /** Centre of the 3x3 grid. */
@@ -54,9 +53,6 @@ class TilePackagingTable extends TGuiFabricationMachine with TInventory with TIn
 
     override def getInventoryStackLimit = 64
     override def getName = "packaging_table"
-
-    //Resolves the diamond between TileEntity and IInventory.
-    override def getDisplayName = super.getDisplayName
 
     override def isItemValidForSlot(slot:Int, stack:ItemStack):Boolean =
         if slot == dieSlot then stack.getItem.isInstanceOf[ItemValidDie]
@@ -132,22 +128,22 @@ class TilePackagingTable extends TGuiFabricationMachine with TInventory with TIn
         super.onBlockRemoval()
         dropInvContents(world, pos)
 
-class ContainerPackagingTable(p:EntityPlayer, tile:TilePackagingTable) extends ContainerFabricationMachine(tile):
+class ContainerPackagingTable(p:EntityPlayer, tile:TilePackagingTable) extends ContainerFabricationMachine(p, tile):
 
     private var lastMask = -1
 
     /** Mirror of the tile's mask, updated from the server. */
     var problematicSlotMask = 0
 
-    //3x3 grid, slots 0..8, then the output slot.
+    // The machine grid and output follow the player inventory slots.
     for i <- 0 until 9 do
         addSlotToContainer(new Slot3(tile, i, 46 + i % 3 * 18, 22 + i / 3 * 18))
 
-    val outslot = new Slot3(tile, 9, 135, 40)
+    val outslot = new Slot3(tile, tile.outputSlot, 135, 40)
     outslot.canPlaceDelegate = { _ => false }
     addSlotToContainer(outslot)
 
-    addPlayerInv(p, 8, 89)
+    def getGridSlot(slot:Int) = getSlot(machineSlotStart + slot)
 
     override def detectAndSendChanges():Unit =
         super.detectAndSendChanges()
@@ -161,15 +157,10 @@ class ContainerPackagingTable(p:EntityPlayer, tile:TilePackagingTable) extends C
         case 5 => problematicSlotMask = bar
         case _ => super.updateProgressBar(id, bar)
 
-    //Machine slots are 0..9, hotbar 10..18, main inventory 19..45.
-    override def doMerge(stack:ItemStack, from:Int):Boolean =
-        if from < 9 then //grid to player inventory
-            tryMergeItemStack(stack, 10, 46, false)
-        else if from == 9 then //output to player inventory, from the back
-            if tryMergeItemStack(stack, 10, 19, true) then true
-            else tryMergeItemStack(stack, 19, 46, true)
-        else //player inventory into the grid
-            tryMergeItemStack(stack, 0, 9, false)
+    override def doMerge(player:EntityPlayer, stack:ItemStack, from:Int):Boolean =
+        if from >= machineSlotStart then tryMergeItemStack(stack, 0, machineSlotStart, from == machineSlotStart + tile.outputSlot)
+        else if tile.isItemValidForSlot(tile.dieSlot, stack) then moveToMachineSlot(stack, tile.dieSlot)
+        else moveWithinPlayerInventory(stack, from)
 
 class GuiPackagingTable(tile:TilePackagingTable, c:ContainerPackagingTable) extends NodeGui(c, GuiFabricationMachine.WIDTH, GuiFabricationMachine.HEIGHT):
 
@@ -180,7 +171,7 @@ class GuiPackagingTable(tile:TilePackagingTable, c:ContainerPackagingTable) exte
         val colour = EnumColour.RED.argb(0x55)
         for i <- 0 until 9 do
             if (c.problematicSlotMask & 1 << i) != 0 then
-                val slot = c.getSlot(i)
+                val slot = c.getGridSlot(i)
                 GuiDraw.drawRect(slot.xPos, slot.yPos, 16, 16, colour)
 
     override def drawFront_Impl(mouse:Point, frame:Float):Unit =

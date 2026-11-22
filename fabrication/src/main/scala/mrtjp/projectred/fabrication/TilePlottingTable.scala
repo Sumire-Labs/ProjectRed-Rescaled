@@ -10,7 +10,6 @@ import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.texture.TextureUtils
 import mrtjp.core.gui.*
-import mrtjp.core.inventory.{TInventory, TInventoryCapablilityTile}
 import mrtjp.core.vec.Point
 import mrtjp.projectred.ProjectRedFabrication
 import net.minecraft.entity.player.EntityPlayer
@@ -26,15 +25,12 @@ import net.minecraftforge.fml.relauncher.{Side, SideOnly}
   * High-version equivalent: `PlottingTableBlockEntity`. Slot layout, work time
   * and work time follow it: 10 seconds, using the shared native power cost.
   */
-class TilePlottingTable extends TGuiFabricationMachine with TInventory with TInventoryCapablilityTile:
+class TilePlottingTable extends TGuiFabricationMachine:
 
     override protected val storage = Array.fill(3)(ItemStack.EMPTY)
 
     override def getInventoryStackLimit = 64
     override def getName = "plotting_table"
-
-    //Resolves the diamond between TileEntity and IInventory.
-    override def getDisplayName = super.getDisplayName
 
     override def isItemValidForSlot(slot:Int, stack:ItemStack):Boolean = slot match
         case 0 => stack.getItem.isInstanceOf[ItemICBlueprint]
@@ -80,7 +76,7 @@ class TilePlottingTable extends TGuiFabricationMachine with TInventory with TInv
         super.onBlockRemoval()
         dropInvContents(world, pos)
 
-class ContainerPlottingTable(p:EntityPlayer, tile:TilePlottingTable) extends ContainerFabricationMachine(tile):
+class ContainerPlottingTable(p:EntityPlayer, tile:TilePlottingTable) extends ContainerFabricationMachine(p, tile):
 
     addSlotToContainer(new Slot3(tile, 0, 56, 31)) //blueprint input
     addSlotToContainer(new Slot3(tile, 1, 56, 49)) //blank photomask input
@@ -89,17 +85,11 @@ class ContainerPlottingTable(p:EntityPlayer, tile:TilePlottingTable) extends Con
     outslot.canPlaceDelegate = { _ => false }
     addSlotToContainer(outslot)
 
-    addPlayerInv(p, 8, 89)
-
-    //Machine slots are 0..2, hotbar 3..11, main inventory 12..38.
-    override def doMerge(stack:ItemStack, from:Int):Boolean =
-        if from < 2 then //inputs to player inventory
-            tryMergeItemStack(stack, 3, 39, false)
-        else if from == 2 then //output to player inventory, from the back
-            if tryMergeItemStack(stack, 3, 12, true) then true
-            else tryMergeItemStack(stack, 12, 39, true)
-        else //player inventory into the machine inputs
-            tryMergeItemStack(stack, 0, 2, false)
+    override def doMerge(player:EntityPlayer, stack:ItemStack, from:Int):Boolean =
+        if from >= machineSlotStart then tryMergeItemStack(stack, 0, machineSlotStart, from == machineSlotStart + 2)
+        else if tile.isItemValidForSlot(0, stack) then moveToMachineSlot(stack, 0)
+        else if tile.isItemValidForSlot(1, stack) then moveToMachineSlot(stack, 1)
+        else moveWithinPlayerInventory(stack, from)
 
 class GuiPlottingTable(tile:TilePlottingTable, c:ContainerFabricationMachine) extends NodeGui(c, GuiFabricationMachine.WIDTH, GuiFabricationMachine.HEIGHT):
 
