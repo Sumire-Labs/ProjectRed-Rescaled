@@ -1,6 +1,6 @@
 package mrtjp.projectred.verification
 
-import mrtjp.projectred.integration.{BundledGatePart, BusConverter, BusRandomizer}
+import mrtjp.projectred.integration.{BundledGatePart, BusConverter, BusInputPanel, BusRandomizer}
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.world.{World,WorldServer}
 import net.minecraft.util.math.BlockPos
@@ -31,6 +31,14 @@ object BundledMaskChecks {
         assert(restored.bIn == 0x8001 && restored.bOut == 0x8000, "Bus converter truncated high channels when saving")
         assert(tag.hasKey("in0",2) && tag.hasKey("out0",2), "Bus converter did not save 16-bit masks")
 
+        val panelSave = new NBTTagCompound
+        panelSave.setShort("press", 0x8001.toShort)
+        panelSave.setShort("mask", 0x8001.toShort)
+        val panel = new BusInputPanel(new BundledGatePart)
+        panel.load(panelSave)
+        assert(panel.pressMask == panel.bOut && panel.bOut == 0x8001,
+            "A saved high channel looks like a new input every two ticks")
+
         val legacy = new NBTTagCompound
         legacy.setByte("in",7.toByte)
         legacy.setByte("in0",0x80.toByte)
@@ -58,7 +66,12 @@ object BundledMaskChecks {
         val pos = new BlockPos(8,80,4)
         class ProbeGate extends BundledGatePart {
             var power = 1
+            var outputChanges = Vector.empty[Int]
             override def getRedstoneInput(r:Int):Int = power
+            override def onOutputChange(mask:Int):Unit = {
+                outputChanges :+= mask
+                super.onOutputChange(mask)
+            }
         }
         val probe = new ProbeGate
         legacy.setByte("subID",mrtjp.projectred.integration.GateDefinition.BusConverter.ordinal.toByte)
@@ -88,6 +101,16 @@ object BundledMaskChecks {
             clock.getWorldInfo.setWorldTotalTime(originalTime+6)
             probe.update()
             assert(logic.bOut == 0, "Mode change retained bundled output")
+
+            assert(logic.cycleShape(probe))
+            assert(logic.cycleShape(probe))
+            probe.outputChanges = Vector.empty
+            clock.getWorldInfo.setWorldTotalTime(originalTime+7)
+            probe.update()
+            assert(probe.outputChanges.isEmpty, "Mode switch notified before the two-tick delay")
+            clock.getWorldInfo.setWorldTotalTime(originalTime+8)
+            probe.update()
+            assert(probe.outputChanges == Vector(1), "Unchanged bundled mask suppressed the delayed output notification")
         } finally {
             world.setBlockToAir(pos)
             world.setBlockToAir(pos.down())

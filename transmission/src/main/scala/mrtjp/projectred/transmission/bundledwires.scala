@@ -207,17 +207,16 @@ class BundledCablePart extends WirePart with TFaceBundledAquisitions with TBundl
         tmpSignalClear()
         for r <- 0 until 4 do if maskConnects(r) then {
             if maskConnectsCorner(r) then calcCornerArray(r)
-            else {
-                if maskConnectsStraight(r) then calcStraightArray(r)
-                calcInternalArray(r)
-            }
+            else if maskConnectsStraight(r) then calcStraightArray(r)
+            else calcInternalArray(r)
         }
         if maskConnectsCenter then calcCenterArray
         tmpSignal
     }
 
-    override def calcStraightArray(r:Int) =
+    override def calcStraightArray(r:Int):Array[Byte] =
     {
+        if !world.isBlockLoaded(posOfStraight(r)) then return null
         world.getTileEntity(posOfStraight(r)) match {
             case ibe:IBundledEmitter => resolveArray(ibe, absoluteDir(rotFromStraight(r)))
             case t:TileEntity if APIImpl_Transmission.isValidInteractionFor(world, t.getPos, EnumFacing.values()(rotFromStraight(r))) =>
@@ -250,8 +249,9 @@ class FramedBundledCablePart extends FramedWirePart with TCenterBundledAquisitio
         tmpSignal
     }
 
-    override def calcStraightArray(s:Int) =
+    override def calcStraightArray(s:Int):Array[Byte] =
     {
+        if !world.isBlockLoaded(posOfStraight(s)) then return null
         world.getTileEntity(posOfStraight(s)) match {
             case ibe:IBundledEmitter => resolveArray(ibe, s^1)
             case t:TileEntity if APIImpl_Transmission.isValidInteractionFor(world, t.getPos, EnumFacing.values()(s^1)) =>

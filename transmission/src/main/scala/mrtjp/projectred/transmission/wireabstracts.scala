@@ -67,6 +67,10 @@ trait TWireCommons extends TMultiPart with TConnectableCommons with TPropagation
         if !world.isRemote then notifyAllExternals()
     }
 
+    override def onChunkConnectionsRefreshed(): Unit = {
+        if !dropIfCantStay() then WirePropagator.propagateTo(this, FORCE)
+    }
+
     def sendConnUpdate(): Unit
 
     override def onMaskChanged(): Unit =
@@ -213,8 +217,10 @@ abstract class WirePart extends TMultiPart with TWireCommons with TFaceConnectab
 
     override def canConnectCorner(r:Int) = true
 
-    override def canStay = PRLib.canPlaceWireOnSide(world,
-        pos.offset(EnumFacing.byIndex(side)), side^1)
+    override def canStay = {
+        val support = pos.offset(EnumFacing.byIndex(side))
+        !world.isBlockLoaded(support) || PRLib.canPlaceWireOnSide(world, support, side^1)
+    }
 
     override def getItem = getWireType.makeStack
 

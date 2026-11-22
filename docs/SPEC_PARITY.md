@@ -42,8 +42,9 @@ rules.
 | Smart Lamps | Reference color math and world/item palettes, fixed halo alpha, quantized lit faces, six orientations and renderer bounds/distance | Remaining recipes/drops and integration-specific adapters; Pulsar still needs its own Smart Lamp adapter |
 | Decorative walls / Exploration | Wall material properties/tool tiers/sounds, connectivity, gem/dust loot and Fortune, sickle combat attributes; ore generation retained by policy | Modern wall geometry/waterlogging, full newer marble cave carver, raw-metal chain and remaining tools |
 | Frames | Reference movement costs/voltage trigger, connections, controllers, finalization, lifecycle and pause behavior; height/light/save updates; full descriptions and wider row codec | External tile-mover compatibility and historical saves; validate the native client/installed distribution for each change |
+| Gate timing and chunk boundaries | Pinned sequential, bundled and array gate comparison. Comparator sampling and equal-input behavior, saved Timer phase, delayed bus updates and array gate initialization. Face, framed and bundled networks refresh when chunks enter or leave the server. | Large live networks and third-party signal providers beyond the chunk-boundary fixtures |
 | Crafting | Static comparison and fixtures for 457 counterpart recipes, including the corrected Core generator mapping and 32 existing framed bundled cable recipes; retained-recipe checks, dynamic backpack dyeing and tool containers/repairs | Dependency-owned container behavior, custom machine recipes and real saved crafting plans |
-| Other existing content | No claim of full conformance | Audit remaining gate/timer and propagation edge cases, machines, custom recipes, inventories, drops, GUI controls and automation; full newer marble cave carver remains outstanding |
+| Other existing content | See the area-specific comparisons above | Compare machines, custom recipes, inventories, drops, GUI controls and automation. Port the newer marble cave carver. |
 
 Old registrations now serve as save readers, aliases and retired configuration
 items. They do not run the old routing or direct IC manufacturing systems. The

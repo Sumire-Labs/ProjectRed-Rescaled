@@ -350,6 +350,7 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
     var rsIn, rsOut = 0
     var bOutUnpacked:Array[Byte] = null
     private var restoreOutput = false
+    private var refreshBundledOutput = false
 
     override def bundledOutputMask(shape:Int) = if shape == 0 then 1 else 0
     override def bundledInputMask(shape:Int) = if shape == 0 then 0 else 1
@@ -370,6 +371,7 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
         tag.setShort("in0", bIn.toShort)
         tag.setShort("out0", bOut.toShort)
         tag.setBoolean("restoreOutput", restoreOutput)
+        tag.setBoolean("refreshBundledOutput", refreshBundledOutput)
     }
 
     override def load(tag:NBTTagCompound): Unit =
@@ -379,6 +381,7 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
         bIn = tag.getShort("in0")&(if tag.hasKey("in0",1) then 0xFF else 0xFFFF)
         setBOut(tag.getShort("out0")&(if tag.hasKey("out0",1) then 0xFF else 0xFFFF))
         restoreOutput = tag.getBoolean("restoreOutput") || tag.hasKey("in0",1) || tag.hasKey("out0",1)
+        refreshBundledOutput = restoreOutput || tag.getBoolean("refreshBundledOutput")
         // Truncated legacy state must be resampled before executing pending output work.
         if restoreOutput then gate.schedTime = -1L
     }
@@ -454,7 +457,10 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
 
         val oldBOut = bOut
         setBOut(if gate.shape == 0 then 1<<rsIn else 0)
-        if oldBOut != bOut then changeMask |= 1
+        if oldBOut != bOut || refreshBundledOutput then {
+            refreshBundledOutput = false
+            changeMask |= 1
+        }
 
         val oldRSOut = rsOut
         rsOut = if gate.shape == 0 then 0 else mostSignificantBit(bIn)
@@ -484,6 +490,7 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
     override def cycleShape(gate:BundledGatePart) =
     {
         gate.setShape(gate.shape^1)
+        refreshBundledOutput = true
         gate.scheduleTick(2)
         true
     }
@@ -524,7 +531,7 @@ class BusInputPanel(gate:BundledGatePart) extends BundledGateLogic(gate)
 
     override def load(tag:NBTTagCompound): Unit =
     {
-        pressMask = tag.getShort("press")
+        pressMask = tag.getShort("press") & 0xFFFF
         setBOut(tag.getShort("mask")&0xFFFF)
     }
 
@@ -540,7 +547,7 @@ class BusInputPanel(gate:BundledGatePart) extends BundledGateLogic(gate)
 
     override def read(packet:MCDataInput, key:Int) = key match
     {
-        case 11 => pressMask = packet.readShort()
+        case 11 => pressMask = packet.readUShort()
         case _ =>
     }
 

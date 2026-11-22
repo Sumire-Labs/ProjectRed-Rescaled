@@ -38,7 +38,10 @@ trait TArrayGatePart extends RedstoneGatePart with IRedwirePart with TFaceRSProp
                 uMask |= pMask
             }
         }
-        if uMask == 0 then WirePropagator.addNeighborChange(pos)
+        if uMask == 0 then {
+            val source = if prev != null && prev.tile != null then prev.pos else pos
+            WirePropagator.addNeighborChange(source, pos)
+        }
         propagationMask = 0xF
     }
 
@@ -466,6 +469,14 @@ trait TArrayCellTopOnly extends ArrayGateLogic
     }
 
     def getDelay(shape:Int):Int = 2
+    override def setup(gate:ArrayGatePart): Unit = {
+        val input = getInput(gate,inputMask(gate.shape)) | getRedwireInput(redwireMask(gate.shape))
+        val output = calcOutput(gate,input) & outputMask(gate.shape)
+        if output != 0 then {
+            gate.setState(output << 4)
+            gate.onOutputChange(output)
+        }
+    }
     def feedbackMask(shape:Int):Int = 0
     def getRedwireInput(mask:Int):Int = if getSignal(mask) != 0 then mask else 0
     def calcOutput(gate:ArrayGatePart,input:Int):Int = 0

@@ -18,7 +18,7 @@ trait TAcquisitionsCommons extends TMultiPart
     def notifyStraight(dir:Int): Unit =
     {
         val pos = posOfStraight(dir)
-        world.neighborChanged(pos, MultipartProxy.block, pos)
+        if world.isBlockLoaded(pos) then world.neighborChanged(pos, MultipartProxy.block, this.pos)
     }
 
     def notifyInternal(dir:Int): Unit =
@@ -34,13 +34,13 @@ trait TFaceAcquisitions extends TAcquisitionsCommons with TFaceOrient
         val absDir = absoluteDir(r)
         val pos = this.pos.offset(EnumFacing.byIndex(absDir)).offset(EnumFacing.byIndex(side))
 
-        BlockMultipart.getPart(world, pos, absDir^1)
+        if world.isBlockLoaded(pos) then BlockMultipart.getPart(world, pos, absDir^1) else null
     }
 
     override def getStraight(r:Int) =
     {
         val pos = this.pos.offset(EnumFacing.byIndex(absoluteDir(r)))
-        BlockMultipart.getPart(world, pos, side)
+        if world.isBlockLoaded(pos) then BlockMultipart.getPart(world, pos, side) else null
     }
 
     override def getInternal(r:Int) = tile.partMap(absoluteDir(r))
@@ -59,7 +59,8 @@ trait TFaceAcquisitions extends TAcquisitionsCommons with TFaceOrient
     {
         val pos = posOfCorner(r)
 
-        world.neighborChanged(pos, MultipartProxy.block, pos)
+        val source = posOfStraight(r)
+        if world.isBlockLoaded(pos) && world.isBlockLoaded(source) then world.neighborChanged(pos, MultipartProxy.block, source)
     }
 }
 
@@ -68,7 +69,7 @@ trait TCenterAcquisitions extends TAcquisitionsCommons with TCenterOrient
     override def getStraight(s:Int) =
     {
         val pos = posOfInternal.offset(EnumFacing.byIndex(s))
-        BlockMultipart.getPart(world, pos, 6)
+        if world.isBlockLoaded(pos) then BlockMultipart.getPart(world, pos, 6) else null
     }
 
     override def getInternal(s:Int) = tile.partMap(s)
@@ -79,6 +80,8 @@ trait TCenterAcquisitions extends TAcquisitionsCommons with TCenterOrient
 trait TConnectableCommons extends TMultiPart with IConnectable
 {
     var connMap:Int = 0
+
+    def onChunkConnectionsRefreshed(): Unit = {}
 
     /**
       * Sets of defs that are common in all subtypes.
@@ -244,7 +247,8 @@ trait TFaceConnectable extends TConnectableCommons with TFaceAcquisitions
     {
         val absDir = absoluteDir(r)
         val pos = this.pos.offset(EnumFacing.byIndex(absDir))
-        if world.isAirBlock(pos) then true
+        if !world.isBlockLoaded(pos) then false
+        else if world.isAirBlock(pos) then true
         else {
             val side1 = absDir^1
             val side2 = side
@@ -310,8 +314,8 @@ trait TFaceConnectable extends TConnectableCommons with TFaceAcquisitions
     {
         var newConn = 0
         for r <- 0 until 4 do if maskOpen(r) then {
-            if discoverStraight(r) then newConn |= 0x10<<r
-            else {
+            if world.isBlockLoaded(posOfStraight(r)) && discoverStraight(r) then newConn |= 0x10<<r
+            else if world.isBlockLoaded(posOfCorner(r)) then {
                 val cnrMode = discoverCorner(r)
                 if cnrMode != 0 then {
                     newConn |= 1<<r
@@ -423,7 +427,8 @@ trait TCenterConnectable extends TConnectableCommons with TCenterAcquisitions
     override def updateExternalConns() =
     {
         var newConn = 0
-        for s <- 0 until 6 do if maskOpen(s) then if discoverStraight(s) then newConn |= 1<<s
+        for s <- 0 until 6 do
+            if maskOpen(s) && world.isBlockLoaded(posOfStraight(s)) && discoverStraight(s) then newConn |= 1<<s
 
         if newConn != (connMap&0x3f) then {
             connMap = connMap& ~0x3F|newConn

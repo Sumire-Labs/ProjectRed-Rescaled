@@ -74,6 +74,13 @@ object ArrayCellPulseChecks {
             val restored = new ArrayGatePart
             restored.load(saved)
             assert((restored.state&15) == 14, "New array-gate snapshot was overwritten from raw signal during load")
+
+            world.setBlockToAir(pos)
+            val placed = new Probe
+            placed.load(tag)
+            placed.getLogicArray.setSignal(10,255)
+            codechicken.multipart.TileMultipart.addPart(world,pos,placed)
+            assert((placed.state&0x10) != 0, "AND Cell placement did not establish the initially powered output")
         } finally {
             world.setBlockToAir(pos)
             world.setBlockToAir(pos.down())

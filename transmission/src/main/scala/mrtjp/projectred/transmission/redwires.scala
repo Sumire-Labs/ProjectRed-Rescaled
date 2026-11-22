@@ -143,26 +143,18 @@ abstract class RedwirePart extends WirePart with TRedwireCommons with TFaceRSAcq
         case _ => 0
     }
 
-    override def calculateSignal =
-    {
-        WirePropagator.setDustProvidePower(false)
-        WirePropagator.redwiresProvidePower = false
+    override def calculateSignal = WirePropagator.withoutWirePower {
         var s = 0
         def raise(sig:Int): Unit ={ if sig > s then s = sig }
 
-        for r <- 0 until 4 do if maskConnects(r) then
-            if maskConnectsCorner(r) then raise(calcCornerSignal(r))
-            else
-            {
-                if maskConnectsStraight(r) then raise(calcStraightSignal(r))
-                raise(calcInternalSignal(r)) //TODO else?
-            }
+        for r <- 0 until 4 do
+            if maskConnectsInside(r) then raise(calcInternalSignal(r))
+            else if maskConnectsStraight(r) then raise(calcStraightSignal(r))
+            else if maskConnectsCorner(r) then raise(calcCornerSignal(r))
 
         raise(calcUndersideSignal)
         if maskConnectsCenter then raise(calcCenterSignal)
 
-        WirePropagator.setDustProvidePower(true)
-        WirePropagator.redwiresProvidePower = true
         s
     }
 }
@@ -194,13 +186,10 @@ abstract class FramedRedwirePart extends FramedWirePart with TRedwireCommons wit
     override def propagateOther(mode:Int): Unit =
     {
         for s <- 0 until 6 do if !maskConnects(s) then
-            WirePropagator.addNeighborChange(pos.offset(EnumFacing.byIndex(s)))
+            WirePropagator.addNeighborChange(pos, pos.offset(EnumFacing.byIndex(s)))
     }
 
-    def calculateSignal =
-    {
-        WirePropagator.setDustProvidePower(false)
-        WirePropagator.redwiresProvidePower = false
+    def calculateSignal = WirePropagator.withoutWirePower {
         var s = 0
         def raise(sig:Int): Unit = {if sig > s then s = sig}
 
@@ -210,8 +199,6 @@ abstract class FramedRedwirePart extends FramedWirePart with TRedwireCommons wit
             else if maskConnectsOut(s) then raise(calcStraightSignal(s))
         }
 
-        WirePropagator.setDustProvidePower(true)
-        WirePropagator.redwiresProvidePower = true
         s
     }
 
@@ -262,14 +249,14 @@ class RedAlloyWirePart extends RedwirePart with TRedAlloyCommons
 
     override def propagateOther(mode:Int): Unit =
     {
-        WirePropagator.addNeighborChange(pos.offset(EnumFacing.byIndex(side)))
-        WirePropagator.addNeighborChange(pos.offset(EnumFacing.byIndex(side^1)))
+        WirePropagator.addNeighborChange(pos, pos.offset(EnumFacing.byIndex(side)))
+        WirePropagator.addNeighborChange(pos, pos.offset(EnumFacing.byIndex(side^1)))
 
         for r <- 0 until 4 do if !maskConnects(r) then
-            WirePropagator.addNeighborChange(pos.offset(EnumFacing.byIndex(Rotation.rotateSide(side, r))))
+            WirePropagator.addNeighborChange(pos, pos.offset(EnumFacing.byIndex(Rotation.rotateSide(side, r))))
 
         for s <- 0 until 6 do if s != (side^1) then
-            WirePropagator.addNeighborChange(pos
+            WirePropagator.addNeighborChange(pos, pos
                     .offset(EnumFacing.byIndex(side)).offset(EnumFacing.byIndex(s)))
     }
 }

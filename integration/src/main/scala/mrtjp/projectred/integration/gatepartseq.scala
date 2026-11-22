@@ -14,9 +14,8 @@ import codechicken.lib.vec.Rotation
 import codechicken.multipart.INeighborTileChangePart
 import com.google.common.base.Predicate
 import mrtjp.projectred.api.IScrewdriver
-import mrtjp.projectred.core.Configurator
+import mrtjp.projectred.core.{Configurator, LoadedRedstone}
 import mrtjp.projectred.core.TFaceOrient.*
-import net.minecraft.block.material.Material
 import net.minecraft.entity.Entity
 import net.minecraft.entity.item.EntityItemFrame
 import net.minecraft.entity.player.EntityPlayer
@@ -297,7 +296,9 @@ trait TTimerGateLogic extends SequentialGateLogic with ITimerGuiLogic
     {
         super.save(tag)
         tag.setInteger("pmax", pointer_max)
-        tag.setLong("pelapsed", if pointer_start < 0 then pointer_start else gate.world.getTotalWorldTime-pointer_start)
+        val elapsed = if pointer_start < 0 || gate.hasPendingWorldRestore then pointer_start
+            else gate.world.getTotalWorldTime - pointer_start
+        tag.setLong("pelapsed", elapsed)
     }
 
     abstract override def load(tag:NBTTagCompound): Unit =
@@ -821,32 +822,30 @@ class Comparator(gate:SequentialGatePart) extends SequentialGateLogic(gate) with
 
     def calcInputA:Int =
     {
-        //TODO comparator calculations may not be accurate anymore
-
+        val world = gate.world
         val absDir = EnumFacing.byIndex(Rotation.rotateSide(gate.side, gate.toAbsolute(2)))
-        var pos = gate.tile.getPos.offset(absDir)
-        var state = gate.world.getBlockState(pos)
+        val pos = gate.pos.offset(absDir)
+        if !world.isBlockLoaded(pos) then return 0
+        val state = world.getBlockState(pos)
 
         if state.hasComparatorInputOverride then
-            return state.getComparatorInputOverride(gate.world, pos)
+            return state.getComparatorInputOverride(world, pos)
 
-        val i = getAnalogInput(2)
+        var input = LoadedRedstone.power(world, pos, absDir)
+        if state.getBlock == net.minecraft.init.Blocks.REDSTONE_WIRE then
+            input = math.max(input, state.getValue(net.minecraft.block.BlockRedstoneWire.POWER))
 
-        if i < 15 && state.isNormalCube then {
-            pos = pos.offset(absDir)
-            state = gate.world.getBlockState(pos)
-
-            if state.hasComparatorInputOverride then
-                return state.getComparatorInputOverride(gate.world, pos)
-
-            if state.getMaterial == Material.AIR then {
-                val entityitemframe = findItemFrame(gate.world, absDir, pos)
-                if entityitemframe != null then
-                    return entityitemframe.getAnalogOutput
+        if input < 15 && state.isNormalCube then {
+            val behind = pos.offset(absDir)
+            if world.isBlockLoaded(behind) then {
+                val behindState = world.getBlockState(behind)
+                if behindState.hasComparatorInputOverride then
+                    input = math.max(input, behindState.getComparatorInputOverride(world, behind))
+                val frame = findItemFrame(world, absDir, behind)
+                if frame != null then input = math.max(input, frame.getAnalogOutput)
             }
         }
-
-        i
+        input
     }
 
     /**
@@ -878,14 +877,14 @@ class Comparator(gate:SequentialGatePart) extends SequentialGateLogic(gate) with
         if oldInput != newInput then
         {
             setState2(state2&0xF|newInput)
-            gate.setState(digitize(newInput|calcOutput)|gate.state&0xF0)
+            gate.setState(digitize(newInput)|gate.state&0xF0)
             gate.onInputChange()
         }
         if (state2&0xF) != calcOutput then gate.scheduleTick(2)
     }
 
     def calcOutput =
-        if gate.shape == 0 then if inputA >= inputB then inputA else 0
+        if gate.shape == 0 then if inputA > inputB then inputA else 0
         else Math.max(inputA - inputB, 0)
 
     def inputA = state2>>8&0xF

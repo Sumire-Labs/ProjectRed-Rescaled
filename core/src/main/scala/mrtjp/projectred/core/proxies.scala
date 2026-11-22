@@ -16,6 +16,7 @@ class CoreProxy_server extends IProxy
     def preinit(): Unit =
     {
         MinecraftForge.EVENT_BUS.register(Configurator)
+        MinecraftForge.EVENT_BUS.register(ChunkConnectionUpdates)
         LegacySaveMigration.init()
 
         /* Item Registration */

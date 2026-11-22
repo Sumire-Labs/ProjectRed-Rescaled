@@ -29,6 +29,8 @@ abstract class GatePart extends TMultiPart with TCuboidPart with TNormalOcclusio
 {
     private var gateSubID:Byte = 0
     private var gateShape:Byte = 0
+    private var restoreFromSave = false
+    private[integration] def hasPendingWorldRestore: Boolean = restoreFromSave
 
     var schedTime = 0L
 
@@ -63,10 +65,12 @@ abstract class GatePart extends TMultiPart with TCuboidPart with TNormalOcclusio
         gateShape = tag.getByte("shape")
         connMap = tag.getInteger("connMap")
         schedTime = tag.getLong("schedTime")
+        restoreFromSave = true
     }
 
     override def writeDesc(packet:MCDataOutput): Unit =
     {
+        restoreWorldState()
         packet.writeByte(orientation)
         packet.writeByte(gateSubID)
         packet.writeByte(gateShape)
@@ -106,14 +110,19 @@ abstract class GatePart extends TMultiPart with TCuboidPart with TNormalOcclusio
 
     override def scheduleTick(ticks:Int): Unit =
     {
-        if schedTime < 0 then schedTime = world.getTotalWorldTime+ticks
+        if schedTime < 0 then {
+            schedTime = world.getTotalWorldTime+ticks
+            tile.markDirty()
+        }
     }
 
     def processScheduled(): Unit =
     {
+        restoreWorldState()
         if schedTime >= 0 && world.getTotalWorldTime >= schedTime then
         {
             schedTime = -1
+            tile.markDirty()
             scheduledTick()
         }
     }
@@ -154,6 +163,7 @@ abstract class GatePart extends TMultiPart with TCuboidPart with TNormalOcclusio
         super.onAdded()
         if !world.isRemote then
         {
+            restoreWorldState()
             getLogicPrimitive.setup(this)
             updateInward()
             onChange()
@@ -176,11 +186,23 @@ abstract class GatePart extends TMultiPart with TCuboidPart with TNormalOcclusio
     override def onChunkLoad(): Unit =
     {
         super.onChunkLoad()
-        if tile != null then
-            getLogicPrimitive.onWorldLoad(this)
+        restoreWorldState()
     }
 
-    def canStay = PRLib.canPlaceGateOnSide(world, pos.offset(EnumFacing.byIndex(side)), side^1)
+    private def restoreWorldState(): Unit = {
+        if restoreFromSave && tile != null && world != null && !world.isRemote then {
+            restoreFromSave = false
+            getLogicPrimitive.onWorldLoad(this)
+        }
+    }
+
+    override def onChunkConnectionsRefreshed(): Unit =
+        if !dropIfCantStay() then onChange()
+
+    def canStay = {
+        val support = pos.offset(EnumFacing.byIndex(side))
+        !world.isBlockLoaded(support) || PRLib.canPlaceGateOnSide(world, support, side^1)
+    }
 
     def dropIfCantStay() =
     {

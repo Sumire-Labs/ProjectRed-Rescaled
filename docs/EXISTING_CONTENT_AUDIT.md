@@ -89,8 +89,9 @@ unchanged by this policy.
 This is a completed comparison pass, not completion of the whole existing-content
 audit. Continue these before prioritizing new-version-only additions:
 
-- Compare the remaining sequential/bundled/array gate edge cases and complete
-  wire-network propagation scenarios, including notifications across unloads.
+- Exercise larger gate and wire networks and third-party signal providers beyond
+  the sequential, bundled and array timing and chunk-boundary regression fixtures.
+  The follow-up comparison and fixes are recorded in [REVIEW_LOG.md](REVIEW_LOG.md).
 - Compare Project Bench/Deployer/Fire Starter inventory and interaction details,
   external frame tile-mover compatibility and other machine automation/GUI paths.
 - Continue custom machine-recipe/drop and dependency-owned crafting-remainder

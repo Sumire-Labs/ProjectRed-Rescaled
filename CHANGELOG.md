@@ -19,6 +19,9 @@
 
 ### Changed
 
+- Restore Timer phase on chunk reload and preserve delayed gate output updates across saves. Match 1.21.1 Comparator behavior on equal inputs and its sampling through solid blocks.
+- Refresh gate and wire connections and signals when chunks load or unload. Skip unloaded neighbors and keep the actual source position in redstone notifications.
+
 - Correct the Electrotine Generator counterpart mapping to Core and align its 120 V target, fuel order, recipe, placement, material, light and GUI transfers with 1.21.1.
 - Preserve old generator IDs/NBT and persist fuel/storage changes; record the retained-feature re-audit and verify the retained recipe set.
 - Match native tin/silver block strength and blast resistance, including their retained wall variants.

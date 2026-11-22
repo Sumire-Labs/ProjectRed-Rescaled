@@ -10,7 +10,7 @@ import net.minecraft.util.math.BlockPos
 import net.minecraft.world.World
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper
 
-import scala.collection.immutable.HashSet
+import scala.collection.mutable
 
 object WirePropagator
 {
@@ -73,8 +73,11 @@ object WirePropagator
 
     def addNeighborChange(pos:BlockPos): Unit =
     {
-        currentRun.neighborChanges += pos
+        addNeighborChange(pos, pos)
     }
+
+    def addNeighborChange(source:BlockPos, target:BlockPos): Unit =
+        currentRun.neighborChanges.getOrElseUpdate(target.toImmutable, source.toImmutable)
 
     def addPartChange(part:TMultiPart): Unit =
     {
@@ -117,7 +120,7 @@ class PropagationRun
     var recalcs = 0
 
     var partChanges = HashMultimap.create[TileMultipart, TMultiPart]
-    var neighborChanges = HashSet.newBuilder[BlockPos]
+    val neighborChanges = mutable.LinkedHashMap.empty[BlockPos, BlockPos]
     var propagationList = Seq.newBuilder[Propagation]
     var analogDrops = Seq.newBuilder[Propagation]
 
@@ -138,17 +141,13 @@ class PropagationRun
     def finish(): Unit =
     {
         WirePropagator.currentRun = null
-        val res_NeighborChanges = neighborChanges.result()
-
-        if partChanges.isEmpty && res_NeighborChanges.isEmpty then {
+        if partChanges.isEmpty && neighborChanges.isEmpty then {
             WirePropagator.finishing = parent
             clear()
             return
         }
 
         WirePropagator.finishing = this
-//        if (CommandDebug.WIRE_READING)
-//            println(count+" propogations, "+partChanges.size+" part changes, "+res_NeighborChanges.size+" block updates")
 
         import scala.jdk.CollectionConverters.*
         for entry <- partChanges.asMap.entrySet.asScala do {
@@ -158,7 +157,8 @@ class PropagationRun
             entry.getKey.multiPartChange(parts)
         }
 
-        res_NeighborChanges.foreach(b => world.neighborChanged(b.toImmutable, MultipartProxy.block, b.toImmutable))
+        for ((target, source) <- neighborChanges if world.isBlockLoaded(target))
+            world.neighborChanged(target, MultipartProxy.block, source)
 
         WirePropagator.finishing = parent
 

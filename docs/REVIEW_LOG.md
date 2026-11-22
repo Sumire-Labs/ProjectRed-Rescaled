@@ -587,3 +587,42 @@ client uses actual window clicks and restores its previous inventory afterward.
 Its GUI screenshot was inspected and all 459 creative variants still render.
 The source classification check and all 90 texture mappings pass. Ore generation
 and the user's separate README edits remain unchanged.
+
+## Gate timing and signal propagation at chunk boundaries
+
+Compared the world gate logic with ProjectRed 1.21.1 at `e631f983`, focusing on
+`GatePart`, `ComplexGatePart`, `BundledGatePart` and `ArrayGatePart`. Standard
+gate deadlines remain absolute game ticks. Timer and State Cell save elapsed
+pointer time, which is restored once before a loaded gate first evaluates or
+sends its description. This accounts for the 1.12 CBMultipart lifecycle. A
+schedule or completed deadline marks the tile dirty even if the output remains
+steady. The existing Counter refresh and Synchronizer reset and feedback fixes
+remain intentional bug fixes.
+
+Comparator comparison mode now clears the output when the back and side inputs
+are equal, matching the pinned comparison. Back input follows diode sampling
+and keeps the stronger signal when reading a container or an item frame through
+one solid block. Its displayed input bits reflect sampled inputs. Bus Converter
+keeps a delayed output notification for a mode change or a repaired legacy
+output even when the bundled bits coincide. Bus Input Panel uses unsigned
+channel masks on reload and update packets. Top-wire array gates initialize
+their output from their inputs on placement and use the sampled input for a
+pending two-tick transition.
+
+The 1.12 adapter batches chunk lifecycle events until the end of the server
+world tick. It rebuilds multipart connections in changed chunks and near their
+borders before requesting signal updates. That includes paths around an
+external corner and comparator reads through a solid block. Acquisition and
+notifications skip unloaded targets and retain the source position. Power
+sampling retains the Forge weak-power hook, and the red and bundled face wires
+use the connection priorities of their respective reference implementations.
+A gate or wire with a temporarily unavailable support waits until that chunk
+returns to revalidate the support.
+
+The regression fixtures use the server chunk provider to write, unload and
+reload actual chunks. They exercise face, framed and bundled signal loss and
+recovery, exterior corners, retained and removed support, a paused Timer phase,
+an overdue Repeater transition and the absence of unintended chunk loads. The
+timing probes cover Comparator equality and subtraction, a container through
+solid stone, both State Cell orientations, delayed bundled notifications and
+sampled array pulses.

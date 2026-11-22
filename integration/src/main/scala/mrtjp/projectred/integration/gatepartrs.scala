@@ -105,9 +105,13 @@ abstract class RedstoneGatePart extends GatePart with TFaceRSAcquisitions with I
             val absSide = absoluteDir(r)
             val pos = this.pos.offset(EnumFacing.values()(absSide))
 
-            world.neighborChanged(pos, MultipartProxy.block, pos)
-            for s <- 0 until 6 do if s != (absSide^1) && (smask&1<<s) == 0 then
-                world.neighborChanged(pos.offset(EnumFacing.values()(s)), MultipartProxy.block, pos)
+            if world.isBlockLoaded(pos) then {
+                world.neighborChanged(pos, MultipartProxy.block, this.pos)
+                for s <- 0 until 6 if s != (absSide^1) && (smask&1<<s) == 0 do {
+                    val neighbor = pos.offset(EnumFacing.VALUES(s))
+                    if world.isBlockLoaded(neighbor) then world.neighborChanged(neighbor, MultipartProxy.block, pos)
+                }
+            }
 
             smask |= 1<<absSide
         }
