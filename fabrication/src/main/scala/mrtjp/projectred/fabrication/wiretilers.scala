@@ -7,8 +7,7 @@ package mrtjp.projectred.fabrication
 
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
-import codechicken.lib.render.CCRenderState
-import codechicken.lib.vec.Transformation
+import mrtjp.projectred.transmission.WireDef
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
@@ -128,12 +127,7 @@ class AlloyWireICTile extends RedwireICTile
     override def getInputColourMask(r:Int) = 0xFFFF
     override def getOutputColourMask(r:Int) = 0xFFFF
 
-    @SideOnly(Side.CLIENT)
-    override def renderDynamic(ccrs:CCRenderState, t:Transformation, ortho:Boolean, frame:Float): Unit =
-    {
-        RenderTileAlloyWire.prepairDynamic(this)
-        RenderTileAlloyWire.render(ccrs, t, ortho)
-    }
+    override private[fabrication] def wireType = WireDef.RED_ALLOY
 
     @SideOnly(Side.CLIENT)
     override def getPartName = "Alloy wire"
@@ -186,12 +180,7 @@ class InsulatedWireICTile extends RedwireICTile with IInsulatedRedwireICPart
 
     override def getInsulatedColour = colour
 
-    @SideOnly(Side.CLIENT)
-    override def renderDynamic(ccrs:CCRenderState, t:Transformation, ortho:Boolean, frame:Float): Unit =
-    {
-        RenderTileInsulatedWire.prepairDynamic(this)
-        RenderTileInsulatedWire.render(ccrs, t, ortho)
-    }
+    override private[fabrication] def wireType = WireDef.INSULATED_WIRES(colour & 15)
 
     @SideOnly(Side.CLIENT)
     override def getPartName = EnumColour.values()(colour&0xFF).name+" Insulated wire"

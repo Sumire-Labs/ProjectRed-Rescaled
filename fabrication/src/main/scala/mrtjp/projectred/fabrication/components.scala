@@ -13,6 +13,7 @@ import codechicken.lib.texture.TextureUtils
 import codechicken.lib.vec.*
 import codechicken.lib.vec.uv.{IconTransformation, UVTransformation}
 import mrtjp.core.vec.Size
+import net.minecraft.client.renderer.GlStateManager
 import net.minecraft.client.renderer.texture.{TextureAtlasSprite, TextureMap}
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats
 import net.minecraft.util.ResourceLocation
@@ -43,20 +44,11 @@ object ICComponentStore
     var buttonOffIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var buttonOnIcon:TextureAtlasSprite = scala.compiletime.uninitialized
 
-    val redwireIcons = new Array[TextureAtlasSprite](16)
-    val insulatedwireIcons = new Array[TextureAtlasSprite](16)
-    val bundledwireIcons = new Array[TextureAtlasSprite](16)
-    var bundledColourIcon:TextureAtlasSprite = scala.compiletime.uninitialized
 
-    var ioBorder:TextureAtlasSprite = scala.compiletime.uninitialized
-    var ioSig:TextureAtlasSprite = scala.compiletime.uninitialized
-    var tLeverOnIcon:TextureAtlasSprite = scala.compiletime.uninitialized
-    var tLeverOffIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var redChipOnIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var redChipOffIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var yellowChipOnIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var yellowChipOffIcon:TextureAtlasSprite = scala.compiletime.uninitialized
-    var pointerIcon:TextureAtlasSprite = scala.compiletime.uninitialized
 
     var cellStandIcon:TextureAtlasSprite = scala.compiletime.uninitialized
     var nullCellWireBottomIcon:TextureAtlasSprite = scala.compiletime.uninitialized
@@ -71,10 +63,6 @@ object ICComponentStore
         prefCorner = register("prefboard_corner")
         prefEdge = register("prefboard_edge")
 
-        for i <- 0 until 16 do redwireIcons(i) = register("alloywire/conn"+i)
-        for i <- 0 until 16 do insulatedwireIcons(i) = register("insulatedwire/conn"+i)
-        for i <- 0 until 16 do bundledwireIcons(i) = register("bundledcable/conn"+i)
-        bundledColourIcon = register("bundledcable/col")
 
         torchOffIcon = register("torch_off")
         torchOnIcon = register("torch_on")
@@ -88,15 +76,10 @@ object ICComponentStore
         for m <- WireModel.wireModels do m.icon = register("surface/"+m.iconPath)
         for m <- BaseComponentModel.baseModels do m.icon = register("surface/"+m.iconPath+"/base")
 
-        ioBorder = register("io_freq")
-        ioSig = register("io_sig")
-        tLeverOffIcon = register("small_lever_off")
-        tLeverOnIcon = register("small_lever_on")
         redChipOnIcon = register("redchip_on")
         redChipOffIcon = register("redchip_off")
         yellowChipOnIcon = register("yellowchip_on")
         yellowChipOffIcon = register("yellowchip_off")
-        pointerIcon = register("pointer")
 
         cellStandIcon = register("cell_stand")
         nullCellWireBottomIcon = register("bottom_null_cell_wire")
@@ -116,6 +99,16 @@ object ICComponentStore
     def finishRender(ccrs:CCRenderState): Unit =
     {
         ccrs.draw()
+    }
+
+    def renderFlat(ccrs:CCRenderState, t:Transformation, ortho:Boolean)(draw:Transformation=>Unit):Unit = {
+        val depthEnabled = !ortho && GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
+        if depthEnabled then GlStateManager.disableDepth()
+        try {
+            prepairRender(ccrs)
+            draw(if ortho then t else new Translation(0, .125D, 0).`with`(t))
+            finishRender(ccrs)
+        } finally if depthEnabled then GlStateManager.enableDepth()
     }
 
     def generateWireModels(name:String, count:Int) =
@@ -227,25 +220,6 @@ class WireModel(val iconPath:String) extends ICComponentModel
     }
 }
 
-class IOSigModel extends ICComponentModel
-{
-    var on = false
-    var colour = 0
-
-    override def renderModel(ccrs:CCRenderState, t:Transformation, orient:Int, ortho:Boolean): Unit =
-    {
-        val m = faceModels(dynamicIdx(orient, ortho))
-        val t0 = dynamicT(orient) `with` t
-        m.render(ccrs, t0, new IconTransformation(ioBorder), ColourMultiplier.instance(colour))
-        m.render(ccrs, t0, new IconTransformation(ioSig), ColourMultiplier.instance(signalColour(if on then 255.toByte else 0.toByte)))
-    }
-}
-
-class LeverModel(x:Double, z:Double) extends OnOffModel(new Vector3(x, 0, z))
-{
-    override def getIcons = Seq(tLeverOffIcon, tLeverOnIcon)
-}
-
 class RedChipModel(x:Double, z:Double) extends OnOffModel(new Vector3(x, 0, z))
 {
     override def getIcons = Seq(redChipOffIcon, redChipOnIcon)
@@ -254,20 +228,6 @@ class RedChipModel(x:Double, z:Double) extends OnOffModel(new Vector3(x, 0, z))
 class YellowChipModel(x:Double, z:Double) extends OnOffModel(new Vector3(x, 0, z))
 {
     override def getIcons = Seq(yellowChipOffIcon, yellowChipOnIcon)
-}
-
-class PointerModel(x:Double, z:Double, scale:Double = 1) extends ICComponentModel
-{
-    val pos = new Vector3(x, 0, z).multiply(1/16D)
-    val models = faceModels.map(_.copy.apply(new Translation(-0.5, 0, -0.5)).apply(new Scale(scale, 1, scale)))
-
-    var angle = 0.0
-
-    override def renderModel(ccrs:CCRenderState, t:Transformation, orient:Int, ortho:Boolean): Unit =
-    {
-        models(dynamicIdx(orient, ortho)).render(ccrs, new Rotation(-angle, 0, 1, 0) `with` pos.translation
-                `with` dynamicT(orient) `with` t, new IconTransformation(pointerIcon))
-    }
 }
 
 class CellStandModel extends CenteredSingleComponentModel

@@ -687,3 +687,28 @@ slot as the reference. Their existing save codec still reads lights placed
 when the slot mask was zero. Conventional lights keep the lighting hook used
 by optional 1.12 integrations. The server fixtures cover old lamp save state,
 map colors and multipart placement.
+
+### Workbench gate and wire models
+
+The pinned Workbench draws the shared Integration components for its 20 logic
+gates and four I/O types. The backport uses the reference trace masks, solid
+torches, chip and lever meshes, I/O connectors and directional buffer arrows.
+The analog knob displays the configured level while the connector shows the
+measured signal. The Timer, Sequencer, Counter, State Cell and Synchronizer
+read the current simulation state for their pointers or indicators. The
+Workbench receives the State Cell and Synchronizer indicators through its
+existing tile updates.
+
+Transmission meshes use the drawing's horizontal connection bits translated to
+the face-model convention. Red alloy brightness varies with signal magnitude;
+insulated wires switch between powered and idle sprites. Bundled cables use the
+selected jacket. As in the pinned renderer, the wire mesh has horizontal arms
+even when the simulator has a vertical connection. The placement preview
+uses those meshes and the neighboring cells in the wire selection. Gate
+previews use the inventory pose, the final drag direction and the reference
+opacity. The four legacy-only gate renderers and old buttons and levers retain
+their existing sprite rendering.
+
+Native client checks cover all 24 gate and I/O models, the two insulated
+wire states, drag placement and the elbow geometry of a wire path. The I/O
+and Counter checks use mouse events against the actual interaction zones.

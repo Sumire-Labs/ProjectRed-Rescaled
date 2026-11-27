@@ -218,12 +218,14 @@ object ComponentStore
     }
 
     def generateWireModel(name: String): TWireModel = {
-        val data = TextureUtils.loadTextureColours(new ResourceLocation(
-            "projectred:textures/blocks/integration/surface/" + name + ".png"))
+        val data = loadWireMask(name)
 
         if Configurator.logicwires3D then new WireModel3D(data)
         else new WireModel2D(data)
     }
+
+    private[projectred] def loadWireMask(name:String):Array[Colour] =
+        TextureUtils.loadTextureColours(new ResourceLocation("projectred:textures/blocks/integration/surface/" + name + ".png"))
 }
 
 import mrtjp.projectred.integration.ComponentStore.*
@@ -371,10 +373,11 @@ object TWireModel
 
 class WireModel3D(data:Array[Colour]) extends SingleComponentModel(WireModel3D.generateModel(data)) with TWireModel
 {
+    protected def sprites = wireIcons
+
     override def getUVT: UVTransformation =
-        if disabled then new IconTransformation(wireIcons(0))
-        else if on then new MultiIconTransformation(wireIcons(0), wireIcons(2))
-        else new MultiIconTransformation(wireIcons(0), wireIcons(1))
+        if disabled then new IconTransformation(sprites(0))
+        else new MultiIconTransformation(sprites(0), sprites(if on then 2 else 1))
 }
 
 object WireModel3D

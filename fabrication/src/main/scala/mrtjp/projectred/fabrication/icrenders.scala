@@ -156,86 +156,41 @@ object PrefboardRenderer
     }
 }
 
-object RenderTileAlloyWire
-{
-    var connMap:Byte = 0
-    var signal:Byte = 0
+/** Draws the face-wire geometry and sprites used by Transmission. */
+object RenderICWire {
+    import mrtjp.projectred.transmission.{RenderWire, WireDef}
 
-    def prepairInv(): Unit =
-    {
-        connMap = 0xF
-        signal = 0xFF.toByte
+    def modelKey(thickness:Int, connections:Int):Int = {
+        // Legacy drawing bits are N/E/S/W; the face mesh uses S/W/N/E.
+        val mask = TICTileOrient.shiftMask(connections & 15, 2)
+        RenderWire.modelKey(0, thickness, mask << 4)
     }
 
-    def prepairDynamic(part:AlloyWireICTile): Unit =
-    {
-        connMap = part.connMap
-        signal = part.signal
+    def draw(part:WireICTile, ccrs:CCRenderState, t:Transformation):Unit = {
+        val (sprite, colour) = part match {
+            case wire:AlloyWireICTile => (0, ICComponentStore.signalColour(wire.signal))
+            case wire:InsulatedWireICTile => (if wire.signal != 0 then 1 else 0, -1)
+            case _ => (0, -1)
+        }
+        render(part.wireType, part.connMap, sprite, colour, ccrs, t)
     }
 
-    def render(ccrs:CCRenderState, t:Transformation, ortho:Boolean): Unit =
-    {
+    def preview(part:WireICTile, connections:Int, ccrs:CCRenderState, t:Transformation):Unit =
+        render(part.wireType, connections, 0, -1, ccrs, t)
+
+    def inventory(part:WireICTile, ccrs:CCRenderState, t:Transformation):Unit = {
+        val wire = part.wireType
         prepairRender(ccrs)
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(redwireIcons(connMap&0xFF)),
-            ColourMultiplier.instance((signal&0xFF)/2+60<<24|0xFF))
+        RenderWire.renderInv(wire.thickness, wire.itemColour << 8 | 255, ccrs,
+            t, new IconTransformation(wire.wireSprites(0)))
         finishRender(ccrs)
     }
-}
 
-object RenderTileInsulatedWire
-{
-    var connMap:Byte = 0
-    var signal:Byte = 0
-    var colour:Byte = 0
-
-    def prepairInv(c:Int): Unit =
-    {
-        connMap = 0xF
-        signal = 255.toByte
-        colour = c.toByte
-    }
-
-    def prepairDynamic(part:InsulatedWireICTile): Unit =
-    {
-        connMap = part.connMap
-        signal = part.signal
-        colour = part.colour
-    }
-
-    def render(ccrs:CCRenderState, t:Transformation, ortho:Boolean): Unit =
-    {
+    private def render(wire:WireDef.WireDef, connections:Int, sprite:Int, colour:Int,
+                       ccrs:CCRenderState, t:Transformation):Unit = {
         prepairRender(ccrs)
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(redwireIcons(connMap&0xFF)),
-            ColourMultiplier.instance((signal&0xFF)/2+60<<24|0xFF))
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(insulatedwireIcons(connMap&0xFF)),
-            ColourMultiplier.instance(EnumColour.values()(colour&0xFF).rgba))
-        finishRender(ccrs)
-    }
-}
-
-object RenderTileBundledCable
-{
-    var connMap:Byte = 0
-    var colour:Byte = 0
-
-    def prepairInv(c:Int): Unit =
-    {
-        connMap = 0xF
-        colour = c.toByte
-    }
-
-    def prepairDynamic(part:BundledCableICTile): Unit =
-    {
-        connMap = part.connMap
-        colour = part.colour
-    }
-
-    def render(ccrs:CCRenderState, t:Transformation, ortho:Boolean): Unit =
-    {
-        prepairRender(ccrs)
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(bundledwireIcons(connMap&0xFF)))
-        if colour != -1 then faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(bundledColourIcon),
-            ColourMultiplier.instance(EnumColour.values()(colour&0xFF).rgba))
+        RenderWire.getOrGenerateModel(modelKey(wire.thickness, connections)).render(ccrs,
+            t, new IconTransformation(wire.wireSprites(sprite)), ColourMultiplier.instance(colour))
         finishRender(ccrs)
     }
 }
@@ -256,9 +211,9 @@ object RenderTileLever
 
     def render(ccrs:CCRenderState, t:Transformation, ortho:Boolean): Unit =
     {
-        prepairRender(ccrs)
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(if on then leverOnIcon else leverOffIcon))
-        finishRender(ccrs)
+        renderFlat(ccrs, t, ortho) { transform =>
+            faceModels(dynamicIdx(0, ortho)).render(ccrs, transform, new IconTransformation(if on then leverOnIcon else leverOffIcon))
+        }
     }
 }
 
@@ -278,8 +233,8 @@ object RenderTileButton
 
     def render(ccrs:CCRenderState, t:Transformation, ortho:Boolean): Unit =
     {
-        prepairRender(ccrs)
-        faceModels(dynamicIdx(0, ortho)).render(ccrs, t, new IconTransformation(if on then buttonOnIcon else buttonOffIcon))
-        finishRender(ccrs)
+        renderFlat(ccrs, t, ortho) { transform =>
+            faceModels(dynamicIdx(0, ortho)).render(ccrs, transform, new IconTransformation(if on then buttonOnIcon else buttonOffIcon))
+        }
     }
 }

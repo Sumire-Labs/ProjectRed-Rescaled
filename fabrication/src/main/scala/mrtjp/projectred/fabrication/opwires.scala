@@ -41,7 +41,7 @@ abstract class OpWire extends TileEditorOp
             }
     }
 
-    def createPart:ICTile
+    def createPart:WireICTile
 
     @SideOnly(Side.CLIENT)
     override def renderHover(ccrs:CCRenderState, editor:ICTileMapEditor, point:Point, x:Double, y:Double, xSize:Double, ySize:Double): Unit =
@@ -94,30 +94,16 @@ abstract class OpWire extends TileEditorOp
     }
 
     @SideOnly(Side.CLIENT)
-    def doRender(ccrs:CCRenderState, t:Transformation, conn:Int): Unit
+    def doRender(ccrs:CCRenderState, t:Transformation, conn:Int): Unit =
+        RenderICWire.preview(createPart, conn, ccrs, t)
     @SideOnly(Side.CLIENT)
-    def doInvRender(ccrs:CCRenderState, t:Transformation): Unit
+    def doInvRender(ccrs:CCRenderState, t:Transformation): Unit =
+        RenderICWire.inventory(createPart, ccrs, t)
 }
 
 class OpAlloyWire extends OpWire
 {
-    override def createPart = ICTileDefs.AlloyWire.createPart
-
-    @SideOnly(Side.CLIENT)
-    override def doRender(ccrs:CCRenderState, t:Transformation, conn:Int): Unit =
-    {
-        val r = RenderTileAlloyWire
-        r.connMap = conn.toByte
-        r.signal = 255.toByte
-        r.render(ccrs, t, true)
-    }
-
-    @SideOnly(Side.CLIENT)
-    override def doInvRender(ccrs:CCRenderState, t:Transformation): Unit =
-    {
-        RenderTileAlloyWire.prepairInv()
-        RenderTileAlloyWire.render(ccrs, t, true)
-    }
+    override def createPart = new AlloyWireICTile
 
     @SideOnly(Side.CLIENT)
     override def getOpName = createPart.getPartName
@@ -133,23 +119,6 @@ class OpInsulatedWire(colour:Int) extends OpWire
     }
 
     @SideOnly(Side.CLIENT)
-    override def doRender(ccrs:CCRenderState, t:Transformation, conn:Int): Unit =
-    {
-        val r = RenderTileInsulatedWire
-        r.connMap = conn.toByte
-        r.signal = 255.toByte
-        r.colour = colour.toByte
-        r.render(ccrs, t, true)
-    }
-
-    @SideOnly(Side.CLIENT)
-    override def doInvRender(ccrs:CCRenderState, t:Transformation): Unit =
-    {
-        RenderTileInsulatedWire.prepairInv(colour)
-        RenderTileInsulatedWire.render(ccrs, t, true)
-    }
-
-    @SideOnly(Side.CLIENT)
     override def getOpName = EnumColour.values()(colour&0xFF).getLocalizedName+" Insulated wire"
 }
 
@@ -160,22 +129,6 @@ class OpBundledCable(colour:Int) extends OpWire
         val part = ICTileDefs.BundledCable.createPart.asInstanceOf[BundledCableICTile]
         part.colour = colour.toByte
         part
-    }
-
-    @SideOnly(Side.CLIENT)
-    override def doRender(ccrs:CCRenderState, t:Transformation, conn:Int): Unit =
-    {
-        val r = RenderTileBundledCable
-        r.connMap = conn.toByte
-        r.colour = colour.toByte
-        r.render(ccrs, t, true)
-    }
-
-    @SideOnly(Side.CLIENT)
-    override def doInvRender(ccrs:CCRenderState, t:Transformation): Unit =
-    {
-        RenderTileBundledCable.prepairInv(colour)
-        RenderTileBundledCable.render(ccrs, t, true)
     }
 
     @SideOnly(Side.CLIENT)

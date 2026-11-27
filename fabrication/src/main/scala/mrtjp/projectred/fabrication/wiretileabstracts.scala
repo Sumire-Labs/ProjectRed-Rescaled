@@ -6,9 +6,13 @@
 package mrtjp.projectred.fabrication
 
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
+import codechicken.lib.render.CCRenderState
+import codechicken.lib.vec.Transformation
 import mrtjp.core.vec.Point
 import mrtjp.projectred.fabrication.SEIntegratedCircuit.*
+import mrtjp.projectred.transmission.WireDef
 import net.minecraft.nbt.NBTTagCompound
+import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 import scala.collection.mutable
 import scala.collection.mutable.{Map as MMap, Buffer as MBuffer, Set as MSet}
@@ -61,6 +65,12 @@ object IWireICTile
 
 abstract class WireICTile extends ICTile with TConnectableICTile with ISEWireTile with IWireICTile
 {
+    private[fabrication] def wireType:WireDef.WireDef
+
+    @SideOnly(Side.CLIENT)
+    override def renderDynamic(ccrs:CCRenderState, t:Transformation, ortho:Boolean, frame:Float):Unit =
+        RenderICWire.draw(this, ccrs, t)
+
     override def save(tag:NBTTagCompound): Unit =
     {
         tag.setByte("connMap", connMap)

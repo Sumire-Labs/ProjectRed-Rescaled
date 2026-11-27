@@ -7,8 +7,7 @@ package mrtjp.projectred.fabrication
 
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
-import codechicken.lib.render.CCRenderState
-import codechicken.lib.vec.Transformation
+import mrtjp.projectred.transmission.WireDef
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
@@ -74,12 +73,7 @@ class BundledCableICTile extends WireICTile with IBundledCableICPart
     override def cacheStateRegisters(linker:ISELinker): Unit ={}
     override def onRegistersChanged(regIDs:Set[Int]): Unit ={}
 
-    @SideOnly(Side.CLIENT)
-    override def renderDynamic(ccrs:CCRenderState, t:Transformation, ortho:Boolean, frame:Float): Unit =
-    {
-        RenderTileBundledCable.prepairDynamic(this)
-        RenderTileBundledCable.render(ccrs, t, ortho)
-    }
+    override private[fabrication] def wireType = WireDef.BUNDLED_WIRES(if colour == -1 then 0 else (colour & 15) + 1)
 
     @SideOnly(Side.CLIENT)
     override def getPartName = (if colour != -1 then EnumColour.values()(colour&0xFF).name+" " else "")+"Bundled cable"

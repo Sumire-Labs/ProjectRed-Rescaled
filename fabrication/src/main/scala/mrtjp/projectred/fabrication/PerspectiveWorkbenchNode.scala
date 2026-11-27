@@ -104,7 +104,16 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
     }
     override def mouseClicked_Impl(p:Point,button:Int,consumed:Boolean):Boolean={
         if consumed || !frame.contains(p) || !rayTest(p) || !navigationEnabled then false
-        else if button==0 || button==1 then {lastMouse=p;updateHovered(p);pressed=button;startWorld=world(p);wirePath.clear();if button==0 then selectWire(startWorld);true}
+        else if button==0 || button==1 then {
+            val at = world(p)
+            currentOp match {
+                case gate:OpGateCommons if button == 0 && !canPlaceGate(gate, point(at)) => return false
+                case _ =>
+            }
+            lastMouse=p;updateHovered(p);pressed=button;startWorld=at;wirePath.clear()
+            if button==0 then selectWire(startWorld)
+            true
+        }
         else if button==2 then {doPickOp();true} else false
     }
     override def mouseReleased_Impl(p:Point,button:Int,consumed:Boolean):Boolean={
@@ -113,7 +122,7 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
         val end=world(p);val a=point(startWorld);val b=point(end)
         if currentOp!=null && button==0 && editor.validLayer(camera.layer) then currentOp match {
             case wire:OpWire => selectWire(end);if wirePath.nonEmpty then owner.sendWirePath(camera.layer,wire.id,wirePath.toSeq)
-            case gate:OpGateCommons if valid(a) =>
+            case gate:OpGateCommons if canPlaceGate(gate, a) =>
                 val rotation=if ICGateDefinition(gate.meta).gateType==ICTileDefs.IOGate.id then onLayer{gate.findRot(editor,a,a)} else placementRotation(startWorld,end)
                 owner.sendGatePlacement(camera.layer,gate.id,a,rotation)
             case _:TileEditorOpErase =>
@@ -135,9 +144,16 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
         }
         pressed = -1;startWorld=null;wirePath.clear();true
     }
+    private def canPlaceGate(gate:OpGateCommons, p:Point):Boolean =
+        valid(p) && onLayer { editor.getTile(p) == null && gate.canPlace(editor, p) }
+
+    private def canPlaceWire(p:Point):Boolean =
+        valid(p) && p.x > 0 && p.y > 0 && p.x < editor.size.width - 1 && p.y < editor.size.height - 1 &&
+            onLayer { editor.getTile(p) == null }
+
     private def selectWire(p:Vector3):Unit=if currentOp.isInstanceOf[OpWire] then {
         val target=point(p)
-        if valid(target) && target.x>0 && target.y>0 && target.x<editor.size.width-1 && target.y<editor.size.height-1 && onLayer{editor.getTile(target)==null} then wirePath+=target
+        if canPlaceWire(target) then wirePath+=target
     }
     override def mouseDragged_Impl(p:Point,button:Int,time:Long,consumed:Boolean):Boolean={
         if pressed!=button then false else {lastMouse=p;if button==0 then selectWire(world(p));true}
@@ -202,12 +218,7 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
                     val map=editor.rootTileMapContainer.extraLayers.get(layer).getOrElse(if layer==0 then editor.rootTileMapContainer else null)
                     val transform=new Scale(editor.size.width,1,editor.size.height).`with`(new Translation(-editor.size.width/2D,layer,-editor.size.height/2D))
                     PrefboardRenderer.render(ccrs,editor.rootTileMapContainer,transform,false)
-                    if map!=null then {
-                        // The legacy IC sprites are composited quads, unlike the newer solid gate models.
-                        GL.disableDepth()
-                        RenderICTileMap.renderTiles(ccrs,map,transform.`with`(new Translation(0,.125,0)),false,partial)
-                        GL.enableDepth()
-                    }
+                    if map != null then RenderICTileMap.renderTiles(ccrs, map, transform, false, partial)
                 }
             }
             ICComponentStore.viewportAlpha = -1
@@ -220,7 +231,7 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
                 val at=world(mouse);val hit=zoneAt(at)
                 val selected=if pressed>=0 && startWorld!=null then zoneAt(startWorld) else -1
                 for (zone,i) <- hoveredModel.getInteractionZones.zipWithIndex do drawZone(zone,hoveredModel.getPos.x,hoveredModel.getPos.y,hoveredModel.getPos.z,i==hit,i==selected)
-            } else if currentOp!=null && editor.validLayer(camera.layer) then drawPreview(ccrs,world(mouse),partial)
+            } else if currentOp!=null && editor.validLayer(camera.layer) then drawPreview(ccrs,world(mouse))
         } finally {
             ICComponentStore.viewportAlpha = -1
             GL.popMatrix();GL.matrixMode(GL11.GL_PROJECTION);GL.popMatrix();GL.matrixMode(GL11.GL_MODELVIEW)
@@ -248,29 +259,34 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
         }
         GL11.glEnd();GL.enableTexture2D();GL.color(1,1,1,1)
     }
-    private def drawPreview(ccrs:CCRenderState,at:Vector3,partial:Float):Unit={
+    private def drawPreview(ccrs:CCRenderState,at:Vector3):Unit={
         val p=point(if pressed==0 && startWorld!=null then startWorld else at)
-        if !valid(p) then return
-        val end=point(at)
-        onLayer{
-            val preview:ICTile=currentOp match {
-                case gate:OpGateCommons =>
-                    val part=ICTile.createTile(ICGateDefinition(gate.meta).gateType).asInstanceOf[GateICTile]
-                    val rot=if ICGateDefinition(gate.meta).gateType==ICTileDefs.IOGate.id then gate.findRot(editor,p,p) else if pressed==0 then placementRotation(startWorld,at) else 0
-                    part.preparePlacement(rot,gate.meta);part
-                case wire:OpWire => wire.createPart
-                case _ => null
-            }
-            GL.disableDepth()
-            if preview!=null && editor.getTile(p)==null then preview.renderDynamic(ccrs,new Translation(p.x-editor.size.width/2D,camera.layer+.125,p.y-editor.size.height/2D),false,partial)
-            if currentOp.isInstanceOf[OpWire] then for selected<-wirePath if selected!=p do {
-                val part=currentOp.asInstanceOf[OpWire].createPart
-                part match {case wire:TConnectableICTile=>wire.connMap=(0 until 4).filter(r=>wirePath.contains(selected.offset(r))).map(r=>1<<r).sum.toByte;case _=>}
-                part.renderDynamic(ccrs,new Translation(selected.x-editor.size.width/2D,camera.layer+.125,selected.y-editor.size.height/2D),false,partial)
-            }
-            GL.enableDepth()
-            val box=new codechicken.lib.vec.Cuboid6(p.x-editor.size.width/2D,camera.layer+0.13,p.y-editor.size.height/2D,p.x-editor.size.width/2D+1,camera.layer+0.14,p.y-editor.size.height/2D+1)
-            outline(box,0xFFFFFFFF)
+        val dragging = pressed == 0
+        def position(tile:Point) =
+            new Translation(tile.x - editor.size.width/2D, camera.layer, tile.y - editor.size.height/2D)
+        ICComponentStore.viewportAlpha = if dragging then 128 else 64
+        try currentOp match {
+            case gate:OpGateCommons if canPlaceGate(gate, p) =>
+                val rotation =
+                    if ICGateDefinition(gate.meta).gateType == ICTileDefs.IOGate.id then gate.findRot(editor, p, p)
+                    else if dragging then placementRotation(startWorld, at)
+                    else 0
+                RenderGateTile.renderInv(ccrs, position(p), gate.meta, rotation, ortho = false)
+            case tool:OpWire if dragging && wirePath.nonEmpty =>
+                val wire = tool.createPart
+                for selected <- wirePath if canPlaceWire(selected) do {
+                    val connections = (0 until 4).filter(r => wirePath.contains(selected.offset(r))).map(r => 1 << r).sum
+                    RenderICWire.preview(wire, connections, ccrs, position(selected))
+                }
+            case tool:OpWire if !dragging && canPlaceWire(p) =>
+                RenderICWire.preview(tool.createPart, 0, ccrs, position(p))
+            case _:TileEditorOpErase if valid(p) =>
+                val x = p.x - editor.size.width/2D
+                val z = p.y - editor.size.height/2D
+                outline(new codechicken.lib.vec.Cuboid6(x,camera.layer+.13,z,x+1,camera.layer+.14,z+1),0xFFFFFFFF)
+            case _ =>
+        } finally {
+            ICComponentStore.viewportAlpha = -1
         }
     }
     private def outline(box:codechicken.lib.vec.Cuboid6,rgba:Int,width:Float=2):Unit={

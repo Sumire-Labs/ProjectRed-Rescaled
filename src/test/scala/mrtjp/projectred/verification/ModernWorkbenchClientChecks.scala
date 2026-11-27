@@ -12,6 +12,15 @@ object ModernWorkbenchClientChecks {
     private var ticks=0
     private var action:java.util.concurrent.Future[?]=null
     private val position=new AtomicReference[BlockPos]()
+    private val placedGate = Point(5,8)
+    private val gateVariants = ICGateDefinition.values.filter { definition =>
+        definition.ordinal >= ICGateDefinition.OR.ordinal && definition.ordinal <= ICGateDefinition.Synchronizer.ordinal
+    }.toVector
+    private val modelColumns = Vector(2, 4, 6, 10, 12)
+    private def modelPosition(i:Int):Point = Point(modelColumns(i % modelColumns.size), 7 + 2 * (i / modelColumns.size))
+    private val analogIO = Point(5,0)
+    private var expectedAnalogLevel = 0
+
     def start():Unit = {
         val mc=Minecraft.getMinecraft
         val server=mc.getIntegratedServer
@@ -137,9 +146,89 @@ object ModernWorkbenchClientChecks {
                 gui.mouseReleased(end.x,end.y,0)
                 ticks=0;phase=11
             case 11 =>
-                if !Seq(Point(5,5),Point(6,5),Point(6,6)).forall(p=>gui.tile.editor.getTile(p).isInstanceOf[AlloyWireICTile]) then return false
+                val elbow = gui.tile.editor.getTile(Point(6,5))
+                if !elbow.isInstanceOf[AlloyWireICTile] then return false
+                if elbow.asInstanceOf[AlloyWireICTile].connMap != 12 then return false
+                val northKey = RenderICWire.modelKey(0, 1)
+                val northMesh = mrtjp.projectred.transmission.RenderWire.getOrGenerateModel(northKey)
+                assert(northMesh.verts.map(_.vec.z).min < .001 && northMesh.verts.map(_.vec.z).max < .9,
+                    "A north-facing connection was drawn towards the wrong edge")
+                gui.pref.currentOp=TileEditorOpDefs.ORGate.getOp
+                gui.pref.focusAt(Point(6,8))
+                ticks=0;phase=12
+            case 12 if ticks>12 =>
+                val start = gui.pref.tileScreenPoint(placedGate)
+                val east = gui.pref.tileScreenPoint(Point(7,8))
+                gui.mouseClicked(start.x,start.y,0)
+                gui.mouseClickMove(east.x,east.y,0,50)
+                gui.mouseReleased(east.x,east.y,0)
+                ticks=0;phase=13
+            case 13 =>
+                gui.tile.editor.getTile(placedGate) match {
+                    case gate:ComboGateICTile =>
+                        assert(gate.subID == ICGateDefinition.OR.ordinal && gate.rotation == 1,
+                            s"Eastward gate drag placed type ${gate.subID} with rotation ${gate.rotation}")
+                    case _ => return false
+                }
+                gui.pref.currentOp=null
+                val server = mc.getIntegratedServer
+                val id = mc.player.getUniqueID
+                action = server.addScheduledTask(new Runnable {
+                    def run():Unit = {
+                        val world = server.getPlayerList.getPlayerByUUID(id).getServerWorld
+                        val workbench = world.getTileEntity(position.get()).asInstanceOf[TileICWorkbench]
+                        workbench.controller.autoCompileEnabled = false
+                        val editor = workbench.editor
+                        for (definition,i) <- gateVariants.zipWithIndex do {
+                            val gate = ICTile.createTile(definition.gateType).asInstanceOf[RedstoneGateICTile]
+                            gate.preparePlacement(i % 4, definition.ordinal)
+                            editor.setTile(modelPosition(i), gate)
+                            gate.setState(if i % 2 == 0 then 0x51 else 0x86)
+                            gate.sendStateUpdate()
+                        }
+                        for (x,definition) <- Seq(3 -> ICGateDefinition.IOSimple, 5 -> ICGateDefinition.IOAnalog, 11 -> ICGateDefinition.IOBundled) do {
+                            val gate = new IOGateICTile
+                            gate.preparePlacement(0, definition.ordinal)
+                            editor.setTile(Point(x,0), gate)
+                        }
+                        val live = new InsulatedWireICTile
+                        live.colour = 10
+                        editor.setTile(Point(3,7), live)
+                        live.signal = (-1).toByte
+                        live.sendSignalUpdate()
+                        val idle = new InsulatedWireICTile
+                        idle.colour = 10
+                        editor.setTile(Point(3,8), idle)
+                    }
+                })
+                gui.pref.resetView()
+                ticks=0;phase=14
+            case 14 if ticks>12 =>
+                val editor = gui.tile.editor
+                if !gateVariants.indices.forall(i => editor.getTile(modelPosition(i)).isInstanceOf[RedstoneGateICTile]) then return false
+                assert(editor.getTile(Point(3,7)).asInstanceOf[InsulatedWireICTile].signal != 0)
+                assert(editor.getTile(Point(3,8)).asInstanceOf[InsulatedWireICTile].signal == 0)
+                ScreenShotHelper.saveScreenshot(mc.gameDir,"projectred-workbench-solid-models.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer)
+                gui.pref.focusAt(analogIO)
+                ticks=0;phase=15
+            case 15 if ticks>12 =>
+                val gate = gui.tile.editor.getTile(analogIO).asInstanceOf[IOGateICTile]
+                expectedAnalogLevel = (gate.getLogic[AnalogIOGateTileLogic].freq + 15) & 15
+                val knob = gui.pref.zoneScreenPoint(analogIO, 2)
+                gui.mouseClicked(knob.x,knob.y,1);gui.mouseReleased(knob.x,knob.y,1)
+                ticks=0;phase=16
+            case 16 =>
+                val gate = gui.tile.editor.getTile(analogIO).asInstanceOf[IOGateICTile]
+                if gate.getLogic[AnalogIOGateTileLogic].freq != expectedAnalogLevel then return false
+                val arrow = gui.pref.zoneScreenPoint(analogIO, 1)
+                gui.mouseClicked(arrow.x,arrow.y,0);gui.mouseReleased(arrow.x,arrow.y,0)
+                ticks=0;phase=17
+            case 17 if ticks>4 =>
+                val gate = gui.tile.editor.getTile(analogIO).asInstanceOf[IOGateICTile]
+                if gate.shape != 1 then return false
+                ScreenShotHelper.saveScreenshot(mc.gameDir,"projectred-workbench-analog-model.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer)
                 mc.player.closeScreen()
-                println("PROJECTRED_MODERN_WORKBENCH_CLIENT_PASS: perspective, bus control, Counter zone, layer transition, upper-layer edit and freehand wires")
+                println("PROJECTRED_MODERN_WORKBENCH_CLIENT_PASS: perspective, Counter and I/O zones, layer transition, freehand wire mesh, rotated placement and all solid gate models")
                 return true
             case _ =>
         }

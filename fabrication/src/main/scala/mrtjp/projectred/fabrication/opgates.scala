@@ -7,7 +7,7 @@ package mrtjp.projectred.fabrication
 
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.render.CCRenderState
-import codechicken.lib.vec.{Rotation, Transformation, Translation, Vector3}
+import codechicken.lib.vec.{Transformation, Translation}
 import mrtjp.core.vec.{Point, Vec2}
 import mrtjp.projectred.fabrication.TileEditorOp.*
 import mrtjp.projectred.fabrication.ICComponentStore.*
@@ -74,7 +74,7 @@ abstract class OpGateCommons(val meta:Int) extends TileEditorOp
     @SideOnly(Side.CLIENT)
     def doRender(ccrs:CCRenderState, t:Transformation, rot:Int): Unit =
     {
-        RenderGateTile.renderInv(ccrs, Rotation.quarterRotations(rot).at(Vector3.center) `with` t, meta)
+        RenderGateTile.renderInv(ccrs, t, meta, rot)
     }
 
     @SideOnly(Side.CLIENT)

@@ -107,9 +107,9 @@ audit. Continue these before prioritizing new-version-only additions:
   waterlogging. The current wall implementation retains 1.12 wall geometry and
   state encoding while fixing material properties and connections. Full modern
   wall geometry is still outstanding.
-- Most IC component art outside the new Bus I/O still uses the legacy flat
-  Workbench renderer. The native solid Bus I/O is now implemented; this does not
-  establish model parity for every IC gate and wire.
+- The follow-up moved the supported Workbench gates and wires to solid meshes,
+  including the three single-channel I/O models and the live gate indicators.
+  Legacy-only parts retain their artwork.
 - Validate historical real saves beyond the documented synthetic migration
   fixtures. No user production world was modified during these checks.
 

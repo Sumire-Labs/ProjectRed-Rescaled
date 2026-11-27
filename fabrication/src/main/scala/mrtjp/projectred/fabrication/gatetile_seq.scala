@@ -712,6 +712,11 @@ trait TTimerICGateLogic extends SequentialGateTileLogic with ITimerGuiLogic
 
     def interpPointer(f:Float) = if pointer_start < 0 then 0f else (pointerValue+f)/getTimerMax
 
+    def renderPointerProgress(frame:Float):Double =
+        if pointer_start < 0 || gate.editor == null || !gate.editor.canInteractSimulation then 0D
+        else if gate.editor.externalSimulationActive == null then interpPointer(frame)
+        else (gate.editor.getTotalSimTimeClient - pointer_start + frame.toDouble) / math.max(1, pointer_max)
+
     @SideOnly(Side.CLIENT)
     override def createGui(gate:SequentialGateICTile):ICTileGui = new ICTimerGateGui(gate)
 

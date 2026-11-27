@@ -95,6 +95,21 @@ final class ModernDesign(val editor:ICTileMapEditor,val context:EngineContext = 
                         case (timer:TTimerICGateLogic,model:engine.gates.RedstoneTimerGateTile) =>
                             val start=if model.isPointerStarted then context.getStateMachine.getSimSystemTime-model.pointerValue() else -1L
                             if timer.pointer_start != start then { timer.pointer_start=start;if send then timer.sendPointerUpdate() }
+                            (timer, model) match {
+                                case (logic:StateCell, state:engine.gates.StateCellGateTile) =>
+                                    val running = state.state2() != 0
+                                    if logic.isRunning != running then {
+                                        logic.isRunning = running
+                                        if send then logic.sendIsRunningUpdate()
+                                    }
+                                case _ =>
+                            }
+                        case (logic:Synchronizer, model:engine.gates.SynchronizerGateTile) =>
+                            val bits = model.state2()
+                            if logic.bitState != bits then {
+                                logic.bitState = bits
+                                if send then logic.sendBitStateUpdate()
+                            }
                         case _ =>
                     }
                 case bus:engine.gates.BundledBusIOGateTile =>

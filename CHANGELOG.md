@@ -19,6 +19,7 @@
 
 ### Changed
 
+- Use the 1.21.1 solid Workbench gate and wire models, including I/O mode controls, live signals, pointers and translucent placement previews.
 - Match 1.21.1 placement, breaking properties, inventory boundaries and shift-click routes for the three IC production tables.
 - Match Illumar Lamp redstone delays and map colors. Reserve the center multipart slot for fixtures, lanterns, cage lights and fallout lights.
 - Align Deployer targeting and click handling, Fire Starter ignition, Block Breaker drops, and machine mining properties with the 1.21.1 reference.

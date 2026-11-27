@@ -28,8 +28,12 @@ Full-width Bundled Bus I/O has an appended editor ID and a channel control GUI.
 Existing editor IDs are unchanged. The palette offers the newer supported
 components. The frontend now uses the 1.21.1 top-down perspective camera, 70-degree
 vertical FOV, cursor-directed zoom, WASD panning, animated layer navigation and
-interaction-zone definitions. The 1.12 wire/gate sprites are composited through
-a renderer adapter; the newer solid gate artwork is not substituted wholesale.
+interaction-zone definitions. The Workbench uses solid Integration components
+for the 20 logic gates and four I/O types. Traces and torches show their signal
+state. The input and output arrows, analog knob and signal panel use reference
+meshes, with live status from the simulator. Red alloy, insulated and bundled
+wires use Transmission meshes and their atlas sprites. Legacy-only parts
+retain their artwork.
 Rotation/reflection icons and interaction labels come from the pinned reference.
 
 The same camera calculation drives rendering and picking. Layers above/below
@@ -40,8 +44,9 @@ layer; browsing outside its bounds does not permit placement there.
 
 Counter/Timer adjustments, gate rotation/reflection, I/O direction and signal
 controls use the newer interaction zones and server-side actions. Placement uses
-the newer drag rotation rule, and wires follow visited cells instead of being
-restricted to an axial segment. Problem/tree rows retain their layer when
+the newer drag rotation rule, and wires follow visited cells. The translucent
+hover and drag models use the same rotation and horizontal connections as the
+placement tools. Problem/tree rows retain their layer when
 focusing the camera. The full-width bus test popup remains an additional control
 for the reference's unfinished bus-input toggle.
 
@@ -114,12 +119,14 @@ that precede their snapshot.
 Regression fixtures exercise perspective/picking round trips, layer transitions,
 positive/negative-layer NBT, layered descriptions, vertical signal paths, and
 upper-layer-only drawings. Client tests use actual Counter zones, bus channel
-controls, layer navigation, upper-layer erasure and a bent freehand wire path.
+controls, Analog I/O level and direction controls, layer navigation and
+upper-layer erasure. The client renders all 24 solid gate and I/O models,
+checks the orientation of a drag-placed gate and a bent freehand wire, and
+receives both powered and idle insulated wire states over the editor protocol.
 Migration fixtures seed non-default running states and verify value/edge/phase
 continuation, pending physical pulse timing, repeated saves, incompatible layouts
 and preservation of legacy-only components.
 
-- Continue artwork/model comparisons, including the exact newer Bundled Bus mesh.
 - Exercise copies of real saves from other historical forks/codecs; the original
   runtime backup remains necessary when a layout cannot be verified.
 

@@ -742,6 +742,134 @@
       "blobSha1": "ac13392122e07dc605d69e6226d6d76e9e03a106",
       "oldSize": null,
       "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_redstone_connector.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_redstone_connector.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "5b1a5b59ab634a55fbe26c61f5c847cb44fbc5a1",
+      "oldSize": null,
+      "newSize": "5086 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_redstone_connector.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_redstone_connector.png",
+      "sourceKind": "projectred",
+      "blobSha1": "f4c0f8501e08c569b15051bb839f4df357a76a0c",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_buffer.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_buffer.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "9434c135e8c6705174c2d074e1aadf9058cd17f9",
+      "oldSize": null,
+      "newSize": "1224 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_buffer.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_buffer.png",
+      "sourceKind": "projectred",
+      "blobSha1": "0d093b7f9e57146887a46e133e5419f324e4874f",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_bundled_buffer.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_bundled_buffer.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "2d4241e24a24ff18aab82627ecfc79e39c7995f4",
+      "oldSize": null,
+      "newSize": "2468 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_bundled_buffer.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_bundled_buffer.png",
+      "sourceKind": "projectred",
+      "blobSha1": "ea3c3dc021ad15f5520c75c44fc75415307e1e26",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/io_potentiometer.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/io_potentiometer.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "3dbffd15ffb3efe45c5085453b1669035ecf810f",
+      "oldSize": null,
+      "newSize": "2067 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/io_potentiometer.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/io_potentiometer.png",
+      "sourceKind": "projectred",
+      "blobSha1": "9c4290bc890fac33e7203545dada4e279556ae7f",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/surface/io_redstone-0.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/surface/io_redstone-0.png",
+      "sourceKind": "projectred",
+      "blobSha1": "8de9e68ae693fcfbbfc4b3f0a191c6d5c95cdd33",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/surface/io_analog-0.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/surface/io_analog-0.png",
+      "sourceKind": "projectred",
+      "blobSha1": "6f656e6c0508920711fe08cf4d2070c5ebae1e36",
+      "oldSize": null,
+      "newSize": "32x32"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/workbench/chip.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/chip.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "5768be1bcc692141318b6c7a264416c7d5966aa4",
+      "oldSize": null,
+      "newSize": "1458 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/workbench/leveron.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/leveron.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "8943b92a062b8b4d1637b4e69ea4e7b6c15612b6",
+      "oldSize": null,
+      "newSize": "1486 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/obj/integration/workbench/leveroff.obj",
+      "source": "integration/src/main/resources/assets/projectred_integration/obj/leveroff.obj",
+      "sourceKind": "projectred",
+      "blobSha1": "c59a221a3c09034af31e4576965d5ef83d655dab",
+      "oldSize": null,
+      "newSize": "1478 bytes"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/workbench/wire_material_border.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/wire_material_border.png",
+      "sourceKind": "projectred",
+      "blobSha1": "ac221fc1d939e237dfc5d0f3f93635e6265a7753",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/workbench/redstone_torch.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/redstone_torch.png",
+      "sourceKind": "projectred",
+      "blobSha1": "d49a7a9d6f13ba7d0d3b9ce658bca4fb9181c2cf",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/integration/workbench/redstone_torch_off.png",
+      "source": "integration/src/main/resources/assets/projectred_integration/textures/block/redstone_torch_off.png",
+      "sourceKind": "projectred",
+      "blobSha1": "cd82b6414b7e6ba25c0f242586bc18ac7bebcc4e",
+      "oldSize": null,
+      "newSize": "16x16"
     }
   ],
   "models": [
