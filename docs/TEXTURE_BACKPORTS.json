@@ -870,6 +870,38 @@
       "blobSha1": "cd82b6414b7e6ba25c0f242586bc18ac7bebcc4e",
       "oldSize": null,
       "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/items/world/raw_tin.png",
+      "source": "exploration/src/main/resources/assets/projectred_exploration/textures/item/raw_tin.png",
+      "sourceKind": "projectred",
+      "blobSha1": "a4d1395596850763d5d2d49cae5b3dcd6dfe2415",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/world/raw_tin_block.png",
+      "source": "exploration/src/main/resources/assets/projectred_exploration/textures/block/raw_tin_block.png",
+      "sourceKind": "projectred",
+      "blobSha1": "7c8f840c8a56b6e9aab36dcb0aa82c823262cb57",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/items/world/raw_silver.png",
+      "source": "exploration/src/main/resources/assets/projectred_exploration/textures/item/raw_silver.png",
+      "sourceKind": "projectred",
+      "blobSha1": "d258e61b3267dfe321433265c8c8a3b9274e3c42",
+      "oldSize": null,
+      "newSize": "16x16"
+    },
+    {
+      "target": "src/main/resources/assets/projectred/textures/blocks/world/raw_silver_block.png",
+      "source": "exploration/src/main/resources/assets/projectred_exploration/textures/block/raw_silver_block.png",
+      "sourceKind": "projectred",
+      "blobSha1": "6bea27e58a611845a73e339b49fcc79fcb02d85f",
+      "oldSize": null,
+      "newSize": "16x16"
     }
   ],
   "models": [

@@ -4,6 +4,7 @@ import mrtjp.core.world.SimpleGenHandler
 import mrtjp.projectred.exploration.*
 import net.minecraft.creativetab.CreativeTabs
 import net.minecraft.init.Blocks
+import net.minecraft.item.Item
 import net.minecraft.item.Item.ToolMaterial
 import net.minecraft.item.ItemArmor.ArmorMaterial
 import net.minecraft.item.ItemStack
@@ -18,6 +19,8 @@ object ProjectRedExploration
     var blockDecorativeStone:BlockDecorativeStone = scala.compiletime.uninitialized
     var blockDecorativeWall:BlockDecorativeWall = scala.compiletime.uninitialized
     var blockBarrel:BlockBarrel = scala.compiletime.uninitialized
+    var blockRawTin:BlockRawMetal = scala.compiletime.uninitialized
+    var blockRawSilver:BlockRawMetal = scala.compiletime.uninitialized
 
     /** Materials **/
     var toolMaterialRuby:ToolMaterial = scala.compiletime.uninitialized
@@ -28,6 +31,8 @@ object ProjectRedExploration
     var armorMatrialPeridot:ArmorMaterial = scala.compiletime.uninitialized
 
     /** Items **/
+    var itemRawTin:Item = scala.compiletime.uninitialized
+    var itemRawSilver:Item = scala.compiletime.uninitialized
     var itemWoolGin:ItemWoolGin = scala.compiletime.uninitialized
     var itemBackpack:ItemBackpack = scala.compiletime.uninitialized
     var itemAthame:ItemAthame = scala.compiletime.uninitialized

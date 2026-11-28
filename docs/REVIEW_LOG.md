@@ -771,3 +771,24 @@ two destinations, a severed primary path, blocked delivery and a tagged
 return. A separate fixture uses the server chunk provider to save, unload and
 reload an actual chunk. It checks a saved payload, a waiting payload, a
 machine's output queue, restored routing and the exact count after a real cut.
+
+### Raw tin and silver
+
+The pinned Exploration loot tables give one raw item before Fortune and
+return the ore block under Silk Touch. Tin needs a stone pickaxe and silver
+needs an iron pickaxe. The 1.12 ore definitions keep their metadata and use
+the existing ore-drop multiplier and Silk Touch harvest path. Raw storage
+blocks drop themselves and use the pinned tool tiers, metal sound, hardness
+of 2 and blast resistance of 6.
+
+The crafting recipes map the raw material tags to the 1.12 Ore Dictionary
+entries `rawTin` and `rawSilver`. Nine raw items make one block, and the
+project's corresponding block unpacks into nine raw items. A furnace accepts
+both the ore and the raw item and gives one ingot at 200 ticks and 0.7
+experience. The four item and block textures match the pinned Git blobs.
+World generation registration and the ore metadata used by it are preserved.
+
+The dedicated smoke test uses the survival harvest path, tests both pickaxe
+tiers and Silk Touch with the legacy ore metadata, samples the Fortune formula,
+crafts both directions and completes furnace runs. The client checks the two
+world models and block atlas sprites and renders all four item models.

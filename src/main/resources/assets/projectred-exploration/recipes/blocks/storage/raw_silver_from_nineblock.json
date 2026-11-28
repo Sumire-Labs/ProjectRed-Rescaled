@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "projectred-exploration:raw_silver_block"
+    }
+  ],
+  "result": {
+    "item": "projectred-exploration:raw_silver",
+    "count": 9
+  }
+}

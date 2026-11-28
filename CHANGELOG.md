@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add 1.21.1 raw tin and silver, their storage blocks and textures, and the mining, crafting and smelting chain. Use the existing 1.12 ore distribution.
 - Add 32 counterpart recipes for the existing colored Framed Bundled Cables, including recoloring.
 
 - Convert old transport, Filtered Importer and IC production saves, with recovery archives for saved contents and settings.

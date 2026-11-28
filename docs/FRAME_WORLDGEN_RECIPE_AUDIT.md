@@ -32,9 +32,9 @@ distribution does not revert the already adopted ore-drop/Fortune rules.
 The comparison also found a different Marble Cave implementation: the reference
 actively carves caves and lines adjacent replaceable blocks with marble, with a
 0.01 probability and height anchors from eight above the bottom to Y=180. The
-existing 1.12 cave reformer is still present; a full cave-carver replacement is
-outstanding. Volcano generation has no direct counterpart and remains available.
-No automatic regeneration or new deepslate/raw-metal content was added.
+user chose to keep the existing 1.12 cave reformer. Volcano generation remains
+available. The raw tin and silver follow-up changes mining drops and processing.
+Deepslate ore variants are deferred.
 
 For context, the inspected Mekanism CEu `RFG` generator keeps uniform candidate
 heights 0..59 for its six underground ores. Its defaults include 12 osmium, 16

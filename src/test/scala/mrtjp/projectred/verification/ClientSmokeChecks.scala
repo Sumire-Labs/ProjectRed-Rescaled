@@ -55,6 +55,14 @@ object ClientSmokeChecks {
                     mc.launchIntegratedServer("client-smoke", "ProjectRed Client Smoke", new WorldSettings(0L, GameType.CREATIVE, false, false, WorldType.FLAT))
                 case 1 if mc.player != null && mc.world != null && mc.currentScreen == null =>
                     if !KappaAuditClientChecks.run() then return
+                    val models = mc.getBlockRendererDispatcher.getBlockModelShapes
+                    import mrtjp.projectred.ProjectRedExploration.{blockRawSilver, blockRawTin}
+                    for block <- Seq(blockRawTin, blockRawSilver) do {
+                        val model = models.getModelForState(block.getDefaultState)
+                        val texture = "projectred:blocks/world/" + block.getRegistryName.getPath
+                        assert(model != models.getModelManager.getMissingModel && model.getParticleTexture.getIconName == texture,
+                            s"Wrong world model or texture for ${block.getRegistryName}")
+                    }
                     val all = NonNullList.create[ItemStack]()
                     ForgeRegistries.ITEMS.getValuesCollection.asScala.filter(i => i.getRegistryName.getNamespace.startsWith("projectred")).foreach(_.getSubItems(CreativeTabs.SEARCH, all))
                     stacks = all.asScala.toVector.filterNot(_.isEmpty)

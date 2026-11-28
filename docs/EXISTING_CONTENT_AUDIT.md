@@ -96,13 +96,11 @@ audit. Continue these before prioritizing new-version-only additions:
   Expansion inventory paths. Continue third-party interaction and custom crafting
   checks, external frame tile movers and other machine automation/GUI paths.
 - Continue custom machine-recipe/drop and dependency-owned crafting-remainder
-  comparisons after the static crafting pass. Tin and silver raw-item loot depends on adding the newer raw
-  items; existing metal ores keep dropping their blocks until that connected
-  change is implemented. Do not introduce unusable drops by changing only half
-  the chain.
-- Ore generation distributions are compared and intentionally retained under the
-  user's 1.12 exception. A full newer Marble Cave carver remains outstanding;
-  Volcano and existing filters/retrogen are retained. New deepslate/raw-metal content remains deferred.
+  comparisons after the static crafting pass. The tin and silver raw-metal
+  follow-up includes loot, crafting, storage and furnace recipes.
+- The user chose the existing 1.12 ore distribution and Marble Cave generation.
+  Volcano and the configured filters and retrogen settings remain available.
+  Deepslate ore variants are deferred.
 - The follow-up ports low/tall arms, post conditions, selection and collision
   for the decorative walls. The derived geometry uses the existing stone
   metadata. Waterlogging and modern tags for third-party blocks remain separate

@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation
 import net.minecraft.client.renderer.block.statemap.StateMapperBase
 import net.minecraft.init.{Blocks, SoundEvents}
 import net.minecraft.inventory.EntityEquipmentSlot
-import net.minecraft.item.{Item, ItemStack}
+import net.minecraft.item.{Item, ItemBlock, ItemStack}
 import net.minecraftforge.client.model.ModelLoader
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.common.util.EnumHelper
@@ -51,6 +51,11 @@ class ExplorationProxy_server extends IProxy
         ForgeRegistries.BLOCKS.register(blockOres.setRegistryName("ore"))
         ForgeRegistries.ITEMS.register(new ItemBlockCore(blockOres).setRegistryName(blockOres.getRegistryName))
         for o <- OreDefs.values do blockOres.setHarvestLevel("pickaxe", o.harvest, blockOres.getStateFromMeta(o.meta))
+
+        itemRawTin = registerRawItem("raw_tin")
+        itemRawSilver = registerRawItem("raw_silver")
+        blockRawTin = registerRawBlock("raw_tin_block", OreDefs.ORETIN.harvest)
+        blockRawSilver = registerRawBlock("raw_silver_block", OreDefs.ORESILVER.harvest)
 
         blockDecorativeStone = new BlockDecorativeStone
         blockDecorativeStone.setTranslationKey("projectred.exploration.stone")
@@ -331,12 +336,29 @@ class ExplorationProxy_server extends IProxy
         GameRegistry.addSmelting(OreDefs.ORECOPPER.makeStack, PartDefs.COPPERINGOT.makeStack, 0.7f)
         GameRegistry.addSmelting(OreDefs.ORETIN.makeStack, PartDefs.TININGOT.makeStack, 0.7f)
         GameRegistry.addSmelting(OreDefs.ORESILVER.makeStack, PartDefs.SILVERINGOT.makeStack, 0.7f)
+        GameRegistry.addSmelting(new ItemStack(itemRawTin), PartDefs.TININGOT.makeStack, 0.7f)
+        GameRegistry.addSmelting(new ItemStack(itemRawSilver), PartDefs.SILVERINGOT.makeStack, 0.7f)
         GameRegistry.addSmelting(OreDefs.OREELECTROTINE.makeStack, PartDefs.ELECTROTINE.makeStack, 0.7f)
     }
 
     override def postinit(): Unit =
     {
         InvWrapper.register(BarrelInvWrapper)
+    }
+
+    private def registerRawItem(name:String):Item = {
+        val item = new Item()
+        item.setCreativeTab(tabExploration).setTranslationKey("projectred.exploration." + name).setRegistryName(name)
+        ForgeRegistries.ITEMS.register(item)
+        item
+    }
+
+    private def registerRawBlock(name:String, harvestTier:Int):BlockRawMetal = {
+        val block = new BlockRawMetal(harvestTier)
+        block.setTranslationKey("projectred.exploration." + name).setRegistryName(name)
+        ForgeRegistries.BLOCKS.register(block)
+        ForgeRegistries.ITEMS.register(new ItemBlock(block).setRegistryName(block.getRegistryName))
+        block
     }
 
     private def initOreDict(): Unit =
@@ -351,6 +373,10 @@ class ExplorationProxy_server extends IProxy
         OreDictionary.registerOre("oreTin", OreDefs.ORETIN.makeStack)
         OreDictionary.registerOre("oreSilver", OreDefs.ORESILVER.makeStack)
         OreDictionary.registerOre("oreElectrotine", OreDefs.OREELECTROTINE.makeStack)
+        OreDictionary.registerOre("rawTin", new ItemStack(itemRawTin))
+        OreDictionary.registerOre("rawSilver", new ItemStack(itemRawSilver))
+        OreDictionary.registerOre("blockRawTin", new ItemStack(blockRawTin))
+        OreDictionary.registerOre("blockRawSilver", new ItemStack(blockRawSilver))
 
         OreDictionary.registerOre("stoneMarble", DecorativeStoneDefs.MARBLE.makeStack)
         OreDictionary.registerOre("stoneBasalt", DecorativeStoneDefs.BASALT.makeStack)
@@ -370,6 +396,9 @@ class ExplorationProxy_client extends ExplorationProxy_server
     override def preinit(): Unit =
     {
         super.preinit()
+        for item <- Seq(itemRawTin, itemRawSilver, Item.getItemFromBlock(blockRawTin), Item.getItemFromBlock(blockRawSilver)) do
+            ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName, "inventory"))
+
         ModelLoader.setCustomStateMapper(blockOres, new StateMapperBase {
             override protected def getModelResourceLocation(state: IBlockState): ModelResourceLocation = {
                 new ModelResourceLocation("projectred:world/ore", "type=" + state.getValue(BlockProperties.ORE_TYPES))

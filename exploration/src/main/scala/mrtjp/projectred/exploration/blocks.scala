@@ -97,8 +97,8 @@ object OreDefs extends BlockDefinition
     val OREPERIDOT = new OreVal("peridot_ore", 2, (() => PartDefs.PERIDOT.makeStack), 1, 2, 2, 7)
 
     val ORECOPPER = new OreVal("copper_ore", 1, null, 1, 1, 0, 0)
-    val ORETIN = new OreVal("tin_ore", 1, null, 1, 1, 0, 0)
-    val ORESILVER = new OreVal("silver_ore", 2, null, 1, 1, 0, 0)
+    val ORETIN = new OreVal("tin_ore", 1, (() => new ItemStack(ProjectRedExploration.itemRawTin)), 1, 1, 0, 0)
+    val ORESILVER = new OreVal("silver_ore", 2, (() => new ItemStack(ProjectRedExploration.itemRawSilver)), 1, 1, 0, 0)
     val OREELECTROTINE = new OreVal("electrotine_ore", 2, (() => PartDefs.ELECTROTINE.makeStack), 1, 8, 1, 5)
 
     class OreVal(variantName:String, val harvest:Int, val dropFactory:()=>ItemStack, val min:Int, val max:Int, val minXP:Int, val maxXP:Int) extends BlockDef(variantName)
@@ -113,6 +113,15 @@ object OreDefs extends BlockDefinition
             d
         }
     }
+}
+
+class BlockRawMetal(harvestTier:Int) extends BlockCore(Material.IRON)
+{
+    setCreativeTab(ProjectRedExploration.tabExploration)
+    setSoundType(SoundType.METAL)
+    setHardness(2.0F)
+    setResistance(10.0F) // Block's 1.12 setter/getter scale this to 6.0 blast resistance.
+    setHarvestLevel("pickaxe", harvestTier)
 }
 
 class BlockDecorativeStone extends BlockCore(Material.ROCK) with TSimplePropertyString

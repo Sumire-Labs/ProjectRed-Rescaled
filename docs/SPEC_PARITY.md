@@ -26,8 +26,8 @@ following the user's explicit preference. Their absence is not a removal request
 [FRAME_WORLDGEN_RECIPE_AUDIT.md](FRAME_WORLDGEN_RECIPE_AUDIT.md) records the frame
 and crafting comparison. The user has explicitly exempted ore generation from
 1.21.1 conformance: keep the existing 1.12 distribution, filters and retrogen
-settings. This exception does not revert the newer drops, Fortune or smelting
-rules.
+settings. Marble Cave generation also uses the existing 1.12 cave reformer.
+Mining drops, Fortune and smelting follow the newer rules where ported.
 
 ## Current comparison
 
@@ -43,11 +43,11 @@ rules.
 | Shared power and charging | Native capacitive network, conductor cache, Charging Bench rotation and storage, Battery Box transfer persistence and wooden properties, sided/unsided access and shift-click routing, and 100-watt Fabrication processing; old voltage/pending-current conversion | Wider multi-machine networks, other retained generators and historical saves |
 | Smart Lamps | Reference color math and world/item palettes, fixed halo alpha, quantized lit faces, six orientations and renderer bounds/distance | Remaining recipes/drops and integration-specific adapters; Pulsar still needs its own Smart Lamp adapter |
 | Illumar Lamps and multipart lights | Two-tick transitions, immediate placement state, glass properties, map palette, center-slot placement, redstone masks and sound | Third-party light integration and real saves with several old multipart lights sharing one block |
-| Decorative walls / Exploration | Wall material properties, tool tiers, low/tall arms, post rules, selection, collision, and wall/gate/pane joins; gem/dust loot and Fortune, sickle combat attributes; ore generation retained by policy | Waterlogging and third-party wall tag equivalents, full newer marble cave carver, raw-metal chain and remaining tools |
+| Decorative walls / Exploration | Wall material properties, tool tiers, low/tall arms, post rules, selection, collision, and wall/gate/pane joins; gem/dust loot and Fortune, sickle combat attributes; raw tin/silver, storage recipes, Silk Touch and smelting; 1.12 ore and cave generation | Waterlogging and third-party wall tag equivalents, deferred deepslate ore variants and remaining tools |
 | Frames | Reference movement costs/voltage trigger, connections, controllers, finalization, lifecycle and pause behavior; height/light/save updates; full descriptions and wider row codec | External tile-mover compatibility and historical saves; validate the native client/installed distribution for each change |
 | Gate timing and chunk boundaries | Pinned sequential, bundled and array gate comparison. Comparator sampling and equal-input behavior, saved Timer phase, delayed bus updates and array gate initialization. Face, framed and bundled networks refresh when chunks enter or leave the server. | Large live networks and third-party signal providers beyond the chunk-boundary fixtures |
 | Crafting | Static comparison and fixtures for 457 counterpart recipes, including the corrected Core generator mapping and 32 existing framed bundled cable recipes; retained-recipe checks, dynamic backpack dyeing and tool containers/repairs | Dependency-owned container behavior, custom machine recipes and real saved crafting plans |
-| Other existing content | See the area-specific comparisons above | Compare machines, custom recipes, inventories, drops, GUI controls and automation. Port the newer marble cave carver. |
+| Other existing content | See the area-specific comparisons above | Compare machines, custom recipes, inventories, drops, GUI controls and automation. |
 
 Old registrations now serve as save readers, aliases and retired configuration
 items. They do not run the old routing or direct IC manufacturing systems. The
