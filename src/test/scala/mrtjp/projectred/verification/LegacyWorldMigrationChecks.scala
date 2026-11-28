@@ -12,7 +12,7 @@ import net.minecraft.util.math.BlockPos
 import net.minecraft.world.WorldServer
 
 object LegacyWorldMigrationChecks {
-    def run(world:WorldServer, reloaded:Boolean):String = {
+    def run(world:WorldServer, reloaded:Boolean):Unit = {
         def pos(x:Int) = new BlockPos(x,80,8)
         def hasFrame(x:Int):Boolean = Option(TileMultipart.getTile(world,pos(x)))
             .exists(_.partList.exists(_.isInstanceOf[FramePart]))
@@ -88,6 +88,5 @@ object LegacyWorldMigrationChecks {
         assert(world.isAirBlock(pos(13)) && hasFrame(14),"The frame did not move to the expected position")
         assertStack(stacks(15),Items.DIAMOND,7,"frame")
         println("PROJECTRED_LEGACY_WORLD_FRAME_PASS")
-        s"PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded\n"
     }
 }

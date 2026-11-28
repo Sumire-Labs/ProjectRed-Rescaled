@@ -121,16 +121,18 @@ after completion. All 459 currently exposed creative item variants render.
 
 ### Original 1.12.2 world
 
-The [test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip)
-contains the original level metadata, multipart registry and test region saved
+The [first test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip)
+and the [routed transport and Printer archive](../src/test/fixtures/projectred-4.9.4.120-routed-world.zip)
+contain the original level metadata, multipart registry and test regions saved
 by Forge 14.23.5.2859 with ProjectRed 4.9.4.120 and Forge Multipart 2.6.2.83.
-A fixture mod placed the parts and set up the three in-progress states using
-the old runtime. The files in the archive are unchanged from that save.
+A fixture mod placed the parts and set up the in-progress states using the old
+runtime. The files in each archive are unchanged from its original save.
 
 `pwsh -File .github/scripts/production-smoke.ps1 -VerifyLegacyWorld` runs the
-standard installed-server checks, extracts a fresh copy under
-`run/production-smoke` and starts Cleanroom on it twice. The first boot checks
-these states and saves the world. The second boot checks the saved results.
+standard installed-server checks, extracts fresh copies under
+`run/production-smoke` and starts Cleanroom twice per copy. The first boot
+checks these states and saves the world. The second boot checks the saved
+results.
 
 - The IC at (4, 80, 8) resumes at counter value 10 with the increment input
   held high. Its pending output tick, decrement and subsequent edges are
@@ -144,6 +146,16 @@ these states and saves the world. The second boot checks the saved results.
   and rows in memory. On first load, the orphan marker clears and the frame,
   chest and all seven tagged diamonds stay in their source positions. A fresh
   eastward movement succeeds and the relocated chest retains its contents.
+- A Routed Junction Pipe at (7, 80, 8) holds 17 tagged gold ingots at 71%
+  progress. After conversion they reach the destination once. The Interface
+  Pipes on either end return one Extractor and one Responder chip. The chips
+  keep their settings, including the Responder's tagged filter stack, and
+  claiming the same chips again after a restart yields nothing.
+- IC Printers at (12, 80, 8) and (14, 80, 8) stopped at 21% and 31.5%. Progress,
+  speed and the old input state remain in the snapshots. The ingredients and
+  blueprints can be withdrawn after a restart. The blank chip becomes a rough
+  silicon wafer. The written chip becomes a valid die and produces the same
+  design after a full 400-tick Packaging Table job.
 
 Saves from other historical forks and private capability schemas still need
 validation. The known native inventory schemas are

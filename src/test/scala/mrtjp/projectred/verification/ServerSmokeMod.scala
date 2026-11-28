@@ -22,7 +22,11 @@ class ServerSmokeMod {
         if legacyResult != null then {
             val server = FMLCommonHandler.instance().getMinecraftServerInstance
             try {
-                val report = LegacyWorldMigrationChecks.run(server.getWorld(0), java.lang.Boolean.getBoolean("projectred.legacy.world.reload"))
+                val world = server.getWorld(0)
+                val reloaded = java.lang.Boolean.getBoolean("projectred.legacy.world.reload")
+                if java.lang.Boolean.getBoolean("projectred.legacy.world.routed") then LegacyRoutedWorldChecks.run(world,reloaded)
+                else LegacyWorldMigrationChecks.run(world,reloaded)
+                val report = s"PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded\n"
                 Files.writeString(Path.of(legacyResult), report)
                 println(report)
             } finally server.initiateShutdown()

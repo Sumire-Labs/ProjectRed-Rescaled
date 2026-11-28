@@ -62,13 +62,17 @@ Invoke-InstalledServer -Properties @("-Dprojectred.smoke.result=$result")
 if (!(Test-Path -LiteralPath $result) -or (Get-Content -LiteralPath $result -Raw).Trim() -ne 'PASS') { throw 'Installed distribution regression checks did not pass' }
 
 if ($VerifyLegacyWorld) {
-    $copy = 'legacy-projectred-' + (New-Guid).ToString('N')
-    Expand-Archive -LiteralPath (Join-Path $repoRoot 'src/test/fixtures/projectred-4.9.4.120-world.zip') -DestinationPath (Join-Path $server $copy)
-    foreach ($reloaded in @('false','true')) {
-        $result = Join-Path $server "$copy-$reloaded.txt"
-        Invoke-InstalledServer -Properties @("-Dprojectred.legacy.world.result=$result", "-Dprojectred.legacy.world.reload=$reloaded") -Arguments @('--world', $copy)
-        if (!(Test-Path -LiteralPath $result) -or (Get-Content -LiteralPath $result -Raw).Trim() -ne "PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded") {
-            throw "Legacy world checks did not pass for $copy (reloaded=$reloaded)"
+    foreach ($fixture in @('world','routed-world')) {
+        $copy = "legacy-$fixture-" + (New-Guid).ToString('N')
+        $routed = $fixture -eq 'routed-world'
+        Expand-Archive -LiteralPath (Join-Path $repoRoot "src/test/fixtures/projectred-4.9.4.120-$fixture.zip") -DestinationPath (Join-Path $server $copy)
+        foreach ($reloaded in @('false','true')) {
+            $result = Join-Path $server "$copy-$reloaded.txt"
+            $properties = @("-Dprojectred.legacy.world.result=$result", "-Dprojectred.legacy.world.reload=$reloaded", "-Dprojectred.legacy.world.routed=$routed")
+            Invoke-InstalledServer -Properties $properties -Arguments @('--world', $copy)
+            if (!(Test-Path -LiteralPath $result) -or (Get-Content -LiteralPath $result -Raw).Trim() -ne "PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded") {
+                throw "Legacy world checks did not pass for $copy (reloaded=$reloaded)"
+            }
         }
     }
 }
