@@ -16,6 +16,7 @@ import net.minecraft.tileentity.TileEntityChest
 import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.{AxisAlignedBB, BlockPos}
 import net.minecraft.world.WorldServer
+import net.minecraft.world.storage.ThreadedFileIOBase
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 
@@ -148,6 +149,9 @@ object PneumaticChecks {
             val entry = near.head
             val edge = near.last
             val sky = new AxisAlignedBB(border.west(4), border.east(4).south(8)).grow(1)
+            def itemEntities = world.getEntitiesWithinAABB(classOf[net.minecraft.entity.item.EntityItem], sky).asScala
+                .filterNot(_.isDead).toVector
+            val existingItems = itemEntities.toSet
             def getTube(pos:BlockPos):PneumaticTubePart = BlockMultipart.getPart(world, pos, 6).asInstanceOf[PneumaticTubePart]
             def cargo(tube:PneumaticTubePart):Option[PneumaticTubePayload] = tube.getPneumaticTransport.getPayloads.headOption
             def until(predicate: => Boolean):Unit = {
@@ -186,11 +190,15 @@ object PneumaticChecks {
             assert(provider.getLoadedChunk(chunkX, chunkZ) == null, "Transport or export loaded a missing chunk")
             assert(cargo(edge).exists(p => p.getProgress == 255 && p.getItemStack.getCount == 13 &&
                 p.getItemStack.getTagCompound == gold.getTagCompound))
-            assert(source.itemStorage.isEmpty && world.getEntitiesWithinAABB(classOf[net.minecraft.entity.item.EntityItem], sky).isEmpty)
+            assert(source.itemStorage.isEmpty, "Waiting cargo returned to the source queue")
+            assert(itemEntities.forall(existingItems.contains), "Waiting cargo was dropped as an entity")
 
+            // Anvil removes the pending entry before it finishes writing the region file.
+            ThreadedFileIOBase.getThreadedIOInstance().waitForFinish()
             assert(provider.loadChunk(chunkX, chunkZ) != null)
             ChunkConnectionUpdates.flush(world)
             val reloaded = (0 to 2).map(x => getTube(border.east(x))).toVector
+            assert(reloaded.forall(_ != null), "The region file did not restore the tubes across the border")
             assert((reloaded.head ne far.head) && cargo(reloaded.head).exists(_.getProgress == 180))
             assert(edge.maskConnectsOut(5) && entry.getGraphNode.getRouteTable.getPathsTo(reloaded.last.getGraphNode).nonEmpty)
             edgeSource.exportBuffer()
@@ -206,8 +214,7 @@ object PneumaticChecks {
             for _ <- 0 until 35 do if !cargo(edge).exists(_.getProgress > 127) then tick(near, 1)
             assert(cargo(edge).exists(_.getProgress > 127))
             world.setBlockToAir(border)
-            val drops = world.getEntitiesWithinAABB(classOf[net.minecraft.entity.item.EntityItem], sky).asScala
-                .filter(e => e.getItem.getTagCompound == cuts.getTagCompound)
+            val drops = itemEntities.filter(e => !existingItems.contains(e) && e.getItem.getTagCompound == cuts.getTagCompound)
             assert(drops.map(_.getItem.getCount).sum == 4 && cargo(edge).isEmpty,
                 "Closing a loaded arm did not release its in-flight cargo exactly once")
             drops.foreach(_.setDead())
