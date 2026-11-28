@@ -823,3 +823,18 @@ before committing. The fixtures exercise milk buckets, plan and manual
 returns, a partially accepted player return, forged missing plan data, exact
 map copying and enlargement, a failed callback, whole-result shift-click,
 and automatic output storage. Existing powered-job and GUI tests also run.
+
+### IC production table geometry
+
+The pinned Plotting, Lithography and Packaging blocks override the occlusion
+shape to 10/16, matching their domed model. The 1.21.1 defaults provide a
+full-cube outline, use it for collision, and derive support from that
+collision shape. The backport uses full-cube selection and collision for
+each variant, solid support on all six faces, and the existing 10/16 mesh.
+The 1.12 renderer keeps these blocks nonopaque.
+
+The dedicated and client tests probe rays and movement boxes in the upper
+6/16 of each table and verify the ProjectRed wire, gate and lamp support
+checks. The client also checks baked model height and sends normal placement
+packets for a rail on top and a Red Alloy Wire on the side of each table.
+The server confirms both placements and the existing GUI checks still run.

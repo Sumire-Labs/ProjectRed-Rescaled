@@ -20,6 +20,7 @@
 
 ### Changed
 
+- Match 1.21.1 selection, collision and attachment support on the three IC production tables.
 - Align Project Bench and Auto Crafter ingredient matching, container returns and crafting output handling with the 1.21.1 reference.
 - Match pneumatic route and round-robin choices on open branches. Keep blocked cargo and machine queues at unloaded chunk boundaries, then resume on reconnection.
 - Match 1.21.1 decorative wall arm heights, post rules, collision boxes and selection outlines.

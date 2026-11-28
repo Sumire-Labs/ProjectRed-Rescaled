@@ -4,19 +4,47 @@ import com.mojang.authlib.GameProfile
 import mrtjp.core.vec.{Point, Size}
 import mrtjp.projectred.ProjectRedFabrication.*
 import mrtjp.projectred.core.PartDefs
+import mrtjp.projectred.core.PRLib
 import mrtjp.projectred.fabrication.*
 import mrtjp.projectred.fabrication.lithography.{ProcessNode, WaferType, YieldCalculator}
-import net.minecraft.init.Items
+import net.minecraft.block.Block
+import net.minecraft.block.state.BlockFaceShape
+import net.minecraft.init.{Blocks, Items}
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.tileentity.TileEntityHopper
 import net.minecraft.util.EnumFacing
-import net.minecraft.util.math.BlockPos
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos, Vec3d}
 import net.minecraft.world.{World, WorldServer}
 import net.minecraftforge.common.util.FakePlayerFactory
 import net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
 
 object FabricationProductionChecks {
+    def checkGeometry(world:World, pos:BlockPos):Unit = {
+        val state = world.getBlockState(pos)
+        assert(state.getBlock == fabricationMachineBlock)
+        val box = Block.FULL_BLOCK_AABB
+        assert(state.getBoundingBox(world,pos) == box && state.getCollisionBoundingBox(world,pos) == box)
+        assert(state.isTopSolid && !state.isOpaqueCube, "The support and visual occlusion must differ")
+        val upper = new AxisAlignedBB(.25,.75,.25,.75,.95,.75).offset(pos)
+        assert(world.getCollisionBoxes(null, upper).contains(box.offset(pos)), "The upper 6/16 must block movement")
+        val center = new Vec3d(pos).add(.5,.875,.5)
+        val sideHit = state.collisionRayTrace(world, pos, center.add(1,0,0), center)
+        val topHit = state.collisionRayTrace(world, pos, center.add(0,1,0), center)
+        assert(sideHit != null && sideHit.sideHit == EnumFacing.EAST && sideHit.hitVec.x == pos.getX + 1D)
+        assert(topHit != null && topHit.sideHit == EnumFacing.UP && topHit.hitVec.y == pos.getY + 1D)
+
+        for face <- EnumFacing.VALUES do {
+            assert(state.getBlockFaceShape(world, pos, face) == BlockFaceShape.SOLID)
+            assert(state.isSideSolid(world,pos,face))
+            assert(PRLib.canPlaceWireOnSide(world,pos,face.getIndex))
+            assert(PRLib.canPlaceGateOnSide(world,pos,face.getIndex))
+            assert(PRLib.canPlaceLight(world,pos,face.getIndex))
+        }
+        assert(Blocks.RAIL.canPlaceBlockAt(world,pos.up()) &&
+            state.getBlock.canPlaceTorchOnTop(state,world,pos))
+    }
+
     def blueprint():ItemStack = {
         val map = new ICTileMapContainer
         map.name = "Production regression"
@@ -61,6 +89,7 @@ object FabricationProductionChecks {
             world.setBlockToAir(pos)
             val state = fabricationMachineBlock.getStateFromMeta(meta)
             world.setBlockState(pos,state,3)
+            checkGeometry(world, pos)
             val table = world.getTileEntity(pos).asInstanceOf[TGuiFabricationMachine]
             val stack = new ItemStack(fabricationMachineBlock, 1, meta)
             player.rotationYaw = 90F

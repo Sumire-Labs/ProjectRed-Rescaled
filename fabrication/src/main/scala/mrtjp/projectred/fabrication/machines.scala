@@ -17,6 +17,7 @@ import codechicken.lib.vec.{Cuboid6, Rotation, Vector3}
 import com.google.common.collect.ImmutableList
 import mrtjp.core.block.*
 import mrtjp.projectred.ProjectRedFabrication
+import net.minecraft.block.Block
 import net.minecraft.block.material.Material
 import net.minecraft.block.state.BlockStateContainer.Builder
 import net.minecraft.block.state.{BlockFaceShape, BlockStateContainer, IBlockState}
@@ -28,7 +29,7 @@ import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.util.math.{BlockPos, RayTraceResult}
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos, RayTraceResult}
 import net.minecraft.util.{EnumFacing, ResourceLocation}
 import net.minecraft.world.{Explosion, IBlockAccess, World}
 import net.minecraftforge.common.ForgeHooks
@@ -50,10 +51,9 @@ import java.util.{List as JList}
   * extended block state like the rotation, since they are per-instance data
   * rather than block metadata.
   *
-  * These are "domed machines": a 10/16-tall box, not a full cube. The side
-  * textures carry 6 rows of transparent padding at the top, so they must be
-  * UV-cropped to v in [6,16] -- exactly what the high version does with
-  * `"uv": [0, 6, 16, 16]` on a 10/16-tall model.
+  * The reference uses a 10/16-tall model and occlusion shape, with full-cube
+  * selection, collision and support. The side textures are UV-cropped to
+  * v in [6,16] like the reference's domed_machine model.
   */
 class BlockFabricationMachine(bakery:IBakery) extends MultiTileBlock(Material.ROCK) with IBakeryProvider
 :
@@ -61,6 +61,27 @@ class BlockFabricationMachine(bakery:IBakery) extends MultiTileBlock(Material.RO
     setHardness(stoneStrength)
     setHarvestLevel("pickaxe", 1)
     setCreativeTab(ProjectRedFabrication.tabFabrication)
+
+    override def isFullCube(state:IBlockState):Boolean = true
+    override def isFullBlock(state:IBlockState):Boolean = true
+    override def isBlockNormalCube(state:IBlockState):Boolean = true
+
+    override def getBlockFaceShape(world:IBlockAccess, state:IBlockState, pos:BlockPos, face:EnumFacing):BlockFaceShape =
+        BlockFaceShape.SOLID
+
+    override def canPlaceTorchOnTop(state:IBlockState, world:IBlockAccess, pos:BlockPos):Boolean = true
+
+    override def getBoundingBox(state:IBlockState, world:IBlockAccess, pos:BlockPos):AxisAlignedBB =
+        Block.FULL_BLOCK_AABB
+
+    override def getCollisionBoundingBox(state:IBlockState, world:IBlockAccess, pos:BlockPos):AxisAlignedBB =
+        Block.FULL_BLOCK_AABB
+
+    override def addCollisionBoxToList(state:IBlockState, world:World, pos:BlockPos, entityBox:AxisAlignedBB,
+                                      boxes:JList[AxisAlignedBB], entity:Entity, actualState:Boolean):Unit = {
+        val bounds = getCollisionBoundingBox(state, world, pos).offset(pos)
+        if bounds.intersects(entityBox) then boxes.add(bounds)
+    }
 
     override def getPlayerRelativeBlockHardness(state:IBlockState, player:EntityPlayer, world:World, pos:BlockPos):Float =
         ForgeHooks.blockStrength(state, player, world, pos)
@@ -98,12 +119,7 @@ object BlockFabricationMachine
     val UNLISTED_CHARGED_PROPERTY = new UnlistedBooleanProperty("charged")
     val UNLISTED_WORKING_PROPERTY = new UnlistedBooleanProperty("working")
 
-    /**
-      * These are 10/16-tall domed machines, so the selection and collision box
-      * stops well short of a full cube. Matches the model and the high
-      * version's `getOcclusionShape`.
-      */
-    val BOUNDS = new Cuboid6(0, 0, 0, 1, 10/16D, 1)
+    val MODEL_BOUNDS = new Cuboid6(0, 0, 0, 1, 10/16D, 1)
 
 abstract class TileFabricationMachine extends MTBlockTile with TTileOrient
 :
@@ -127,13 +143,6 @@ abstract class TileFabricationMachine extends MTBlockTile with TTileOrient
     override def load(tag:NBTTagCompound): Unit =
         orientation = tag.getByte("rot")
 
-    //Not a full cube, so no face is solid. Same treatment as TileICPrinter.
-    override def getBlockFaceShape(side:Int): BlockFaceShape = BlockFaceShape.UNDEFINED
-
-    override def getBlockBounds:Cuboid6 = BlockFabricationMachine.BOUNDS
-
-    override def getCollisionBounds:Cuboid6 = BlockFabricationMachine.BOUNDS
-
 class RenderFabricationTable(spriteFolder:String) extends SimpleBlockRenderer
 :
     import java.lang.{Boolean as JBool, Integer as JInt}
@@ -149,7 +158,7 @@ class RenderFabricationTable(spriteFolder:String) extends SimpleBlockRenderer
       */
     val lowerBoxes =
         val array = new Array[CCModel](4)
-        val box = CCModel.quadModel(24).generateBlock(0, new Cuboid6(0, 0, 0, 1, 10/16D, 1))
+        val box = CCModel.quadModel(24).generateBlock(0, BlockFabricationMachine.MODEL_BOUNDS)
         for r <- 0 until 4 do
             val m = box.copy.apply(Rotation.quarterRotations(r).at(Vector3.center))
             m.computeNormals()
