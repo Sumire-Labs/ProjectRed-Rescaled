@@ -1,4 +1,4 @@
-param([string[]]$GradleArguments = @(), [ValidateRange(1,600)][int]$ServerTimeoutSeconds = 180)
+param([string[]]$GradleArguments = @(), [ValidateRange(1,600)][int]$ServerTimeoutSeconds = 180, [switch]$VerifyLegacyWorld)
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $javaExecutable = if ([string]::IsNullOrWhiteSpace($env:JAVA_HOME)) {
@@ -35,17 +35,15 @@ Get-ChildItem -LiteralPath $resolvedMods -Filter '*.jar' -File | Remove-Item
 Copy-Item (Join-Path $repoRoot 'build/production-smoke/mods/*.jar') $mods
 [IO.File]::WriteAllText((Join-Path $server 'eula.txt'), "eula=true`n")
 [IO.File]::WriteAllText((Join-Path $server 'server.properties'), "server-ip=127.0.0.1`nserver-port=0`nonline-mode=false`nlevel-type=FLAT`ngenerate-structures=false`nview-distance=3`n")
-$result = Join-Path $server 'production-smoke-result.txt'
-if (Test-Path -LiteralPath $result) { Remove-Item -LiteralPath $result }
 $platform = if ($IsWindows) { 'win_args.txt' } else { 'unix_args.txt' }
-Push-Location $server
-try {
+function Invoke-InstalledServer([string[]]$Properties, [string[]]$Arguments = @()) {
     $launch = [System.Diagnostics.ProcessStartInfo]::new()
     $launch.FileName = $javaExecutable
     $launch.WorkingDirectory = $server
     $launch.UseShellExecute = $false
     $launch.CreateNoWindow = $true
-    foreach ($argument in @('-Dfml.queryResult=confirm', '-Dterminal.jline=false', "-Dprojectred.smoke.result=$result", '@user_jvm_args.txt', "@libraries/com/cleanroommc/cleanroom/$loaderVersion/$platform", 'nogui')) {
+    $jvm = @('-Dfml.queryResult=confirm', '-Dterminal.jline=false') + $Properties
+    foreach ($argument in ($jvm + @('@user_jvm_args.txt', "@libraries/com/cleanroommc/cleanroom/$loaderVersion/$platform", 'nogui') + $Arguments)) {
         $launch.ArgumentList.Add($argument)
     }
     $process = [System.Diagnostics.Process]::Start($launch)
@@ -56,5 +54,21 @@ try {
         }
         if ($process.ExitCode -ne 0) { throw "Production smoke server exited with $($process.ExitCode)" }
     } finally { $process.Dispose() }
-} finally { Pop-Location }
+}
+
+$result = Join-Path $server 'production-smoke-result.txt'
+if (Test-Path -LiteralPath $result) { Remove-Item -LiteralPath $result }
+Invoke-InstalledServer -Properties @("-Dprojectred.smoke.result=$result")
 if (!(Test-Path -LiteralPath $result) -or (Get-Content -LiteralPath $result -Raw).Trim() -ne 'PASS') { throw 'Installed distribution regression checks did not pass' }
+
+if ($VerifyLegacyWorld) {
+    $copy = 'legacy-projectred-' + (New-Guid).ToString('N')
+    Expand-Archive -LiteralPath (Join-Path $repoRoot 'src/test/fixtures/projectred-4.9.4.120-world.zip') -DestinationPath (Join-Path $server $copy)
+    foreach ($reloaded in @('false','true')) {
+        $result = Join-Path $server "$copy-$reloaded.txt"
+        Invoke-InstalledServer -Properties @("-Dprojectred.legacy.world.result=$result", "-Dprojectred.legacy.world.reload=$reloaded") -Arguments @('--world', $copy)
+        if (!(Test-Path -LiteralPath $result) -or (Get-Content -LiteralPath $result -Raw).Trim() -ne "PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded") {
+            throw "Legacy world checks did not pass for $copy (reloaded=$reloaded)"
+        }
+    }
+}

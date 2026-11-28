@@ -134,7 +134,27 @@ trait ISELinker
 object ISELinker
 {
     def linkFromMap(map:ISETileMap, logger:ISEStatLogger):SEIntegratedCircuit =
-        SELinker.linkFromMap(map, logger)
+        linkFromMap(map,logger,None)
+
+    private[fabrication] def linkFromMap(map:ISETileMap, logger:ISEStatLogger, legacyTileOrder:Option[Vector[Point]]):SEIntegratedCircuit =
+        SELinker.linkFromMap(map, logger, legacyTileOrder)
+
+    private def scala211TrieOrder(point:Point):Long = {
+        // Scala 2.11 used the two-field product hash without mixing in the class name.
+        import scala.util.hashing.MurmurHash3.{finalizeHash,mix}
+        val hash = finalizeHash(mix(mix(0xcafebabe,point.x),point.y),2)
+        val spread = hash + ~(hash << 9)
+        val mixed = spread ^ (spread >>> 14)
+        val shifted = mixed + (mixed << 4)
+        val trieHash = shifted ^ (shifted >>> 10)
+        // The immutable HashMap walks the five-bit branches from low bits to high bits.
+        var order = 0L
+        for bit <- 0 until 32 by 5 do order = (order << 5) | ((trieHash >>> bit) & 31)
+        order
+    }
+
+    private[fabrication] def inScala211Order[T](entries:Vector[(Point,T)]):Vector[(Point,T)] =
+        if entries.size <= 4 then entries else entries.sortBy((point,_) => scala211TrieOrder(point))
 }
 
 private class SELinker(logger:ISEStatLogger) extends ISELinker
@@ -256,7 +276,7 @@ private class SELinker(logger:ISEStatLogger) extends ISELinker
 
 private object SELinker
 {
-    def linkFromMap(map:ISETileMap, logger:ISEStatLogger):SEIntegratedCircuit =
+    def linkFromMap(map:ISETileMap, logger:ISEStatLogger, legacyTileOrder:Option[Vector[Point]]):SEIntegratedCircuit =
     {
         val linker = new SELinker(logger)
         import linker.*
@@ -276,11 +296,14 @@ private object SELinker
 
         registerIDPool = REG_ONE+1
 
-        val allWires = map.tiles.collect {
-            case ((x, y), w:ISEWireTile) => (Point(x, y), w)
-        }
-        val allGates = map.tiles.collect {
-            case ((x, y), g:ISEGateTile) => (Point(x, y), g)
+        val (allWires,allGates) = legacyTileOrder match {
+            case Some(order) =>
+                val ordered = order.map(p => p -> map.tiles((p.x,p.y)))
+                (ISELinker.inScala211Order(ordered.collect { case (p,w:ISEWireTile) => (p,w) }),
+                    ISELinker.inScala211Order(ordered.collect { case (p,g:ISEGateTile) => (p,g) }))
+            case None =>
+                (map.tiles.collect { case ((x,y),w:ISEWireTile) => (Point(x,y),w) }.toVector,
+                    map.tiles.collect { case ((x,y),g:ISEGateTile) => (Point(x,y),g) }.toVector)
         }
 
         logger.logInfo("Creating wirenets...")

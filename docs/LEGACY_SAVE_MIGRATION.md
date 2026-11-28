@@ -119,8 +119,34 @@ Development server, graphical client and installed Cleanroom server checks pass;
 the installed test omits JEI. Client checks also reject logged task exceptions
 after completion. All 459 currently exposed creative item variants render.
 
-Representative real saves from other historical forks and private capability
-schemas still need validation. The known native inventory schemas are
+### Original 1.12.2 world
+
+The [test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip)
+contains the original level metadata, multipart registry and test region saved
+by Forge 14.23.5.2859 with ProjectRed 4.9.4.120 and Forge Multipart 2.6.2.83.
+A fixture mod placed the parts and set up the three in-progress states using
+the old runtime. The files in the archive are unchanged from that save.
+
+`pwsh -File .github/scripts/production-smoke.ps1 -VerifyLegacyWorld` runs the
+standard installed-server checks, extracts a fresh copy under
+`run/production-smoke` and starts Cleanroom on it twice. The first boot checks
+these states and saves the world. The second boot checks the saved results.
+
+- The IC at (4, 80, 8) resumes at counter value 10 with the increment input
+  held high. Its pending output tick, decrement and subsequent edges are
+  checked. Register allocation uses the saved tile order and Scala 2.11
+  map traversal before the existing conversion checks the imported state.
+- The Pressure Tube at (9, 80, 8) starts with 13 gold ingots at 65% progress.
+  Its Pneumatic Tube replacement delivers the full tagged stack to the east
+  chest once.
+- The frame and chest at (13–14, 80, 8) were saved during a move. The old
+  release saved the destination marker but kept movement direction, progress
+  and rows in memory. On first load, the orphan marker clears and the frame,
+  chest and all seven tagged diamonds stay in their source positions. A fresh
+  eastward movement succeeds and the relocated chest retains its contents.
+
+Saves from other historical forks and private capability schemas still need
+validation. The known native inventory schemas are
 `icprinteritems` and `filtered importeritems`; snapshots retain unrecognized
 fields for recovery. This migration does not establish full 1.21.1 conformance
 for every other machine, recipe or world-generation feature.

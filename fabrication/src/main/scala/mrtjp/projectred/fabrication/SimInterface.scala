@@ -105,7 +105,31 @@ class ICSimEngineContainer extends ISEICDelegate
         if delegate != null then delegate.logDidChange()
     }
 
-    def recompileSimulation(map:ISETileMap): Unit =
+    private var legacyTileOrder = Option.empty[Vector[Point]]
+    private val legacyTileOrderKey = "scala211_tile_order"
+
+    def restoreSimulation(map:ISETileMap, tag:NBTTagCompound):Unit = {
+        val order =
+            if tag.hasKey(legacyTileOrderKey,11) then
+                Some(tag.getIntArray(legacyTileOrderKey).toVector.map(p => Point((p >>> 8) & 255,p & 255)))
+            else if !tag.hasKey("layers",9) then {
+                // This order is the input to the old linker's wire and gate maps.
+                val tiles = tag.getTagList("tiles",10)
+                Some(Vector.tabulate(tiles.tagCount) { i =>
+                    val tile = tiles.getCompoundTagAt(i)
+                    Point(tile.getByte("xpos") & 255,tile.getByte("ypos") & 255)
+                })
+            } else None
+        recompileSimulation(map,order.filter(points =>
+            points.size == map.tiles.size && points.distinct.size == points.size &&
+                points.forall(p => map.tiles.contains((p.x,p.y)))))
+        loadSimState(tag)
+    }
+
+    def recompileSimulation(map:ISETileMap):Unit =
+        recompileSimulation(map,None)
+
+    private def recompileSimulation(map:ISETileMap, savedOrder:Option[Vector[Point]]): Unit =
     {
         logger.clear()
 
@@ -129,7 +153,8 @@ class ICSimEngineContainer extends ISEICDelegate
             }
         }
 
-        simEngine = ISELinker.linkFromMap(map, logger)
+        simEngine = ISELinker.linkFromMap(map, logger, savedOrder)
+        legacyTileOrder = savedOrder
         systemTime = 0
         pushInputRegisters(0xF)
         pushSystemTime()
@@ -152,6 +177,7 @@ class ICSimEngineContainer extends ISEICDelegate
 
         tag.setIntArray("io_state", iostate)
         tag.setLong("sys_time", systemTime)
+        legacyTileOrder.foreach(order => tag.setIntArray(legacyTileOrderKey,order.map(p => p.x << 8 | p.y).toArray))
 
         val registers = simEngine.getRegisterMap
         for i <- 0 until registers.length do {

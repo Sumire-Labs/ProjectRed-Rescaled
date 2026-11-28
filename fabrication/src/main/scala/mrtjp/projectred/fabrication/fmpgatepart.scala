@@ -167,8 +167,7 @@ class ICGateLogic(gate:ICGatePart) extends RedstoneGateLogic[ICGatePart] with TB
                 }
             }
         } else if !modernDisabled then {
-            sim.recompileSimulation(tmap)
-            sim.loadSimState(tag)
+            sim.restoreSimulation(tmap,tag)
         }
 
         val (ri0, ro0, bi0, bo0) = ICGateLogic.unpackIO(tag.getShort("masks"))

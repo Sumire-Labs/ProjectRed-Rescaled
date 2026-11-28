@@ -18,6 +18,16 @@ class ServerSmokeMod {
         if System.getProperty("projectred.client.result") != null then
             Class.forName("mrtjp.projectred.verification.ClientSmokeChecks").getMethod("start").invoke(null)
     @Mod.EventHandler def started(event:FMLServerStartedEvent):Unit = {
+        val legacyResult = System.getProperty("projectred.legacy.world.result")
+        if legacyResult != null then {
+            val server = FMLCommonHandler.instance().getMinecraftServerInstance
+            try {
+                val report = LegacyWorldMigrationChecks.run(server.getWorld(0), java.lang.Boolean.getBoolean("projectred.legacy.world.reload"))
+                Files.writeString(Path.of(legacyResult), report)
+                println(report)
+            } finally server.initiateShutdown()
+            return
+        }
         val result = System.getProperty("projectred.smoke.result")
         if result == null then return
         val server = FMLCommonHandler.instance().getMinecraftServerInstance
