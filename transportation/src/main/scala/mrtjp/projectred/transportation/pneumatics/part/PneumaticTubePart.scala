@@ -3,34 +3,27 @@ package mrtjp.projectred.transportation.pneumatics.part
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.raytracer.CuboidRayTraceResult
 import codechicken.lib.render.CCRenderState
-import codechicken.lib.texture.TextureUtils
 import codechicken.lib.vec.Vector3
 import mrtjp.core.inventory.{InvWrapper, VanillaWrapper}
 import mrtjp.core.item.ItemKey
 import mrtjp.projectred.api.IConnectable
 import mrtjp.projectred.core.{TCenterConnectable, TSwitchPacket}
 import mrtjp.projectred.ProjectRedCore
-import mrtjp.projectred.transportation.{PipeBoxes, PneumaticSounds, PneumaticTubeRenderer, RenderPipe, SubcorePipePart}
+import mrtjp.projectred.transportation.{PneumaticSounds, PneumaticTubeRenderer, RenderPipe, SubcorePipePart}
 import mrtjp.projectred.transportation.pneumatics.{ClientLink, ClientLinkCache, GraphContainer, GraphNode, PneumaticExitPathfinder, PneumaticGraph, PneumaticTransport, PneumaticTransportContainer, PneumaticTransportDevice, PneumaticTransportMode}
-import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.util.{BlockRenderLayer, EnumFacing, EnumHand, ITickable}
+import net.minecraft.util.{EnumFacing, EnumHand, ITickable}
 import net.minecraft.util.text.TextComponentTranslation
-import codechicken.lib.raytracer.CuboidRayTraceResult
 import mrtjp.projectred.core.LegacySaveMigration
-import net.minecraft.util.math.BlockPos
 import net.minecraft.inventory.{IInventory, ISidedInventory}
 import codechicken.multipart.TMultiPart
-import net.minecraft.world.IBlockAccess
 import net.minecraftforge.common.capabilities.ICapabilityProvider
 import net.minecraftforge.items.CapabilityItemHandler
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import net.minecraft.client.Minecraft
 import mrtjp.core.fx.ParticleAction.*
-
-import scala.jdk.CollectionConverters.*
 
 class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart with TCenterConnectable with TSwitchPacket with ITickable with PneumaticTransportContainer with GraphContainer
 :
@@ -42,6 +35,10 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
     private var recovery:NBTTagCompound = null
     private var hasRecovery = false
     private var rerouteAfterLoad = false
+    private var refreshAfterJoin = false
+    private var previousConnections = 0
+    private var previousEndpoints = 0
+    private val previousTubes = new Array[PneumaticTubePart](6)
 
     def loadRecovery(tag:NBTTagCompound):Unit =
         recovery = if tag.hasKey(LegacySaveMigration.Key,10) then tag.getCompoundTag(LegacySaveMigration.Key).copy() else null
@@ -68,7 +65,36 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     override def getPneumaticTransport = transport
     override def getGraphNode = graphNode
+    override def topology = PneumaticGraph.forWorld(world)
     private def neighborLoaded(side:Int):Boolean = world != null && world.isBlockLoaded(posOfStraight(side))
+
+    private def connections:Int = connMap & 0x3F
+
+    private def refreshTopology():Unit =
+        val current = connections
+        var endpoints = 0
+        var changed = previousConnections != current
+        for side <- 0 until 6 do
+            val tube = connectedTube(side)
+            if tube ne previousTubes(side) then
+                previousTubes(side) = tube
+                changed = true
+            if tube == null && hasEndpointOnSide(side) then endpoints |= 1 << side
+        if changed || endpoints != previousEndpoints then graphNode.markLinksChanged()
+
+        val closed = previousConnections & ~current
+        previousConnections = current
+        previousEndpoints = endpoints
+        if closed != 0 then
+            val removed = transport.removePayloadsWhere { payload =>
+                // The 1.12 input field stores travel direction, opposite the inlet.
+                val arm = if payload.isPassedHalfWay then payload.getOutputSide else payload.getInputSide ^ 1
+                if arm < 0 || arm >= 6 || (closed & (1 << arm)) == 0 || !neighborLoaded(arm) then false
+                else
+                    LegacySaveMigration.dropStacks(world, pos, payload.getItemStack)
+                    true
+            }
+            removed.foreach(sendPayloadRemoved)
 
     override def getStraight(side:Int):TMultiPart =
         if neighborLoaded(side) then super.getStraight(side) else null
@@ -87,24 +113,13 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
         connectedTubes > 2
 
     private def hasEndpointOnSide(side:Int):Boolean =
-        if !neighborLoaded(side) || !maskConnects(side) || getStraight(side).isInstanceOf[PneumaticTubePart] then false
-        else
-            world.getTileEntity(posOfStraight(side)) match
-                case device:PneumaticTransportDevice => device.canConnectTube(side ^ 1)
-                case inventory:ISidedInventory => inventory.getSlotsForFace(EnumFacing.VALUES(side ^ 1)).nonEmpty
-                case _:IInventory => true
-                case provider:ICapabilityProvider =>
-                    provider.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.VALUES(side ^ 1))
-                case _ => false
+        canPropagate(side) && !getStraight(side).isInstanceOf[PneumaticTubePart] && discoverStraightOverride(side)
 
     override def onNodeChanged(linksChanged:Boolean, stateChanged:Boolean):Unit =
         ProjectRedCore.log.debug("Pneumatic node changed pos={} server={} linksChanged={} stateChanged={} active={}",
             pos, !world.isRemote, linksChanged, stateChanged, graphNode.isActive)
         if !world.isRemote then
-            if linksChanged then
-                linkCache.setLinks(graphNode.getLinks)
-                linkCache.setActive(graphNode.isActive)
-                sendLinkUpdate()
+            if linksChanged then sendCurrentLinkUpdate()
             else if stateChanged then
                 linkCache.setActive(graphNode.isActive)
                 val out = getWriteStreamOf(13)
@@ -113,10 +128,12 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     override def canPropagate(dir:Int):Boolean = maskConnects(dir) && neighborLoaded(dir)
 
-    override def getNodeTowards(dir:Int):GraphContainer =
-        if !maskConnects(dir) then null
+    override def getNodeTowards(dir:Int):GraphContainer = connectedTube(dir)
+
+    private def connectedTube(dir:Int):PneumaticTubePart =
+        if !maskConnectsOut(dir) then null
         else getStraight(dir) match
-            case tube:PneumaticTubePart => tube
+            case tube:PneumaticTubePart if tube.maskConnectsOut(dir ^ 1) => tube
             case _ => null
 
     override def getPipeType = mrtjp.projectred.transportation.PipeDefs.PNEUMATICTUBE
@@ -161,6 +178,9 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
         case _ => super.read(packet, key)
 
     override def update(): Unit =
+        if !world.isRemote && refreshAfterJoin then
+            refreshAfterJoin = false
+            if updateInward() then onMaskChanged() else refreshTopology()
         if !world.isRemote && rerouteAfterLoad then
             updateInward()
             updateOutward()
@@ -168,8 +188,7 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
             transport.getPayloads.filter(_.getProgress >= 115).foreach(setOutputDirection)
             rerouteAfterLoad = false
             tile.markDirty()
-        if !world.isRemote && transport.getPayloads.nonEmpty then tile.markDirty()
-        transport.tick()
+        if transport.tick() && !world.isRemote then tile.markDirty()
         if !world.isRemote then graphNode.onTick()
 
     @SideOnly(Side.CLIENT)
@@ -185,7 +204,6 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
     override def onRemoved(): Unit =
         if !world.isRemote then
             graphNode.onRemoved()
-            PneumaticGraph.invalidate()
             for payload <- transport.getPayloads.toSeq do
                 val stack = payload.getItemStack
                 if !stack.isEmpty then
@@ -199,37 +217,40 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     override def discoverStraightOverride(side:Int):Boolean =
         if !neighborLoaded(side) then return false
-        val target = world.getTileEntity(posOfStraight(side))
-        target match
-            case _ if getStraight(side).isInstanceOf[PneumaticTubePart] => true
+        world.getTileEntity(posOfStraight(side)) match
             case device:PneumaticTransportDevice => device.canConnectTube(side ^ 1)
             case inventory:ISidedInventory => inventory.getSlotsForFace(EnumFacing.VALUES(side ^ 1)).nonEmpty
             case _:IInventory => true
             case provider:ICapabilityProvider =>
-                provider.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.VALUES(side ^ 1))
+                val handler = provider.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.VALUES(side ^ 1))
+                handler != null && handler.getSlots > 0
             case null => false
 
     override def setOutputDirection(payload:PneumaticTubePayload): Unit =
         if world.isRemote then return
-        val input = payload.getInputSide
-        val exits = (connMap & 0x3F) & ~(1 << (input ^ 1))
-        if exits == 0 then
-            payload.setOutputSide(input ^ 1)
+        val input = payload.getInputSide ^ 1
+        val connected = (0 until 6).foldLeft(0) { (mask, side) =>
+            if (connections & (1 << side)) != 0 && neighborLoaded(side) then mask | (1 << side) else mask
+        }
+        if connected == 0 then
+            payload.resetOutput()
             return
 
-        // In-flight items may return to a backstuff buffer after ordinary destinations fail.
-        val routes = new PneumaticExitPathfinder(this, graphNode.getRouteTable, payload, exits).result()
-        val routeMask = routes.exitDirMask
-        val transitMask = exits & (0 until 6).foldLeft(0) { (mask, side) =>
-            if (exits & (1 << side)) != 0 && getStraight(side).isInstanceOf[PneumaticTubePart] then mask | (1 << side) else mask
-        }
-        // Do not fall back to an endpoint that the pathfinder already rejected
-        // (for example a full inventory). Continue through another tube, or
-        // reverse toward the input if no transit path remains.
-        if routeMask == 0 && transitMask == 0 then
-            payload.setOutputSide(input ^ 1)
-        else
-            payload.setOutputSide(chooseRoundRobin(if routeMask != 0 then routeMask else transitMask))
+        val inbound = if input >= 0 && input < 6 then connected & (1 << input) else 0
+        val exits = connected & ~inbound
+        if Integer.bitCount(connected) == 1 || Integer.bitCount(exits) == 1 then
+            payload.setOutputSide(Integer.numberOfTrailingZeros(if exits != 0 then exits else connected))
+            return
+
+        val table = graphNode.getRouteTable
+        val route = new PneumaticExitPathfinder(this, table, payload, exits).result().exitDirMask
+        // If nothing ahead can take the payload, prefer a reachable return over
+        // an arbitrary branch that can keep it circulating around a loop.
+        val returnRoute = if route == 0 && inbound != 0 then
+            new PneumaticExitPathfinder(this, table, payload, inbound).result().exitDirMask else 0
+        val choices = if route != 0 then route else if returnRoute != 0 then returnRoute else exits
+        payload.setOutputSide(if Integer.bitCount(choices) == 1 then Integer.numberOfTrailingZeros(choices)
+            else chooseRoundRobin(choices))
 
     private def chooseRoundRobin(mask:Int):Int =
         var side = lastRoundRobinDir
@@ -253,19 +274,19 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     override def onPayloadReachedOutput(id:Int, payload:PneumaticTubePayload):Boolean =
         if world.isRemote then return false
+        val previousSide = payload.getOutputSide
+        if previousSide < 0 || previousSide >= 6 then setOutputDirection(payload)
         val side = payload.getOutputSide
-        if side < 0 || side > 5 then
-            payload.setProgress(0)
+        if side < 0 || side >= 6 || !neighborLoaded(side) then
+            if previousSide != side then onPayloadChanged(id, payload)
             return false
-        if !neighborLoaded(side) then
-            bouncePayload(id,payload)
-            return false
+        if !maskConnectsOut(side) then
+            LegacySaveMigration.dropStacks(world, pos, payload.getItemStack)
+            return true
         getStraight(side) match
-            case next:PneumaticTubePart =>
-                if next.insertTransitPayload(side, payload) then true
-                else
-                    bouncePayload(id, payload)
-                    false
+            case next:PneumaticTubePart if next.maskConnectsOut(side ^ 1) =>
+                next.insertTransitPayload(side, payload)
+                true
             case _ =>
                 val target = world.getTileEntity(posOfStraight(side))
                 target match
@@ -278,12 +299,14 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
                                 false
 
     override def onPayloadRemoved(id:Int, payload:PneumaticTubePayload):Unit =
-        if !world.isRemote then
-            tile.markDirty()
-            getWriteStreamOf(11).writeInt(id)
+        if !world.isRemote then sendPayloadRemoved(id)
+
+    private def sendPayloadRemoved(id:Int):Unit =
+        tile.markDirty()
+        getWriteStreamOf(11).writeInt(id)
 
     override def canItemEnterTube(payload:PneumaticTubePayload, side:Int):Boolean =
-        if payload.isCorrupted || !maskConnects(side ^ 1) then false
+        if payload.isCorrupted || side < 0 || side >= 6 || !canPropagate(side ^ 1) then false
         else
             val exits = (connMap & 0x3F) & ~(1 << (side ^ 1))
             if exits == 0 then false
@@ -350,9 +373,8 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
                 linkCache.addedLinksCallback = Some(onLinksAdded)
                 linkCallbacksSetup = true
         else
+            refreshAfterJoin = true
             graphNode.markLinksChanged()
-            graphNode.onTick()
-            sendCurrentLinkUpdate()
 
     override def onWorldSeparate():Unit =
         if world != null && !world.isRemote then graphNode.markLinksChanged()
@@ -371,13 +393,17 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     override def onPartChanged(part:TMultiPart):Unit =
         super.onPartChanged(part)
-        if !world.isRemote then
-            graphNode.markLinksChanged()
+        if !world.isRemote then refreshTopology()
 
     override def onNeighborChanged():Unit =
         super.onNeighborChanged()
-        if !world.isRemote then
-            graphNode.markLinksChanged()
+        if !world.isRemote then refreshTopology()
+
+    override def onMaskChanged():Unit =
+        super.onMaskChanged()
+        if !world.isRemote then refreshTopology()
+
+    override def onChunkConnectionsRefreshed():Unit = refreshTopology()
 
     private def insertTransitPayload(side:Int, payload:PneumaticTubePayload):Boolean =
         payload.resetProgress()
@@ -391,9 +417,6 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
         if !canItemEnterTube(payload, side) then false
         else
             insertTransitPayload(side, payload)
-
-    private def sendLinkUpdate():Unit =
-        sendCurrentLinkUpdate()
 
     @SideOnly(Side.CLIENT)
     private def onLinksAdded(added:Seq[ClientLink]):Unit =

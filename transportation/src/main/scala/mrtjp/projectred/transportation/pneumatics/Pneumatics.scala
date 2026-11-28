@@ -33,21 +33,32 @@ class PneumaticTransport(val container:PneumaticTransportContainer):
         removed.foreach(payloads.remove)
         removed
 
-    def tick(): Unit =
+    def tick():Boolean =
+        val limit = PneumaticTubePayload.MAX_PROGRESS
         val remove = ArrayBuffer[Int]()
+        var progressed = false
         for (id, payload) <- payloads.toVector do
             val before = payload.getProgress
-            payload.incrementProgress()
+            if before < limit then
+                payload.incrementProgress()
+                progressed = true
             val after = payload.getProgress
-            val boundary = PneumaticTubePayload.MAX_PROGRESS / 2 - payload.getSpeed
+            val boundary = limit / 2 - payload.getSpeed
             if before < boundary && after >= boundary then
                 container.setOutputDirection(payload)
                 container.onPayloadChanged(id, payload)
-            if before < PneumaticTubePayload.MAX_PROGRESS && after >= PneumaticTubePayload.MAX_PROGRESS || before >= PneumaticTubePayload.MAX_PROGRESS then
+            if after >= limit then
                 if container.onPayloadReachedOutput(id, payload) then remove += id
-        remove.distinct.foreach { id =>
+                else if payload.getProgress > limit then
+                    // Hold cargo at an unloaded boundary (or until the server's
+                    // handoff packet on the client) without overflowing the progress byte.
+                    payload.setProgress(limit)
+                    progressed = true
+                    container.onPayloadChanged(id, payload)
+        remove.foreach { id =>
             payloads.remove(id).foreach(payload => container.onPayloadRemoved(id, payload))
         }
+        progressed || remove.nonEmpty
 
     def save(tag:NBTTagCompound): Unit =
         val list = new NBTTagList

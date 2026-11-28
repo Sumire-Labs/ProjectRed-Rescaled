@@ -1,7 +1,10 @@
 package mrtjp.projectred.verification
 
 import codechicken.lib.packet.PacketCustom
-import codechicken.multipart.TileMultipart
+import codechicken.multipart.{BlockMultipart, TileMultipart}
+import mrtjp.projectred.ProjectRedExpansion
+import mrtjp.projectred.core.ChunkConnectionUpdates
+import mrtjp.projectred.expansion.TileItemImporter
 import mrtjp.projectred.transportation.{PipeDefs, PressureTube, ResistanceTube}
 import mrtjp.projectred.transportation.pneumatics.*
 import mrtjp.projectred.transportation.pneumatics.part.*
@@ -11,9 +14,10 @@ import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.tileentity.TileEntityChest
 import net.minecraft.util.EnumFacing
-import net.minecraft.util.math.BlockPos
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos}
 import net.minecraft.world.WorldServer
 import scala.collection.mutable
+import scala.jdk.CollectionConverters.*
 
 object PneumaticChecks {
     class Probe extends PneumaticTransportContainer {
@@ -56,6 +60,158 @@ object PneumaticChecks {
             val pipes = (1 to 3).map(x => tube(start.add(x,0,0))).toVector
             pipes.foreach(_.onNeighborChanged())
             (source,pipes,destination)
+        }
+        def importer(pos:BlockPos):TileItemImporter = {
+            touched += pos
+            world.setBlockState(pos, ProjectRedExpansion.machine2.getStateFromMeta(1), 3)
+            val tile = world.getTileEntity(pos).asInstanceOf[TileItemImporter]
+            tile.setSide(EnumFacing.EAST.getIndex)
+            tile
+        }
+        def branded(item:net.minecraft.item.Item, amount:Int, label:String):ItemStack = {
+            val stack = new ItemStack(item, amount)
+            stack.getOrCreateSubCompound("PneumaticChecks").setString("cargo", label)
+            stack
+        }
+        def largeNetwork():Unit = {
+            val base = new BlockPos(-1210, 94, 1660)
+            val source = importer(base)
+            val primary = chest(base.add(49,0,0))
+            val secondary = chest(base.add(49,0,7))
+            val coordinates = (1 to 48).map(_ -> 0) ++ (3 to 48).map(_ -> 7) ++
+                (3 to 45 by 6).flatMap(x => (1 to 6).map(x -> _))
+            val pipes = coordinates.map { (x,z) => (x,z) -> tube(base.add(x,0,z)) }.toMap
+            val entry = pipes(1 -> 0)
+            val mainEnd = pipes(48 -> 0)
+            val branchEnd = pipes(48 -> 7)
+            val routes = entry.getGraphNode.getRouteTable
+            assert(routes.getPathsTo(mainEnd.getGraphNode).head.weight == 47)
+            assert(routes.getPathsTo(branchEnd.getGraphNode).head.weight == 54)
+            assert(routes.routes.size >= 16 && pipes.size > 130)
+            pipes.values.foreach(_.onNeighborChanged())
+            assert(entry.getGraphNode.getRouteTable eq routes, "Non-topological updates rebuilt the large route table")
+
+            def send(stack:ItemStack):Unit = {
+                source.itemStorage.add(stack.copy())
+                source.exportBuffer()
+                assert(source.itemStorage.isEmpty, "Large network did not accept a reachable delivery")
+            }
+            val first = branded(Items.GOLD_INGOT, 7, "main")
+            send(first)
+            tick(pipes.values.toVector, 1450)
+            assert(primary.getStackInSlot(0).getTagCompound == first.getTagCompound &&
+                count(primary, Items.GOLD_INGOT) == 7 && count(secondary, Items.GOLD_INGOT) == 0)
+            val cursor = new NBTTagCompound
+            entry.save(cursor)
+            assert(cursor.getByte("last_dir") == -1, "A deterministic passage advanced the round-robin cursor")
+
+            world.setBlockToAir(base.add(12,0,0))
+            val remaining = coordinates.filterNot(_ == (12 -> 0)).map(pipes).toVector
+            val detour = entry.getGraphNode.getRouteTable
+            assert((detour ne routes) && detour.getPathsTo(mainEnd.getGraphNode).head.weight == 61,
+                "Severing the main branch did not yield the longer route to the same endpoint")
+            val next = branded(Items.IRON_INGOT, 11, "shortest-after-cut")
+            send(next)
+            tick(remaining, 1500)
+            assert(count(secondary, Items.IRON_INGOT) == 11 && count(primary, Items.IRON_INGOT) == 0)
+
+            fill(secondary)
+            val around = branded(Items.DIAMOND, 9, "detour")
+            send(around)
+            tick(remaining, 1650)
+            assert(count(primary, Items.DIAMOND) == 9 && primary.getStackInSlot(1).getTagCompound == around.getTagCompound,
+                "Full secondary endpoint prevented delivery around the broken branch")
+
+            val returned = branded(Items.EMERALD, 5, "backstuff")
+            send(returned)
+            fill(primary)
+            tick(remaining, 3200)
+            val buffer = source.itemStorage.peek
+            assert(buffer != null && source.itemStorage.backlogged && buffer.getItemStack.getCount == 5 &&
+                buffer.getItemStack.getTagCompound == returned.getTagCompound,
+                "Blocked cargo did not return intact through the branched network")
+            assert(remaining.forall(_.getPneumaticTransport.getPayloads.isEmpty))
+            println(s"PROJECTRED_PNEUMATIC_LARGE_PASS: ${pipes.size} tubes, weighted exits, open detour and intact backstuff return")
+        }
+        def chunkChecks():Unit = {
+            val border = new BlockPos(-1408, 98, 1700)
+            val chunkX = border.getX >> 4
+            val chunkZ = border.getZ >> 4
+            val provider = world.getChunkProvider
+            val source = importer(border.west(3))
+            val edgeSource = importer(border.west().south(6))
+            val destination = chest(border.east(3))
+            chest(border.east(3).south(6))
+            val near = Vector(tube(border.west(2)), tube(border.west()))
+            val far = (0 to 2).map(x => tube(border.east(x))).toVector
+            (0 to 2).foreach(x => tube(border.east(x).south(6)))
+            val entry = near.head
+            val edge = near.last
+            val sky = new AxisAlignedBB(border.west(4), border.east(4).south(8)).grow(1)
+            def getTube(pos:BlockPos):PneumaticTubePart = BlockMultipart.getPart(world, pos, 6).asInstanceOf[PneumaticTubePart]
+            def cargo(tube:PneumaticTubePart):Option[PneumaticTubePayload] = tube.getPneumaticTransport.getPayloads.headOption
+            def until(predicate: => Boolean):Unit = {
+                var budget = 100
+                while !predicate && budget > 0 do {
+                    tick(near ++ far, 1)
+                    budget -= 1
+                }
+                assert(predicate, "Cargo did not reach the selected side of the chunk border")
+            }
+            val gold = branded(Items.GOLD_INGOT, 13, "near-boundary")
+            assert(entry.insertPayload(5, new PneumaticTubePayload(gold.copy())))
+            until(cargo(edge).exists(p => p.getProgress > 127 && p.getOutputSide == 5))
+            val diamond = branded(Items.DIAMOND, 3, "on-disk")
+            val onDisk = new PneumaticTubePayload(diamond.copy())
+            onDisk.setSpeed(12)
+            onDisk.setInputSide(5)
+            onDisk.setOutputSide(5)
+            onDisk.setProgress(180)
+            far.head.getPneumaticTransport.addPayload(onDisk)
+            assert(entry.getGraphNode.getRouteTable.getPathsTo(far.last.getGraphNode).nonEmpty)
+            ChunkConnectionUpdates.flush(world)
+
+            provider.queueUnload(provider.getLoadedChunk(chunkX, chunkZ))
+            provider.tick()
+            ChunkConnectionUpdates.flush(world)
+            assert(provider.getLoadedChunk(chunkX, chunkZ) == null)
+            assert(!edge.maskConnectsOut(5) && entry.getGraphNode.getRouteTable.getPathsTo(far.last.getGraphNode).isEmpty)
+            assert(!entry.insertPayload(5, new PneumaticTubePayload(new ItemStack(Items.IRON_INGOT))),
+                "A stale route admitted new cargo into an unloaded chunk")
+            val queued = branded(Items.EMERALD, 2, "queued-across-unload")
+            edgeSource.itemStorage.add(queued.copy())
+            edgeSource.exportBuffer()
+            assert(edgeSource.itemStorage.peek.getItemStack.getTagCompound == queued.getTagCompound)
+            tick(near, 650)
+            assert(provider.getLoadedChunk(chunkX, chunkZ) == null, "Transport or export loaded a missing chunk")
+            assert(cargo(edge).exists(p => p.getProgress == 255 && p.getItemStack.getCount == 13 &&
+                p.getItemStack.getTagCompound == gold.getTagCompound))
+            assert(source.itemStorage.isEmpty && world.getEntitiesWithinAABB(classOf[net.minecraft.entity.item.EntityItem], sky).isEmpty)
+
+            assert(provider.loadChunk(chunkX, chunkZ) != null)
+            ChunkConnectionUpdates.flush(world)
+            val reloaded = (0 to 2).map(x => getTube(border.east(x))).toVector
+            assert((reloaded.head ne far.head) && cargo(reloaded.head).exists(_.getProgress == 180))
+            assert(edge.maskConnectsOut(5) && entry.getGraphNode.getRouteTable.getPathsTo(reloaded.last.getGraphNode).nonEmpty)
+            edgeSource.exportBuffer()
+            assert(edgeSource.itemStorage.isEmpty)
+            tick(near ++ reloaded ++ (0 to 2).map(x => getTube(border.east(x).south(6))), 150)
+            val inv = world.getTileEntity(border.east(3)).asInstanceOf[TileEntityChest]
+            assert(count(inv, Items.GOLD_INGOT) == 13 && count(inv, Items.DIAMOND) == 3 && destination.ne(inv))
+            assert((0 until inv.getSizeInventory).map(inv.getStackInSlot).filterNot(_.isEmpty).map(_.getTagCompound).toSet ==
+                Set(gold.getTagCompound, diamond.getTagCompound))
+
+            val cuts = branded(Items.IRON_INGOT, 4, "severed")
+            assert(entry.insertPayload(5, new PneumaticTubePayload(cuts.copy())))
+            for _ <- 0 until 35 do if !cargo(edge).exists(_.getProgress > 127) then tick(near, 1)
+            assert(cargo(edge).exists(_.getProgress > 127))
+            world.setBlockToAir(border)
+            val drops = world.getEntitiesWithinAABB(classOf[net.minecraft.entity.item.EntityItem], sky).asScala
+                .filter(e => e.getItem.getTagCompound == cuts.getTagCompound)
+            assert(drops.map(_.getItem.getCount).sum == 4 && cargo(edge).isEmpty,
+                "Closing a loaded arm did not release its in-flight cargo exactly once")
+            drops.foreach(_.setDead())
+            println("PROJECTRED_PNEUMATIC_CHUNKS_PASS: disk reload, bounded waits, queued export, live reconnection and loaded-arm drops")
         }
         try {
             val start = new BlockPos(40,80,8)
@@ -176,6 +332,8 @@ object PneumaticChecks {
             val oldPressure = mrtjp.projectred.transportation.TransportationProxy.createPart(PipeDefs.PRESSURETUBE.partname,false)
             val oldResistance = mrtjp.projectred.transportation.TransportationProxy.createPart(PipeDefs.RESISTANCETUBE.partname,false)
             assert(oldPressure.isInstanceOf[PneumaticTubePart] && oldResistance.isInstanceOf[PneumaticTubePart],"Legacy tube aliases did not create modern tubes")
+            largeNetwork()
+            chunkChecks()
         } finally touched.toSeq.reverse.foreach(world.setBlockToAir)
     }
 

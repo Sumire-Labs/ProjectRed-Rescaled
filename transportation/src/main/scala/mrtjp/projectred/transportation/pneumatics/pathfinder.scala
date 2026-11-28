@@ -39,22 +39,13 @@ class PneumaticExitPathfinder(
 
         for side <- 0 until 6 if (dirMask & (1 << side)) != 0 do
             val routes = routeTable.routeIteratorInDirection(side)
-            while routes.hasNext do
-                val route = routes.next()
-                if route.weight > exitWeight then
-                    // Routes in a direction are weight ordered.
-                    while routes.hasNext do routes.next()
-                else
-                    route.end.container match
-                        case tube:PneumaticTubePart =>
-                            var destinationExit = false
-                            for endSide <- 0 until 6 if !destinationExit do
-                                if tube.canItemExitEndpoint(payload, endSide, mode) then destinationExit = true
-                            if destinationExit then
-                                if route.weight < exitWeight then
-                                    exitWeight = route.weight
-                                    exitMask = 0
-                                exitMask |= 1 << side
-                        case _ =>
+            for route <- routes.takeWhile(_.weight <= exitWeight) do
+                route.end.container match
+                    case tube:PneumaticTubePart if (0 until 6).exists(tube.canItemExitEndpoint(payload, _, mode)) =>
+                        if route.weight < exitWeight then
+                            exitWeight = route.weight
+                            exitMask = 0
+                        exitMask |= 1 << side
+                    case _ =>
 
         PneumaticExits(exitMask, exitWeight, Some(mode))

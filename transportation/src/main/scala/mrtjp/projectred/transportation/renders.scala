@@ -149,7 +149,7 @@ object RenderPipe extends IIconRegister
         try {
             for payload <- p.getPneumaticTransport.getPayloads do {
                 val direction = payload.getCurrentSide
-                val progress = (payload.getProgress+payload.getSpeed*frame).toDouble/payload.MAX_PROGRESS
+                val progress = math.min(payload.getProgress+payload.getSpeed*frame, payload.MAX_PROGRESS).toDouble/payload.MAX_PROGRESS
                 var x = pos.x+0.5D
                 var y = pos.y+0.25D
                 var z = pos.z+0.5D

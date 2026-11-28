@@ -1,16 +1,24 @@
 package mrtjp.projectred.transportation.pneumatics
 
 import mrtjp.projectred.ProjectRedCore
+import net.minecraft.world.World
 import scala.collection.mutable
 
-object PneumaticGraph:
+final class PneumaticGraph:
     private var generation = 0L
 
     def currentGeneration:Long = generation
 
     def invalidate():Unit = generation += 1
 
+object PneumaticGraph:
+    private val worlds = new java.util.WeakHashMap[World, PneumaticGraph]
+
+    def forWorld(world:World):PneumaticGraph =
+        worlds.synchronized { worlds.computeIfAbsent(world, _ => new PneumaticGraph) }
+
 trait GraphContainer:
+    def topology:PneumaticGraph
     def getGraphNode:GraphNode
     def canPropagate(dir:Int):Boolean
     def getNodeTowards(dir:Int):GraphContainer
@@ -42,7 +50,6 @@ class GraphLinkPathfinder(startContainer:GraphContainer):
     private class SearchNode(
         val container:GraphContainer,
         val inputDir:Int,
-        val initialDir:Int,
         val weight:Int,
         val path:Vector[Int]
     ):
@@ -60,7 +67,7 @@ class GraphLinkPathfinder(startContainer:GraphContainer):
         if startContainer.canPropagate(dir) then
             val next = startContainer.getNodeTowards(dir)
             if next != null then
-                val node = new SearchNode(next, dir ^ 1, dir, startContainer.getLinkWeight, Vector(dir))
+                val node = new SearchNode(next, dir ^ 1, startContainer.getLinkWeight, Vector(dir))
                 open.enqueue(node)
                 openSet += node
 
@@ -75,8 +82,8 @@ class GraphLinkPathfinder(startContainer:GraphContainer):
                     for dir <- 0 until 6 do
                         if dir != prev.inputDir && prev.container.canPropagate(dir) then
                             val next = prev.container.getNodeTowards(dir)
-                            if next != null then
-                                val node = new SearchNode(next, dir ^ 1, prev.initialDir,
+                            if next != null && (next ne startContainer) then
+                                val node = new SearchNode(next, dir ^ 1,
                                     prev.weight + prev.container.getLinkWeight, prev.path :+ dir)
                                 if !openSet.contains(node) && !closedSet.contains(node) then
                                     open.enqueue(node)
@@ -110,13 +117,14 @@ class GraphNode(val container:GraphContainer):
     def isActive:Boolean = active
 
     def getLinks:Vector[GraphLink] =
-        if linksDirty || linksGeneration != PneumaticGraph.currentGeneration then
+        val generation = container.topology.currentGeneration
+        if linksDirty || linksGeneration != generation then
             val oldLinks = links
             val oldActive = active
             active = container.requiresActiveNode
             val next = if active then new GraphLinkPathfinder(container).result() else Vector.empty
             links = next
-            linksGeneration = PneumaticGraph.currentGeneration
+            linksGeneration = generation
             linksDirty = false
             val linksChanged = oldLinks != next
             val stateChanged = oldActive != active
@@ -126,20 +134,21 @@ class GraphNode(val container:GraphContainer):
         links
 
     def getRouteTable:GraphRouteTable =
-        if routeTable == null || routeGeneration != PneumaticGraph.currentGeneration then
+        val generation = container.topology.currentGeneration
+        if routeTable == null || routeGeneration != generation then
             routeTable = new GraphRoutePathfinder(this).result()
-            routeGeneration = PneumaticGraph.currentGeneration
+            routeGeneration = generation
         routeTable
 
     def getLinksIfPresent:Option[Vector[GraphLink]] =
-        if linksDirty || linksGeneration != PneumaticGraph.currentGeneration then None else Some(links)
+        if linksDirty || linksGeneration != container.topology.currentGeneration then None else Some(links)
 
     def markLinksChanged():Unit =
         if !linksDirty then
             ProjectRedCore.log.debug("Pneumatic graph marked dirty container={}", System.identityHashCode(container))
         linksDirty = true
         routeTable = null
-        PneumaticGraph.invalidate()
+        container.topology.invalidate()
 
     def markRouteTableChanged():Unit =
         routeTable = null
@@ -157,34 +166,37 @@ class GraphRoutePathfinder(start:GraphNode):
             val weightCompare = Integer.compare(a.weight, b.weight)
             if weightCompare != 0 then weightCompare else Integer.compare(a.direction, b.direction)
     )
-    private val best = mutable.HashMap.empty[(GraphNode, Int), Int]
+    // Keep the shortest route per first direction. A shorter route through the
+    // incoming arm must not hide a detour through an eligible exit.
+    private val best = mutable.HashMap.empty[(GraphNode, Int), GraphRoute]
     private val byDestination = mutable.HashMap.empty[GraphNode, mutable.ArrayBuffer[GraphRoute]]
     private val byDirection = mutable.HashMap.empty[Int, mutable.ArrayBuffer[GraphRoute]]
     private val allRoutes = mutable.ArrayBuffer.empty[GraphRoute]
 
-    for link <- start.getLinks do
+    private def offer(from:GraphNode, link:GraphLink, previous:Vector[GraphRouteEdge], cost:Int, direction:Int):Unit =
         val end = link.to.getGraphNode
-        val edge = GraphRouteEdge(start, end, link.direction, link.weight)
-        val route = GraphRoute(start, end, link.weight, Vector(edge))
-        queue.add(route)
+        val weight = cost + link.weight
+        val key = (end, direction)
+        if end != start && best.get(key).forall(_.weight > weight) then
+            val edge = GraphRouteEdge(from, end, link.direction, link.weight)
+            val route = GraphRoute(start, end, weight, previous :+ edge)
+            best(key) = route
+            queue.add(route)
+
+    for link <- start.getLinks do offer(start, link, Vector.empty, 0, link.direction)
 
     def result():GraphRouteTable =
         while !queue.isEmpty do
             val route = queue.poll()
             val key = (route.end, route.direction)
-            if route.end != start && (!best.contains(key) || route.weight < best(key)) then
-                best(key) = route.weight
+            if best.get(key).exists(_ eq route) then
                 allRoutes += route
                 byDestination.getOrElseUpdate(route.end, mutable.ArrayBuffer.empty) += route
                 byDirection.getOrElseUpdate(route.direction, mutable.ArrayBuffer.empty) += route
 
                 for link <- route.end.getLinks do
-                    val next = link.to.getGraphNode
-                    val alreadyVisited = route.edges.exists(edge => edge.from == next || edge.to == next)
-                    if !alreadyVisited then
-                        val edge = GraphRouteEdge(route.end, next, link.direction, link.weight)
-                        queue.add(GraphRoute(route.start, next, route.weight + link.weight, route.edges :+ edge))
+                    offer(route.end, link, route.edges, route.weight, route.direction)
 
-        val destinations = byDestination.view.map { case (node, paths) => node -> paths.toVector.sortBy(_.weight) }.toMap
-        val directions = byDirection.view.map { case (dir, paths) => dir -> paths.toVector.sortBy(_.weight) }.toMap
-        new GraphRouteTable(destinations, directions, allRoutes.toVector.sortBy(_.weight))
+        val destinations = byDestination.view.map { case (node, paths) => node -> paths.toVector }.toMap
+        val directions = byDirection.view.map { case (dir, paths) => dir -> paths.toVector }.toMap
+        new GraphRouteTable(destinations, directions, allRoutes.toVector)

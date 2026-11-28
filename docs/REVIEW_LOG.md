@@ -739,3 +739,35 @@ Server tests cover old metadata, slab halves, stacked walls, four-way joins,
 the torch override, empty corner movement and raycasts. Client tests verify
 model resolution using the actual block state, check the atlas textures and
 compare low-only and mixed-height meshes after a live neighbor update.
+
+### Pneumatic routing and chunk boundaries
+
+The pinned implementation takes a sole connection or outgoing direction
+directly. It advances the round-robin cursor when choosing among several
+directions and tests ordinary destinations before backstuff destinations.
+Those rules now apply to the 1.12 tubes. Full or partially filled inventories
+bounce the remaining stack. A junction can return cargo through its inlet
+when its forward branches lead nowhere usable and a return endpoint is
+reachable.
+
+The route search retains the lightest path per destination and first
+direction. This keeps a detour eligible when the globally shortest route
+starts through the excluded inlet. The queue rejects heavier candidates
+before building their paths. A change to tube connections or endpoint
+availability invalidates the world's topology cache. Ordinary inventory
+updates leave it valid, and capacity remains a live check.
+
+The server batches chunk changes through the existing connection refresh.
+Loaded tubes establish their links after joining. Cargo already committed to
+an unloaded side waits at progress 255 and resumes when its arm returns. The
+device queue also waits if the output chunk is absent. These adapters preserve
+payloads through unloads, including on clients waiting for an update packet.
+Closing an arm in a loaded chunk releases the cargo travelling through that
+arm as in the reference. Neither the route search nor machine export opens
+missing chunks.
+
+The dedicated server tests use a 142-tube ladder with eight cross-links,
+two destinations, a severed primary path, blocked delivery and a tagged
+return. A separate fixture uses the server chunk provider to save, unload and
+reload an actual chunk. It checks a saved payload, a waiting payload, a
+machine's output queue, restored routing and the exact count after a real cut.

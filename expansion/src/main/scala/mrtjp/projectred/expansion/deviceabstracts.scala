@@ -274,9 +274,11 @@ trait TActiveDevice extends TileMachine
         }
     }
 
-    def exportPipe(r:PressurePayload) =
+    def exportPipe(r:PressurePayload):Boolean =
     {
-        BlockMultipart.getPart(getWorld, getPos.offset(EnumFacing.VALUES(side)), 6) match
+        val output = getPos.offset(EnumFacing.VALUES(side))
+        if !getWorld.isBlockLoaded(output) then return false
+        BlockMultipart.getPart(getWorld, output, 6) match
         {
             case pipe:mrtjp.projectred.transportation.pneumatics.PneumaticTransportContainer =>
                 pipe.insertPayload(side,new mrtjp.projectred.transportation.pneumatics.part.PneumaticTubePayload(r.payload.makeStack.copy()))
@@ -298,8 +300,7 @@ trait TActiveDevice extends TileMachine
     def exportEject(r:PressurePayload):Boolean =
     {
         val pos = getPos.offset(EnumFacing.VALUES(side))
-        if getWorld.isBlockLoaded(pos) &&
-                !getWorld.isAirBlock(pos) then return false
+        if !getWorld.isBlockLoaded(pos) || !getWorld.isAirBlock(pos) then return false
 
         WorldLib.centerEject(getWorld, getPos, r.payload.makeStack, side, 0.25D)
         true
