@@ -188,6 +188,14 @@ object ItemPlan
         stack.hasTagCompound && stack.getTagCompound.hasKey("recipe")
     }
 
+    def loadValidPlanInputs(stack:ItemStack):Option[Array[ItemStack]] = {
+        if stack.isEmpty || !stack.getItem.isInstanceOf[ItemPlan] || !hasRecipeInside(stack) then return None
+        val recipe = stack.getTagCompound.getTagList("recipe", 10)
+        if recipe.tagCount() != 10 || new ItemStack(recipe.getCompoundTagAt(9)).isEmpty then return None
+        val inputs = loadPlanInputs(stack)
+        if inputs.exists(!_.isEmpty) then Some(inputs) else None
+    }
+
     def savePlan(stack:ItemStack, inputs:Array[ItemStack], out:ItemStack): Unit =
     {
         assertStackTag(stack)

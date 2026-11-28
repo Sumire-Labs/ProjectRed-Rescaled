@@ -13,7 +13,7 @@ import codechicken.lib.texture.TextureUtils
 import codechicken.lib.vec.Rotation
 import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
 import mrtjp.core.gui.*
-import mrtjp.core.inventory.{ArrayWrapInventory, InvWrapper, TInventory, TInventoryCapablilityTile}
+import mrtjp.core.inventory.{ArrayWrapInventory, InvWrapper, TInventory}
 import mrtjp.core.item.ItemKey
 import mrtjp.core.vec.{Point, Size}
 import mrtjp.projectred.ProjectRedExpansion
@@ -23,18 +23,15 @@ import net.minecraft.client.resources.I18n
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.inventory.*
 import net.minecraft.item.ItemStack
-import net.minecraft.item.crafting.{CraftingManager, IRecipe}
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.util.{EnumFacing, NonNullList, ResourceLocation}
+import net.minecraft.util.{EnumFacing, ResourceLocation}
 import net.minecraft.util.math.BlockPos
 import net.minecraft.world.{IBlockAccess, World}
 import net.minecraftforge.common.property.IExtendedBlockState
-import net.minecraftforge.fml.common.FMLCommonHandler
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
-import net.minecraftforge.items.ItemHandlerHelper
 import org.lwjgl.input.Keyboard
 
-import scala.jdk.CollectionConverters.*
+import scala.util.control.NonFatal
 import scala.language.postfixOps
 
 class TileProjectBench extends TileMachine with TInventory with TSidedMachineItemHandler with TGuiMachine
@@ -127,20 +124,14 @@ class TileProjectBench extends TileMachine with TInventory with TSidedMachineIte
             if craftHelper.recipe != null then
                 craftHelper.loadResultFromRecipe()
         }
-        else {
-            val plan = getStackInSlot(27)
-            if !plan.isEmpty && ItemPlan.hasRecipeInside(plan) then {
-                val inputs = ItemPlan.loadPlanInputs(plan)
-
-                craftHelper.loadInputs(inputs)
-                craftHelper.findRecipeFromInputs(world)
-                if craftHelper.recipe != null then {
-                    isPlanRecipe = true
-                    craftHelper.loadResultFromRecipe()
-                    if world.isRemote then
-                        missingMask = craftHelper.previewMissing(world, (9 until 27).map(getStackInSlot).toArray)
-                }
-            }
+        else ItemPlan.loadValidPlanInputs(getStackInSlot(27)).foreach { inputs =>
+            craftHelper.loadInputs(inputs)
+            craftHelper.findRecipeFromInputs(world)
+            isPlanRecipe = true
+            craftHelper.loadResultFromRecipe()
+            if world.isRemote && !craftHelper.invResult.getStackInSlot(0).isEmpty then
+                missingMask = craftHelper.prepare(world, (9 until 27).map(getStackInSlot).toArray,
+                    includeRemainders = false).missing
         }
     }
 
@@ -149,7 +140,7 @@ class TileProjectBench extends TileMachine with TInventory with TSidedMachineIte
         updateRecipeIfNeeded()
 
         if craftHelper.recipe != null && !isPlanRecipe then {
-            val out = craftHelper.recipe.getCraftingResult(craftHelper.invCrafting)
+            val out = craftHelper.invResult.getStackInSlot(0)
             if !out.isEmpty then {
                 val stack = getStackInSlot(27)
                 if !stack.isEmpty && stack.getItem.isInstanceOf[ItemPlan] then {
@@ -212,203 +203,72 @@ class TileProjectBench extends TileMachine with TInventory with TSidedMachineIte
     override def createContainer(player: EntityPlayer): ContainerProjectBench = new ContainerProjectBench(player, this)
 }
 
-class CraftingResultTestHelper
-{
-    var recipe:IRecipe = null
-    val invCrafting = new InventoryCrafting(new NodeContainer, 3, 3)
-    val invResult = new InventoryCraftResult
-    private var storage:Array[ItemStack] = null
-
-    def clear(): Unit =
-    {
-        recipe = null
-        for i <- 0 until 9 do
-            invCrafting.setInventorySlotContents(i, ItemStack.EMPTY)
-        invResult.setInventorySlotContents(0, ItemStack.EMPTY)
-        storage = null
-    }
-
-    def setRecipe(r:IRecipe): Unit =
-    {
-        recipe = r
-    }
-
-    def findRecipeFromInputs(w:World): Unit =
-    {
-        val recipes = CraftingManager.REGISTRY.iterator
-        recipe = recipes.asScala.find(_.matches(invCrafting, w)).orNull
-    }
-
-    def loadResultFromRecipe(): Unit =
-    {
-        if recipe != null then
-            invResult.setInventorySlotContents(0, recipe.getCraftingResult(invCrafting))
-    }
-
-    def loadInputs(inputs:Array[ItemStack]): Unit =
-    {
-        for i <- 0 until 9 do
-            invCrafting.setInventorySlotContents(i, inputs(i).copy)
-    }
-
-    def loadStorage(storage:Array[ItemStack], copy:Boolean): Unit =
-    {
-        this.storage = new Array[ItemStack](storage.length)
-        for i <- storage.indices do {
-            val s = storage(i)
-            this.storage(i) = if copy then s.copy else s
-        }
-    }
-
-    def consumeAndCraft(w:World):(ItemStack, NonNullList[ItemStack]) =
-    {
-        if recipe == null || storage == null then return (ItemStack.EMPTY, null)
-        val rollback = snapshotForRollback()
-        var committed = false
-        try {
-            if !recipe.matches(invCrafting, w) then return (ItemStack.EMPTY, null)
-            val result = recipe.getCraftingResult(invCrafting)
-            if result.isEmpty then return (ItemStack.EMPTY, null)
-
-            if consumeIngredients(w, result) != 0 then return (ItemStack.EMPTY, null)
-            val remaining = recipe.getRemainingItems(invCrafting)
-            committed = true
-            (result, remaining)
-        } finally {
-            if !committed then rollback()
-        }
-    }
-
-    private def consumeIngredients(world:World, result:ItemStack): Int = {
-        var missing = 0
-        for i <- 0 until 9 do {
-            val previous = invCrafting.getStackInSlot(i)
-            if !previous.isEmpty && !eatIngredient(0, input => {
-                // Use the selected stack's actual wear and NBT for crafting remainders.
-                invCrafting.setInventorySlotContents(i, input.copy())
-                val matches = recipe.matches(invCrafting, world) &&
-                    ItemStack.areItemStacksEqual(recipe.getCraftingResult(invCrafting), result)
-                if !matches then invCrafting.setInventorySlotContents(i, previous)
-                matches
-            }) then missing |= 1 << i
-        }
-        missing
-    }
-
-    private[expansion] def previewMissing(world:World, ingredients:Array[ItemStack]): Int = {
-        val previousStorage = storage
-        loadStorage(ingredients, copy = true)
-        val rollback = snapshotForRollback()
-        try consumeIngredients(world, invResult.getStackInSlot(0))
-        finally {
-            rollback()
-            storage = previousStorage
-        }
-    }
-
-    private def snapshotForRollback():() => Unit = {
-        val original = storage.clone()
-        val counts = original.map(_.getCount)
-        val inputs = Array.tabulate(9)(i => invCrafting.getStackInSlot(i).copy())
-        () => {
-            storage = original
-            for i <- original.indices do original(i).setCount(counts(i))
-            for i <- inputs.indices do invCrafting.setInventorySlotContents(i, inputs(i))
-        }
-    }
-
-    private def eatIngredient(startIdx:Int, matchFunc:ItemStack => Boolean):Boolean =
-    {
-        if storage.isEmpty then return false
-        var i = startIdx
-        def increment() = {
-            i = (i + 1) % storage.length; i
-        }
-        var consumed = false
-        while !consumed && ({
-            val stack2 = storage(i)
-            if !stack2.isEmpty && matchFunc(stack2) && stack2.getCount >= 1 then {
-                stack2.shrink(1)
-                consumed = true
-            }
-            increment() != startIdx
-        }) do ()
-        consumed
-    }
-
-    def consumeAndCraftToStorage(w:World, slotLimit:Int):Boolean =
-    {
-        if recipe == null || storage == null then return false
-        val rollback = snapshotForRollback()
-        var committed = false
-        try {
-            val (result, remaining) = consumeAndCraft(w)
-            if result.isEmpty then return false
-            val wr = InvWrapper.wrapInternal(new ArrayWrapInventory(storage, "", slotLimit))
-            committed = (Seq(result) ++ remaining.asScala.filter(!_.isEmpty)).forall { stack =>
-                wr.injectItem(ItemKey.get(stack), stack.getCount) >= stack.getCount
-            }
-            committed
-        } finally {
-            if !committed then rollback()
-        }
-    }
-
-    def unloadStorage(inv:IInventory, idxToSlot:Int => Int): Unit =
-    {
-        for i <- storage.indices do
-            inv.setInventorySlotContents(idxToSlot(i), storage(i))
-    }
-}
+private[expansion] case class BenchCraft(attempt:MachineCraft, order:IndexedSeq[Int], fromPlan:Boolean)
 
 class SlotProjectCrafting(player: EntityPlayer, tile: TileProjectBench, idx: Int, x: Int, y: Int)
     extends SlotCrafting(player, tile.craftHelper.invCrafting, tile.craftHelper.invResult, idx, x, y) with TSlot3 {
 
-    override def canTakeStack(player: EntityPlayer): Boolean = {
+    private var pending:Option[BenchCraft] = None
+
+    private[expansion] def prepareCraft(player:EntityPlayer):Option[BenchCraft] = {
         tile.updateRecipeIfNeeded()
-        if tile.isPlanRecipe then {
-            val storage = (9 until 27).map {tile.getStackInSlot}.toArray
-
-            return tile.craftHelper.previewMissing(player.world, storage) == 0 &&
-                !tile.craftHelper.invResult.getStackInSlot(0).isEmpty
+        val displayed = getStack
+        if displayed.isEmpty || !canRemoveDelegate() then return None
+        val fromPlan = tile.isPlanRecipe
+        val storageSlots = 9 until 27
+        val order = if fromPlan then storageSlots else storageSlots ++ (0 until 9)
+        try {
+            val attempt = tile.craftHelper.prepare(player.world, order.map(tile.getStackInSlot).toArray, player)
+            Option.when(attempt.canCraft && ItemStack.areItemStacksEqual(displayed, attempt.output) &&
+                displayed.areCapsCompatible(attempt.output))(BenchCraft(attempt, order, fromPlan))
+        } catch {
+            case NonFatal(error) =>
+                mrtjp.projectred.ProjectRedCore.log.warn(s"Project Bench recipe failed at ${tile.getPos}", error)
+                None
         }
-
-        //copied from super for obfuscation bug
-        canRemoveDelegate()
     }
 
-    override def onTake(player:EntityPlayer, stack:ItemStack): ItemStack =
-    {
-        val order = (9 until 27) ++ (0 until 9)
-        val storage = order.map {tile.getStackInSlot}.toArray
+    override def canTakeStack(player:EntityPlayer):Boolean = {
+        pending = prepareCraft(player)
+        pending.nonEmpty
+    }
 
-        tile.craftHelper.loadStorage(storage, copy = true)
-        val (_, rem) = tile.craftHelper.consumeAndCraft(player.world)
-        tile.craftHelper.unloadStorage(tile, order.apply)
+    override def onTake(player:EntityPlayer, stack:ItemStack):ItemStack = {
+        val prepared = pending
+        pending = None
+        prepared.foreach(finishCraft(player, stack, _, shifted = false))
+        stack
+    }
 
-        FMLCommonHandler.instance().firePlayerCraftingEvent(player, stack, tile.craftHelper.invCrafting)
-        onCrafting(stack)
+    private[expansion] def finishCraft(player:EntityPlayer, stack:ItemStack, craft:BenchCraft,
+                                      shifted:Boolean, deliver:() => Unit = () => ()):Unit = {
+        val attempt = craft.attempt
+        MachineCrafting.publish(tile, craft.order, attempt.storage)
+        // SlotCrafting fires Forge's event with the selected inputs. It can
+        // also change the result stack, for example when a map is enlarged.
+        tile.craftHelper.loadInputs(Array.tabulate(9)(attempt.inputs.getStackInSlot))
+        try {
+            if shifted then onCrafting(stack, stack.getCount) else onCrafting(stack)
+        } catch {
+            case NonFatal(error) =>
+                mrtjp.projectred.ProjectRedCore.log.warn(s"Project Bench crafting callback failed at ${tile.getPos}", error)
+        }
+        deliver()
 
-        for i <- 0 until 9 do {
-            val istack = tile.getStackInSlot(i)
-            val rstack = rem.get(i)
-            if !rstack.isEmpty then {
-                if !tile.isPlanRecipe && istack.isEmpty then {
-                    tile.setInventorySlotContents(i, rstack)
-                } else if !addToStorageSlots(rstack) && !player.inventory.addItemStackToInventory(rstack) then
-                    player.dropItem(rstack, false)
+        for slot <- 0 until 9 do {
+            val remaining = attempt.remaining.get(slot)
+            if !remaining.isEmpty then {
+                if !craft.fromPlan && tile.getStackInSlot(slot).isEmpty then
+                    tile.setInventorySlotContents(slot, remaining)
+                else {
+                    MachineCrafting.insert(tile, 26 to 9 by -1, remaining)
+                    if !remaining.isEmpty then player.inventory.addItemStackToInventory(remaining)
+                    if !remaining.isEmpty then player.dropItem(remaining, false)
+                }
             }
         }
 
-        def addToStorageSlots(stack:ItemStack):Boolean = {
-            val w = InvWrapper.wrapInternal(tile, 9 until 27)
-            val item = ItemKey.get(stack)
-            stack.shrink(w.injectItem(item, stack.getCount))
-            stack.isEmpty
-        }
-
         tile.updateRecipe()
-        stack
     }
 
     //Following 3 methods copy-pasted from TSlot3 for obfuscation issues
@@ -458,10 +318,31 @@ class ContainerProjectBench(player: EntityPlayer, private[expansion] val bench: 
         (slot.inventory ne tile.craftHelper.invResult) && super.canMergeSlot(stack, slot)
 
     override def transferStackInSlot(player:EntityPlayer, i:Int):ItemStack = {
-        if i == 28 && !getSlot(28).canTakeStack(player) then
-            ItemStack.EMPTY
-        else
-            super.transferStackInSlot(player, i)
+        if i != 28 then return super.transferStackInSlot(player, i)
+        val slot = getSlot(i).asInstanceOf[SlotProjectCrafting]
+        slot.prepareCraft(player) match {
+            case Some(craft) =>
+                val output = craft.attempt.output
+                val left = output.copy()
+                val playerOrder = (8 to 0 by -1) ++ (35 to 9 by -1)
+                val carried = playerOrder.map(i => player.inventory.getStackInSlot(i).copy()).toArray
+                val simulatedPlayer = new ArrayWrapInventory(carried, "", player.inventory.getInventoryStackLimit)
+                MachineCrafting.insert(simulatedPlayer, carried.indices, left)
+                val simulatedBench = new ArrayWrapInventory(craft.attempt.storage.take(18).map(_.copy()),
+                    "", tile.getInventoryStackLimit)
+                MachineCrafting.insert(simulatedBench, 17 to 0 by -1, left)
+                if !left.isEmpty then return ItemStack.EMPTY
+
+                slot.finishCraft(player, output, craft, shifted = true, deliver = () => {
+                    val remainder = output.copy()
+                    MachineCrafting.insert(player.inventory, playerOrder, remainder)
+                    MachineCrafting.insert(tile, 26 to 9 by -1, remainder)
+                    // A recipe callback can change the item or data after capacity was checked.
+                    if !remainder.isEmpty then player.dropItem(remainder, false)
+                })
+                output
+            case None => ItemStack.EMPTY
+        }
     }
 
     override def doMerge(stack: ItemStack, from: Int): Boolean = {
@@ -484,23 +365,6 @@ class ContainerProjectBench(player: EntityPlayer, private[expansion] val bench: 
         {
             if tryMergeItemStack(stack, 9, 27, true) then return true //merge to storage
             if tryMergeItemStack(stack, 29, 65, false) then return true //merge to inventory)
-        }
-        else if from == 28 then //output slot
-        {
-            // Check capacity before transferring a recipe result that cannot be split across crafts.
-            val destinations = (29 until 65) ++ (9 until 27)
-            val capacity = destinations.iterator.map { index =>
-                val slot = getSlot(index)
-                val present = slot.getStack
-                if !slot.isItemValid(stack) then 0
-                else if present.isEmpty || (stack.isStackable && ItemHandlerHelper.canItemStacksStack(present, stack)) then
-                    math.max(0, math.min(slot.getSlotStackLimit, stack.getMaxStackSize) - present.getCount)
-                else 0
-            }.sum
-            if capacity < stack.getCount then return false
-            tryMergeItemStack(stack, 29, 65, true)
-            if !stack.isEmpty then tryMergeItemStack(stack, 9, 27, true)
-            return stack.isEmpty
         }
         else if 29 until 65 contains from then //player inventory
         {

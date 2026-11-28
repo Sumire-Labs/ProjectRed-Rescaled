@@ -20,6 +20,7 @@
 
 ### Changed
 
+- Align Project Bench and Auto Crafter ingredient matching, container returns and crafting output handling with the 1.21.1 reference.
 - Match pneumatic route and round-robin choices on open branches. Keep blocked cargo and machine queues at unloaded chunk boundaries, then resume on reconnection.
 - Match 1.21.1 decorative wall arm heights, post rules, collision boxes and selection outlines.
 - Use the 1.21.1 solid Workbench gate and wire models, including I/O mode controls, live signals, pointers and translucent placement previews.

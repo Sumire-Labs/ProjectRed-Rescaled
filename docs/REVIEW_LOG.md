@@ -792,3 +792,34 @@ The dedicated smoke test uses the survival harvest path, tests both pickaxe
 tiers and Silk Touch with the legacy ore metadata, samples the Fortune formula,
 crafts both directions and completes furnace runs. The client checks the two
 world models and block atlas sprites and renders all four item models.
+
+### Project Bench and Auto Crafter recipes
+
+The pinned helper searches storage first, then the manual crafting grid.
+Plans supply a template only. The backport requires the same ingredient item
+and maps 1.12 item subtypes to their distinct 1.21.1 equivalents. A substitute
+must still assemble the exact displayed stack, including its count and data.
+This preserves the identity of results such as copied maps. Plans must have
+the expected slot list, a nonempty input and a saved output.
+
+The craft uses a copied inventory until inputs and outputs are verified.
+Remainder callbacks see the selected ingredient stacks and the crafting
+player, and the previous Forge crafting context is restored afterwards.
+Manual crafts return containers to the corresponding empty grid slot, then
+reverse-order storage, the player inventory and finally the ground. Plan
+crafts use the latter three destinations. A partially accepted return is
+dropped after the inventory has taken its share.
+
+The output slot prepares the craft before it can transfer the result. A
+failed remainder callback leaves the ingredients and player inventory intact.
+Shift-click tests capacity after the ingredients are consumed and keeps a
+whole recipe result together across the player and storage slots. The
+crafting hook receives the selected ingredients once, and the delivered
+stack reflects changes made by that hook, such as a map's new scale.
+
+Auto Crafter checks its recipe and room for output plus all remaining items
+when the inventory or selected plan changes. It rechecks both at completion
+before committing. The fixtures exercise milk buckets, plan and manual
+returns, a partially accepted player return, forged missing plan data, exact
+map copying and enlargement, a failed callback, whole-result shift-click,
+and automatic output storage. Existing powered-job and GUI tests also run.

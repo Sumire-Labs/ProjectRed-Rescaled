@@ -40,6 +40,7 @@ class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory w
     def visualState:Int = if !isCharged then 0 else if isWorking then 2 else 1
 
     private var recipeNeedsRefresh = true
+    private var canStoreCraft = false
     val craftHelper = new CraftingResultTestHelper
 
     override def save(tag:NBTTagCompound): Unit =
@@ -153,13 +154,13 @@ class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory w
     }
 
     private def canStartOrContinueWork:Boolean = {
-        if recipeNeedsRefresh then { refreshRecipe(); recipeNeedsRefresh = false }
-        val possible = if craftHelper.recipe == null then false else {
-            craftHelper.loadStorage((9 until 27).map(getStackInSlot).toArray,true)
-            craftHelper.consumeAndCraftToStorage(world,64)
+        if recipeNeedsRefresh then {
+            recipeNeedsRefresh = false
+            refreshRecipe()
+            canStoreCraft = prepareCraft().nonEmpty
         }
-        if !possible then idleTicksOnPlan += 1
-        possible
+        if !canStoreCraft then idleTicksOnPlan += 1
+        canStoreCraft
     }
 
     def cyclePlanSlot(): Unit =
@@ -174,10 +175,7 @@ class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory w
     {
         craftHelper.clear()
 
-        val plan = getStackInSlot(planSlot)
-        if !plan.isEmpty && ItemPlan.hasRecipeInside(plan) then {
-            val inputs = ItemPlan.loadPlanInputs(plan)
-
+        ItemPlan.loadValidPlanInputs(getStackInSlot(planSlot)).foreach { inputs =>
             craftHelper.loadInputs(inputs)
             craftHelper.findRecipeFromInputs(world)
         }
@@ -189,22 +187,29 @@ class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory w
         recipeNeedsRefresh = true
     }
 
-    def tryCraft():Boolean =
-    {
-        if recipeNeedsRefresh then {
-            refreshRecipe()
-            recipeNeedsRefresh = false
+    private def prepareCraft():Option[MachineCraft] = {
+        if craftHelper.recipe == null then return None
+        try {
+            val attempt = craftHelper.prepare(world, (9 until 27).map(getStackInSlot).toArray)
+            Option.when(attempt.storeResults(getInventoryStackLimit))(attempt)
+        } catch {
+            case scala.util.control.NonFatal(error) =>
+                mrtjp.projectred.ProjectRedCore.log.warn(s"Auto Crafter recipe failed at ${getPos}", error)
+                None
         }
+    }
 
-        if craftHelper.recipe != null then {
-            craftHelper.loadStorage((9 until 27).map(getStackInSlot).toArray, true)
-            if craftHelper.consumeAndCraftToStorage(world, 64) then {
-                craftHelper.unloadStorage(this, {_ + 9})
-                return true
-            }
+    def tryCraft():Boolean = {
+        // Revalidate the live plan, inputs and output room at the completion tick.
+        refreshRecipe()
+        prepareCraft() match {
+            case Some(attempt) =>
+                MachineCrafting.publish(this, 9 until 27, attempt.storage)
+                true
+            case None =>
+                canStoreCraft = false
+                false
         }
-
-        false
     }
 
     override def onBlockRemoval(): Unit =
