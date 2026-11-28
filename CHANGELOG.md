@@ -19,6 +19,7 @@
 
 ### Changed
 
+- Match 1.21.1 decorative wall arm heights, post rules, collision boxes and selection outlines.
 - Use the 1.21.1 solid Workbench gate and wire models, including I/O mode controls, live signals, pointers and translucent placement previews.
 - Match 1.21.1 placement, breaking properties, inventory boundaries and shift-click routes for the three IC production tables.
 - Match Illumar Lamp redstone delays and map colors. Reserve the center multipart slot for fixtures, lanterns, cage lights and fallout lights.

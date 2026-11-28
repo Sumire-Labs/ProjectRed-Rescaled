@@ -712,3 +712,30 @@ their existing sprite rendering.
 Native client checks cover all 24 gate and I/O models, the two insulated
 wire states, drag placement and the elbow geometry of a wire path. The I/O
 and Counter checks use mouse events against the actual interaction zones.
+
+### Decorative wall geometry
+
+The pinned ProjectRed models use the vanilla 1.21.1 wall components. The
+matching client jar's wall rules use the bottom collision face of the block
+above. Each arm independently tests a narrow region from its edge to just
+past the center. The selection height is 14/16 for low arms and one block for
+tall arms and posts. Collision height is 1.5 blocks for every arm and post.
+
+A post can carry down from a wall above, stand at an isolated or asymmetric
+junction, or be raised by the upper center footprint or a post-override block.
+An opposing tall pair suppresses the latter checks. In 1.12 the wall derives
+these shapes from the neighborhood. The registry and metadata still identify
+the stone variant. The client model uses separate arm and post pieces, and
+the selection outline follows the union of the selection boxes. A client
+block update also invalidates the affected sections of stacked walls.
+
+The wall joins panes using Forge's reciprocal connection hook. It still joins
+1.12 walls and correctly oriented gates. Vanilla torches, banners, signs,
+tripwire and pressure plates provide the post-override behavior available in
+1.12. Neighbor access that offers only a single collision bound uses that
+bound; the world and standard chunk render cache use the full list of boxes.
+
+Server tests cover old metadata, slab halves, stacked walls, four-way joins,
+the torch override, empty corner movement and raycasts. Client tests verify
+model resolution using the actual block state, check the atlas textures and
+compare low-only and mixed-height meshes after a live neighbor update.

@@ -5,6 +5,7 @@ import java.util.Random
 
 import codechicken.lib.block.property.PropertyString
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
+import codechicken.lib.model.bakery.{IBakeryProvider, ModelBakery}
 import codechicken.lib.vec.{Cuboid6, Vector3}
 import mrtjp.core.block.*
 import mrtjp.core.math.MathLib
@@ -14,17 +15,20 @@ import mrtjp.projectred.core.PartDefs
 import mrtjp.projectred.exploration.BlockProperties.*
 import net.minecraft.block.material.Material
 import net.minecraft.block.state.{BlockStateContainer, IBlockState}
-import net.minecraft.block.{Block, BlockFenceGate, BlockWall, SoundType}
+import net.minecraft.block.{Block, BlockFenceGate, BlockPane, BlockWall, SoundType}
+import net.minecraft.client.particle.ParticleManager
 import net.minecraft.creativetab.CreativeTabs
 import net.minecraft.entity.Entity
 import net.minecraft.init.Blocks
 import net.minecraft.item.{Item, ItemBlock, ItemStack}
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.util.{EnumFacing, NonNullList}
-import net.minecraft.util.math.{AxisAlignedBB, BlockPos}
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos, RayTraceResult, Vec3d}
 import net.minecraft.world.{Explosion, IBlockAccess, World}
 import net.minecraftforge.common.EnumPlantType
+import net.minecraftforge.common.property.{ExtendedBlockState, IExtendedBlockState, IUnlistedProperty}
 import net.minecraftforge.fml.common.registry.GameRegistry
+import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 import scala.collection.mutable.ListBuffer
 
@@ -194,7 +198,7 @@ object DecorativeStoneDefs extends BlockDefinition
     }
 }
 
-class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimplePropertyString
+class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimplePropertyString with IBakeryProvider
 {
     import net.minecraft.block.BlockWall.*
     import java.lang.{Boolean  as JBool}
@@ -218,18 +222,32 @@ class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimpleProp
             list.add(new ItemStack(ProjectRedExploration.blockDecorativeWall, 1, s.meta))
     }
 
-    override def getBoundingBox(state: IBlockState, source: IBlockAccess, pos: BlockPos): AxisAlignedBB = WALL_AABB_BY_INDEX(getAABBIndex(getActualState(state, source, pos)))
+    private[projectred] def shapeAt(world:IBlockAccess, pos:BlockPos):DecorativeWallShape =
+        DecorativeWallShape.at(world, pos)
 
-    override def getCollisionBoundingBox(blockState: IBlockState, worldIn: IBlockAccess, pos: BlockPos): AxisAlignedBB = WALL_CLIP_AABB_BY_INDEX(getAABBIndex(getActualState(blockState, worldIn, pos)))
+    override def getBoundingBox(state:IBlockState, world:IBlockAccess, pos:BlockPos):AxisAlignedBB =
+        shapeAt(world, pos).outlineBounds
 
+    override def getCollisionBoundingBox(state:IBlockState, world:IBlockAccess, pos:BlockPos):AxisAlignedBB =
+        shapeAt(world, pos).collisionBounds
 
-    private def getAABBIndex(state: IBlockState) = {
-        var i = 0
-        if state.getValue(NORTH).booleanValue then i |= 1 << EnumFacing.NORTH.getHorizontalIndex
-        if state.getValue(EAST).booleanValue then i |= 1 << EnumFacing.EAST.getHorizontalIndex
-        if state.getValue(SOUTH).booleanValue then i |= 1 << EnumFacing.SOUTH.getHorizontalIndex
-        if state.getValue(WEST).booleanValue then i |= 1 << EnumFacing.WEST.getHorizontalIndex
-        i
+    override def addCollisionBoxToList(state:IBlockState, world:World, pos:BlockPos, query:AxisAlignedBB,
+                                       boxes:util.List[AxisAlignedBB], entity:Entity, actual:Boolean):Unit =
+        for box <- shapeAt(world, pos).collisionBoxes do {
+            val bounds = box.offset(pos)
+            if bounds.intersects(query) then boxes.add(bounds)
+        }
+
+    override def collisionRayTrace(state:IBlockState, world:World, pos:BlockPos, start:Vec3d, end:Vec3d):RayTraceResult = {
+        val shape = shapeAt(world, pos)
+        val delta = end.subtract(start)
+        if delta.lengthSquared() < 1E-7 then return null
+        val inside = start.add(delta.scale(.001))
+        val local = inside.subtract(pos.getX, pos.getY, pos.getZ)
+        if shape.outlineBoxes.exists(_.contains(local)) then
+            return new RayTraceResult(inside, EnumFacing.getFacingFromVector(delta.x.toFloat, delta.y.toFloat, delta.z.toFloat).getOpposite, pos)
+        shape.outlineBoxes.iterator.map(box => rayTrace(pos, start, end, box)).filter(_ != null)
+            .minByOption(_.hitVec.squareDistanceTo(start)).orNull
     }
 
     // Retained for callers of the legacy helper; actual connections use vanilla's sided rules.
@@ -241,8 +259,32 @@ class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimpleProp
         else true
     }
 
-    override def getActualState(state:IBlockState, world:IBlockAccess, pos:BlockPos):IBlockState =
-        super.getActualState(state,world,pos)
+    override def canBeConnectedTo(world:IBlockAccess, pos:BlockPos, side:EnumFacing):Boolean =
+        (side.getAxis.isHorizontal && world.getBlockState(pos.offset(side)).getBlock.isInstanceOf[BlockPane]) ||
+            super.canBeConnectedTo(world, pos, side)
+
+    override def getActualState(state:IBlockState, world:IBlockAccess, pos:BlockPos):IBlockState = {
+        val shape = shapeAt(world, pos)
+        def connected(direction:EnumFacing) = JBool.valueOf(shape.side(direction) != WallSide.None)
+        state.withProperty(UP, JBool.valueOf(shape.post))
+            .withProperty(NORTH, connected(EnumFacing.NORTH)).withProperty(EAST, connected(EnumFacing.EAST))
+            .withProperty(SOUTH, connected(EnumFacing.SOUTH)).withProperty(WEST, connected(EnumFacing.WEST))
+    }
+
+    @SideOnly(Side.CLIENT)
+    override def getBakery = RenderDecorativeWall
+
+    @SideOnly(Side.CLIENT)
+    override def getExtendedState(state:IBlockState, world:IBlockAccess, pos:BlockPos):IBlockState =
+        ModelBakery.handleExtendedState(state.asInstanceOf[IExtendedBlockState], world, pos)
+
+    @SideOnly(Side.CLIENT)
+    override def addHitEffects(state:IBlockState, world:World, target:RayTraceResult, manager:ParticleManager):Boolean =
+        mrtjp.projectred.core.BakeryParticles.hit(state, world, target, manager)
+
+    @SideOnly(Side.CLIENT)
+    override def addDestroyEffects(world:World, pos:BlockPos, manager:ParticleManager):Boolean =
+        mrtjp.projectred.core.BakeryParticles.destroy(world, pos, manager)
 
     override def isFullCube(state: IBlockState) = false
     override def isPassable(worldIn: IBlockAccess, pos: BlockPos) = false
@@ -253,7 +295,9 @@ class BlockDecorativeWall extends BlockWall(Blocks.COBBLESTONE) with TSimpleProp
         super.canPlaceTorchOnTop(state, w, pos) || state.getBlock == this
 
     // BlockWall's constructor needs VARIANT; persistent metadata still uses only STONE_TYPES.
-    override def createBlockState(): BlockStateContainer = new BlockStateContainer(this, getTypeProperty, VARIANT, UP, NORTH, SOUTH, EAST, WEST)
+    override def createBlockState():BlockStateContainer =
+        new ExtendedBlockState(this, Array(getTypeProperty, VARIANT, UP, NORTH, SOUTH, EAST, WEST),
+            Array[IUnlistedProperty[?]](DecorativeWallShape.ShapeProperty))
 
     override def getTypeProperty = STONE_TYPES
 }

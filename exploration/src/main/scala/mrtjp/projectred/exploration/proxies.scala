@@ -1,6 +1,9 @@
 package mrtjp.projectred.exploration
 
 import java.lang.Character as JChar
+import codechicken.lib.model.ModelRegistryHelper
+import codechicken.lib.model.bakery.{CCBakeryModel, ModelBakery}
+import codechicken.lib.texture.TextureUtils
 import codechicken.microblock.BlockMicroMaterial
 import mrtjp.core.block.ItemBlockCore
 import mrtjp.core.gui.GuiHandler
@@ -10,7 +13,6 @@ import mrtjp.core.world.*
 import mrtjp.projectred.ProjectRedExploration
 import mrtjp.projectred.ProjectRedExploration.*
 import mrtjp.projectred.core.{Configurator, IProxy, PartDefs}
-import net.minecraft.block.properties.IProperty
 import net.minecraft.block.state.IBlockState
 import net.minecraft.client.renderer.ItemMeshDefinition
 import net.minecraft.client.renderer.block.model.ModelResourceLocation
@@ -19,6 +21,7 @@ import net.minecraft.init.{Blocks, SoundEvents}
 import net.minecraft.inventory.EntityEquipmentSlot
 import net.minecraft.item.{Item, ItemStack}
 import net.minecraftforge.client.model.ModelLoader
+import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.common.util.EnumHelper
 import net.minecraftforge.fml.client.registry.ClientRegistry
 import net.minecraftforge.fml.common.registry.{ForgeRegistries, GameRegistry}
@@ -383,24 +386,14 @@ class ExplorationProxy_client extends ExplorationProxy_server
             val modelloc = new ModelResourceLocation("projectred:world/wall", "type=" + v.getVariantName + ",up=true,east=true,west=true")
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(blockDecorativeWall), v.meta, modelloc)
         }
+        val wallModel = new ModelResourceLocation(blockDecorativeWall.getRegistryName, "normal")
         ModelLoader.setCustomStateMapper(blockDecorativeWall, new StateMapperBase {
-            override protected def getModelResourceLocation(state: IBlockState): ModelResourceLocation = {
-                import java.lang.{Boolean as JBool}
-
-                import mrtjp.projectred.exploration.BlockProperties.*
-                import net.minecraft.block.BlockWall.*
-                def parseLocation(state :IBlockState):String = {
-                    val t = "type=" + state.getValue(STONE_TYPES)
-                    val u = "up=" + JBool.toString(state.getValue(UP.asInstanceOf[IProperty[Nothing]]))
-                    val n = "north=" + JBool.toString(state.getValue(NORTH.asInstanceOf[IProperty[Nothing]]))
-                    val s = "south=" + JBool.toString(state.getValue(SOUTH.asInstanceOf[IProperty[Nothing]]))
-                    val e = "east=" + JBool.toString(state.getValue(EAST.asInstanceOf[IProperty[Nothing]]))
-                    val w = "west=" + JBool.toString(state.getValue(WEST.asInstanceOf[IProperty[Nothing]]))
-                    t + "," + u + "," + n + "," + s + "," + e + "," + w
-                }
-                new ModelResourceLocation("projectred:world/wall", parseLocation(state))
-            }
+            override protected def getModelResourceLocation(state:IBlockState):ModelResourceLocation = wallModel
         })
+        ModelRegistryHelper.register(wallModel, new CCBakeryModel)
+        ModelBakery.registerBlockKeyGenerator(blockDecorativeWall, state => RenderDecorativeWall.modelKey(state))
+        TextureUtils.addIconRegister(RenderDecorativeWall)
+        MinecraftForge.EVENT_BUS.register(RenderDecorativeWall)
         ModelLoader.setCustomStateMapper(blockBarrel, new StateMapperBase {
             override protected def getModelResourceLocation(state: IBlockState): ModelResourceLocation = {
                 new ModelResourceLocation("projectred:world/barrel", "type=barrel")

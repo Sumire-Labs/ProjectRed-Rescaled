@@ -103,10 +103,10 @@ audit. Continue these before prioritizing new-version-only additions:
 - Ore generation distributions are compared and intentionally retained under the
   user's 1.12 exception. A full newer Marble Cave carver remains outstanding;
   Volcano and existing filters/retrogen are retained. New deepslate/raw-metal content remains deferred.
-- Modern vanilla walls have low/tall connections, different post/shape rules and
-  waterlogging. The current wall implementation retains 1.12 wall geometry and
-  state encoding while fixing material properties and connections. Full modern
-  wall geometry is still outstanding.
+- The follow-up ports low/tall arms, post conditions, selection and collision
+  for the decorative walls. The derived geometry uses the existing stone
+  metadata. Waterlogging and modern tags for third-party blocks remain separate
+  platform differences.
 - The follow-up moved the supported Workbench gates and wires to solid meshes,
   including the three single-channel I/O models and the live gate indicators.
   Legacy-only parts retain their artwork.
