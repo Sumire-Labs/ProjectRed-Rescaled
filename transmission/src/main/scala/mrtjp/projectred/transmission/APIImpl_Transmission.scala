@@ -16,8 +16,10 @@ class APIImpl_Transmission extends ITransmissionAPI
 
     override def getBundledInput(world:World, pos:BlockPos, facing:EnumFacing):Array[Byte] =
     {
-        val side = facing.ordinal
-        world.getTileEntity(pos.offset(EnumFacing.values()(side))) match {
+        val target = pos.offset(facing)
+        if !world.isBlockLoaded(target) then return null
+        val side = facing.getIndex
+        world.getTileEntity(target) match {
             case ibt:IBundledTile => ibt.getBundledSignal(side^1)
 
             case tmp:TileMultipart =>
@@ -44,19 +46,19 @@ class APIImpl_Transmission extends ITransmissionAPI
     }
 
     override def containsBundledCable(world:World, pos:BlockPos, side:EnumFacing) =
-        BlockMultipart.getPart(world, pos, side.ordinal()) match {
-            case be:IBundledCablePart => true
-            case _ => false
-        }
+        getLoadedPart(world,pos,side.getIndex).isInstanceOf[IBundledCablePart]
 
     override def containsFramedWire(world:World, pos:BlockPos) =
-        BlockMultipart.getPart(world, pos, 6).isInstanceOf[FramedWirePart]
+        getLoadedPart(world,pos,6).isInstanceOf[FramedWirePart]
 
     override def getFramedWireConnectionMask(world:World, pos:BlockPos) =
-        BlockMultipart.getPart(world, pos, 6) match {
+        getLoadedPart(world,pos,6) match {
             case f:FramedWirePart => f.clientConnMap
             case _ => -1
         }
+
+    private def getLoadedPart(world:World, pos:BlockPos, slot:Int) =
+        if world.isBlockLoaded(pos) then BlockMultipart.getPart(world,pos,slot) else null
 }
 
 object APIImpl_Transmission

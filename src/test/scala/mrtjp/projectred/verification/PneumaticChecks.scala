@@ -243,6 +243,28 @@ object PneumaticChecks {
             assert(destination.getStackInSlot(0).getTagCompound == marker,"Pneumatic transport lost item NBT")
             assert(pipes.forall(_.getPneumaticTransport.getPayloads.isEmpty))
 
+            val doubleStart = new BlockPos(-1428,82,1887)
+            val (doubleSource,doublePipes,nearHalf) = line(doubleStart)
+            val farHalf = chest(doubleStart.east(4).north())
+            fill(nearHalf)
+            val unloadedNeighbor = doubleStart.east(4).south()
+            val provider = world.getChunkProvider
+            val adjacentX = unloadedNeighbor.getX >> 4
+            val adjacentZ = unloadedNeighbor.getZ >> 4
+            Option(provider.getLoadedChunk(adjacentX,adjacentZ)).foreach(provider.queueUnload)
+            provider.tick()
+            assert(!world.isBlockLoaded(unloadedNeighbor),"Chest neighbor fixture is still loaded")
+            val doubleCargo = branded(Items.GOLD_INGOT,11,"double-chest")
+            assert(doublePipes.head.insertPayload(5,new PneumaticTubePayload(doubleCargo.copy())),
+                "Tube did not find room in the far half of a double chest")
+            assert(!world.isBlockLoaded(unloadedNeighbor),"Chest lookup reopened an unloaded neighbor")
+            tick(doublePipes)
+            assert(!world.isBlockLoaded(unloadedNeighbor),"Double-chest delivery reopened an unloaded neighbor")
+            assert(count(farHalf,Items.GOLD_INGOT) == 11 && ItemStack.areItemStacksEqual(farHalf.getStackInSlot(0),doubleCargo))
+            assert(count(doubleSource,Items.GOLD_INGOT) == 0 && count(nearHalf,Items.GOLD_INGOT) == 0 &&
+                doublePipes.forall(_.getPneumaticTransport.getPayloads.isEmpty))
+            println("PROJECTRED_PNEUMATIC_DOUBLE_CHEST_PASS: routed tagged cargo to the far half without loading the adjacent chunk")
+
             val near = chest(start.add(2,0,1))
             pipes.foreach(_.onNeighborChanged())
             assert(pipes.head.insertPayload(5,new PneumaticTubePayload(new ItemStack(Items.GOLD_INGOT,3))))

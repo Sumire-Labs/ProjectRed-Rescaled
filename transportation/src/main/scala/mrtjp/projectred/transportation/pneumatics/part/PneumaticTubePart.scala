@@ -4,7 +4,7 @@ import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.raytracer.CuboidRayTraceResult
 import codechicken.lib.render.CCRenderState
 import codechicken.lib.vec.Vector3
-import mrtjp.core.inventory.{InvWrapper, VanillaWrapper}
+import mrtjp.core.inventory.{CapWrapper, InvWrapper, VanillaWrapper}
 import mrtjp.core.item.ItemKey
 import mrtjp.projectred.api.IConnectable
 import mrtjp.projectred.core.{TCenterConnectable, TSwitchPacket}
@@ -14,13 +14,14 @@ import mrtjp.projectred.transportation.pneumatics.{ClientLink, ClientLinkCache, 
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
+import net.minecraft.tileentity.TileEntityChest
 import net.minecraft.util.{EnumFacing, EnumHand, ITickable}
 import net.minecraft.util.text.TextComponentTranslation
 import mrtjp.projectred.core.LegacySaveMigration
 import net.minecraft.inventory.{IInventory, ISidedInventory}
 import codechicken.multipart.TMultiPart
 import net.minecraftforge.common.capabilities.ICapabilityProvider
-import net.minecraftforge.items.CapabilityItemHandler
+import net.minecraftforge.items.{CapabilityItemHandler, VanillaDoubleChestItemHandler}
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import net.minecraft.client.Minecraft
 import mrtjp.core.fx.ParticleAction.*
@@ -331,15 +332,30 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
     private def getInventoryTarget(side:Int):InvWrapper =
         if !neighborLoaded(side) then return null
         val pos = posOfStraight(side)
-        val target = world.getTileEntity(pos)
-        target match
+        world.getTileEntity(pos) match
             case inventory:ISidedInventory =>
                 new VanillaWrapper(inventory,false).setSlotsFromSide(side ^ 1)
+            case chest:TileEntityChest =>
+                wrapLoadedChest(chest)
             case inventory:IInventory =>
                 InvWrapper.wrap(inventory)
-            case provider:ICapabilityProvider =>
+            case _:ICapabilityProvider =>
                 InvWrapper.wrap(world, pos, EnumFacing.VALUES(side ^ 1))
             case null => null
+
+    private def wrapLoadedChest(chest:TileEntityChest):InvWrapper =
+        // Forge's automatic search can load neighboring chunks. Resolve only a loaded partner.
+        EnumFacing.HORIZONTALS.reverseIterator.flatMap { facing =>
+            val adjacent = chest.getPos.offset(facing)
+            if world.isBlockLoaded(adjacent) && world.getBlockState(adjacent).getBlock == chest.getBlockType then
+                world.getTileEntity(adjacent) match
+                    case other:TileEntityChest =>
+                        val mainIsUpper = facing.getAxisDirection == EnumFacing.AxisDirection.POSITIVE
+                        val handler = new VanillaDoubleChestItemHandler(chest,other,mainIsUpper)
+                        Some(new CapWrapper(handler))
+                    case _ => None
+            else None
+        }.nextOption().getOrElse(InvWrapper.wrap(chest))
 
     private def bouncePayload(id:Int, payload:PneumaticTubePayload):Unit =
         val oldInput = payload.getInputSide

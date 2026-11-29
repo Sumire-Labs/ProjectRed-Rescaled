@@ -64,22 +64,14 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
     {
         super.writeDesc(out)
         out.writeBoolean(nonEmpty)
-        if nonEmpty then {
-            out.writeItemStack(item.makeStack(0))
-            out.writeInt(getStoredAmount)
-        }
+        if nonEmpty then writeContents(out)
     }
 
     override def readDesc(in:MCDataInput): Unit =
     {
         super.readDesc(in)
         silentClear()
-        if in.readBoolean() then
-        {
-            item = ItemKey.get(in.readItemStack())
-            amountStored = in.readInt()
-            compactItems()
-        }
+        if in.readBoolean() then readContents(in)
     }
 
     override def read(in:MCDataInput, key:Int) = key match
@@ -87,10 +79,25 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
         case 1 => silentClear()
         case 2 =>
             silentClear()
-            item = ItemKey.get(in.readItemStack())
-            amountStored = in.readInt()
-            compactItems()
+            readContents(in)
         case _ => super.read(in, key)
+    }
+
+    private def writeContents(out:MCDataOutput):Unit =
+    {
+        out.writeItemStack(item.makeStack(1))
+        out.writeInt(getStoredAmount)
+    }
+
+    private def readContents(in:MCDataInput):Unit =
+    {
+        val stack = in.readItemStack()
+        val count = in.readInt()
+        if !stack.isEmpty && count > 0 then {
+            item = ItemKey.get(stack)
+            amountStored = count
+            compactItems()
+        }
     }
 
     override def getDisplayName = super.getDisplayName
@@ -99,8 +106,11 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
     {
         if isEmpty then
             writeStream(1).sendToChunk(this)
-        else
-            writeStream(2).writeItemStack(item.makeStack(0)).writeInt(getStoredAmount).sendToChunk(this)
+        else {
+            val packet = writeStream(2)
+            writeContents(packet)
+            packet.sendToChunk(this)
+        }
     }
 
     override def getBlock = ProjectRedExploration.blockBarrel
@@ -234,10 +244,11 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
     def importStack(stack:ItemStack):Int =
     {
         if stack.isEmpty then return 0
-        if nonEmpty && !InvWrapper.areItemsSame(stack, item.makeStack(0)) then return 0
+        if nonEmpty && ItemKey.get(stack) != item then return 0
         var inslot = getStackInSlot(0)
+        val limit = if inslot.isEmpty then stack.getMaxStackSize else inslot.getMaxStackSize
         if inslot.isEmpty then inslot = stack.splitStack(0)
-        val space = inslot.getMaxStackSize-inslot.getCount
+        val space = limit-inslot.getCount
         val toAdd = math.min(space, stack.getCount)
         if toAdd > 0 then
         {
@@ -273,7 +284,7 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
             var out = getStackInSlot(1)
 
             if out.isEmpty || !InvWrapper.areItemsSame(in, out) then out = in.splitStack(0)
-            val toAdd = math.min(in.getCount, out.getMaxStackSize-out.getCount)
+            val toAdd = math.min(in.getCount, in.getMaxStackSize-out.getCount)
             if toAdd > 0 then
             {
                 in.shrink(toAdd)
@@ -297,7 +308,7 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
         {
             var out = getStackInSlot(1)
             if out.isEmpty then out = item.makeStack(0)
-            val toAdd = math.min(amountStored, out.getMaxStackSize-out.getCount)
+            val toAdd = math.min(amountStored, item.getMaxStackSize-out.getCount)
             if toAdd > 0 then
             {
                 out.grow(toAdd)

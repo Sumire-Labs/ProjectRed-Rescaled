@@ -3,7 +3,7 @@ package mrtjp.projectred.verification
 import mrtjp.projectred.core.{WirePropagator, PropagationRun}
 import mrtjp.projectred.expansion.{ItemStorage, TileProjectBench}
 import mrtjp.projectred.ProjectRedExpansion
-import codechicken.lib.data.MCDataInputWrapper
+import codechicken.lib.data.{MCDataInputWrapper, MCDataOutputWrapper}
 import net.minecraft.init.Items
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
@@ -16,6 +16,57 @@ import java.util.UUID
 import io.netty.buffer.Unpooled
 
 object RegressionChecks {
+    private def barrelSynchronization(world:WorldServer, pos:BlockPos):Unit = {
+        def newBarrel():mrtjp.projectred.exploration.TileBarrel = {
+            val tile = new mrtjp.projectred.exploration.TileBarrel
+            tile.setWorld(world)
+            tile.setPos(pos)
+            tile
+        }
+        val barrel = newBarrel()
+        val replica = newBarrel()
+        val dye = new ItemStack(Items.DYE,64,4)
+        dye.getOrCreateSubCompound("barrel_test").setString("label","lapis")
+        def dyeStack(count:Int):ItemStack = {
+            val stack = dye.copy()
+            stack.setCount(count)
+            stack
+        }
+        def description() = {
+            val bytes = new java.io.ByteArrayOutputStream
+            barrel.writeDesc(new MCDataOutputWrapper(bytes))
+            new MCDataInputWrapper(new java.io.ByteArrayInputStream(bytes.toByteArray))
+        }
+        def checkReplica(count:Int):Unit = {
+            assert(replica.getStoredAmount == count,"Barrel synchronization lost its total item count")
+            val contents = replica.getStackInSlot(1)
+            assert(contents.getItem == dye.getItem && contents.getItemDamage == dye.getItemDamage &&
+                contents.getTagCompound == dye.getTagCompound,"Barrel synchronization lost item identity")
+        }
+        val extra = dyeStack(9)
+        assert(barrel.importStack(dyeStack(64)) == 64 && barrel.importStack(extra) == 9 && extra.isEmpty)
+        val untagged = new ItemStack(Items.DYE,3,4)
+        assert(barrel.importStack(untagged) == 0 && untagged.getCount == 3,"Barrel accepted a different item key")
+        replica.readDesc(description())
+        checkReplica(73)
+
+        assert(barrel.importStack(dyeStack(5)) == 5)
+        val update = description()
+        assert(update.readBoolean())
+        replica.read(update,2)
+        checkReplica(78)
+        barrel.silentClear()
+        replica.readDesc(description())
+        assert(replica.isEmpty && replica.getStoredAmount == 0)
+
+        // ItemStack queries on a zero-count template see air's limit rather than the item's.
+        assert(barrel.importStack(new ItemStack(Items.ENDER_PEARL,20)) == 16)
+        assert(barrel.importStack(new ItemStack(Items.ENDER_PEARL,4)) == 4)
+        replica.readDesc(description())
+        assert(replica.getStoredAmount == 20 && replica.getStackInSlot(1).getCount == 16)
+        println("PROJECTRED_BARREL_API_PASS: matching inputs, exact tags and counts, and initial/update synchronization")
+    }
+
     def run(world:WorldServer):Unit = {
         for module <- Seq("core","transmission","integration","fabrication","illumination","transportation","expansion","relocation","exploration","compat") do
             assert(Loader.isModLoaded("projectred-"+module), "Missing module: "+module)
@@ -84,6 +135,7 @@ object RegressionChecks {
         assert(wrapper.getItemCount(ironKey) == 4)
         assert(wrapper.extractItem(ironKey, 100) == 4 && barrel.getStoredAmount == 1, "Barrel extracted its hidden item")
         assert(wrapper.getAllItemStacks.isEmpty, "Hidden barrel item was advertised")
+        barrelSynchronization(world,barrel.getPos)
         val wirePos = new BlockPos(4,80,0)
         world.setBlockState(wirePos.down(), net.minecraft.init.Blocks.REDSTONE_BLOCK.getDefaultState)
         val wire = new mrtjp.projectred.transmission.RedAlloyWirePart

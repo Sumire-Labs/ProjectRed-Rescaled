@@ -2,6 +2,7 @@ package mrtjp.projectred.verification
 
 import codechicken.lib.vec.Rotation
 import codechicken.multipart.{BlockMultipart, TileMultipart}
+import mrtjp.projectred.api.ProjectRedAPI
 import mrtjp.projectred.core.ChunkConnectionUpdates
 import mrtjp.projectred.integration.{BundledGatePart, BusInputPanel, ComboGatePart, GateDefinition, GatePart, SequentialGatePart, Timer}
 import mrtjp.projectred.transmission.{BundledCablePart, FramedRedAlloyWirePart, RedAlloyWirePart, WireDef}
@@ -16,6 +17,7 @@ object ChunkSignalChecks {
         val clock: World = world
         val start = clock.getTotalWorldTime
         val provider = world.getChunkProvider
+        val api = ProjectRedAPI.transmissionAPI
         val boundary = new BlockPos(-1600, 80, 1604)
         val chunkX = boundary.getX >> 4
         val chunkZ = boundary.getZ >> 4
@@ -122,6 +124,9 @@ object ChunkSignalChecks {
             panel.update()
             assert((farCable.signal(15) & 255) > 0 && (farCable.signal(0) & 255) > 0)
             assert(farCable.signal.slice(1, 15).forall(_ == 0), "Bundled channels cross-fed")
+            assert(api.containsBundledCable(world,bundled,EnumFacing.DOWN) && api.containsFramedWire(world,framed))
+            assert((api.getFramedWireConnectionMask(world,framed) & (1 << EnumFacing.WEST.getIndex)) != 0)
+            assert((api.getBundledInput(world,bundled.west(),EnumFacing.EAST)(15) & 255) > 0)
 
             val timer = new SequentialGatePart
             gate(timer, GateDefinition.Timer.ordinal, timerPos, 0, EnumFacing.EAST)
@@ -135,6 +140,11 @@ object ChunkSignalChecks {
 
             // The disk copy still contains three energized wire endpoints and a running timer.
             unload()
+            assert(!api.containsBundledCable(world,bundled,EnumFacing.DOWN))
+            assert(!api.containsFramedWire(world,framed) && api.getFramedWireConnectionMask(world,framed) == -1)
+            assert(api.getBundledInput(world,bundled.west(),EnumFacing.EAST) == null)
+            assert(provider.getLoadedChunk(chunkX,chunkZ) == null,"Public wire queries reopened an unloaded chunk")
+            println("PROJECTRED_WIRE_QUERY_PASS: loaded parts and signals, no forced chunk load")
             assert(!near.maskConnectsStraight(near.absoluteRot(EnumFacing.EAST.getIndex)))
             assert(!centerNear.maskConnectsOut(EnumFacing.EAST.getIndex))
             assert(!nearCable.maskConnectsStraight(nearCable.absoluteRot(EnumFacing.EAST.getIndex)))
