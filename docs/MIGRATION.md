@@ -312,18 +312,16 @@ These checks do not establish complete saved-world or third-party modpack compat
 Subsequent issue reproductions, repairs and expanded coverage are recorded in
 [the review log](REVIEW_LOG.md) and [issue triage](ISSUE_TRIAGE.md).
 
-Pinned dependency sources in `.github/scripts/verify.ps1` are built as Scala 3.10
-fixtures. Both Sumire dependency pins now declare Scala 3.10 and need no source patch.
-The actual sibling repositories are untouched. The Scalar fixture uses its pinned actual
-language adapter with Scala 3.10 libraries. Release workflows never publish fixtures.
+The build and CI use the published MrTJPCore Rescaled 3.0.0-beta,
+CBMultipart Rescaled 3.2.1 and Scalar 3.10.0. `verify.ps1 -Production` checks
+the installed distribution and reopens both copied 1.12.2 test worlds with
+the same published dependencies.
 
 ## Remaining release work
 
-- Publish intended Scala 3.10 MrTJPCore / CBMultipart / Scalar releases and update pins;
-  current development coordinates are not all available remotely.
 - Set ProjectRed's CF/MR IDs and enabled destination secrets.
-- Exercise copied real saves containing active logistics, ICs, moving frames, barrel
-  contents and retrogen flags; check third-party inventory capability behavior.
+- Exercise additional modpack and fork saves, including barrel contents and retrogen
+  flags. Check third-party inventory capability behavior.
 - Exercise gate timing and larger logistics/IC networks beyond smoke coverage.
 - Complete the behavior comparisons and compatibility migrations in
   [SPEC_PARITY.md](SPEC_PARITY.md), including the newer IC engine/editor.
