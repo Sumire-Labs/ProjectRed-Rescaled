@@ -21,6 +21,15 @@ class ServerSmokeMod {
         if System.getProperty("projectred.client.result") != null then
             Class.forName("mrtjp.projectred.verification.ClientSmokeChecks").getMethod("start").invoke(null)
     @Mod.EventHandler def started(event:FMLServerStartedEvent):Unit = {
+        val recipeResult = System.getProperty("projectred.external.recipe.result")
+        if recipeResult != null then {
+            val server = FMLCommonHandler.instance().getMinecraftServerInstance
+            try {
+                ExternalRecipeChecks.run(server.getWorld(0))
+                Files.writeString(Path.of(recipeResult),"PASS\n")
+            } finally server.initiateShutdown()
+            return
+        }
         val externalResult = System.getProperty("projectred.external.inventory.result")
         if externalResult != null then {
             val server = FMLCommonHandler.instance().getMinecraftServerInstance

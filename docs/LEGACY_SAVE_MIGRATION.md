@@ -140,6 +140,20 @@ dependencies. Start that server with the JVM property
 `-Dprojectred.external.inventory.result=<result-file>`. The smoke mod runs
 the external checks and writes `PASS` before stopping the server.
 
+### External recipes
+
+In the same mod set, the Thermal Foundation clay recipe consumes 1,000 mB
+from a Thermal Expansion reservoir. The test verifies the returned reservoir
+in the Project Bench's grid and plan modes and in the Auto Crafter's storage.
+Forge crafting listeners see the reservoir before draining. A full Auto
+Crafter leaves its ingredients and fluid intact when it cannot store the output
+and remainder together. The Mekanism CEu checks cover both returned buckets
+from the Stone Generator Upgrade and the charge retained by an upgraded
+Energy Cube.
+
+Launch the installed smoke-test server with
+`-Dprojectred.external.recipe.result=<result-file>` to run these checks.
+
 ### Original 1.12.2 world
 
 The [first test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip),

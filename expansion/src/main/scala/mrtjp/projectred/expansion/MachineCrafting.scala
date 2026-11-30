@@ -68,6 +68,13 @@ class CraftingResultTestHelper {
         override def canInteractWith(player:EntityPlayer):Boolean = false
     }, 3, 3)
 
+    private def copyMatrix(source:InventoryCrafting):InventoryCrafting = {
+        val copy = newMatrix()
+        for slot <- 0 until source.getSizeInventory do
+            copy.setInventorySlotContents(slot,source.getStackInSlot(slot).copy())
+        copy
+    }
+
     def clear():Unit = {
         recipe = null
         invCrafting.clear()
@@ -88,8 +95,7 @@ class CraftingResultTestHelper {
 
     private[projectred] def prepare(world:World, inventory:Array[ItemStack], player:EntityPlayer = null,
                                    includeRemainders:Boolean = true):MachineCraft = {
-        val working = newMatrix()
-        for i <- 0 until 9 do working.setInventorySlotContents(i, invCrafting.getStackInSlot(i).copy())
+        val working = copyMatrix(invCrafting)
         val storage = inventory.map(_.copy())
         val empty = NonNullList.withSize(9, ItemStack.EMPTY)
         val currentRecipe = recipe
@@ -129,7 +135,9 @@ class CraftingResultTestHelper {
             }
 
             if missing == 0 && includeRemainders then {
-                val remainders = currentRecipe.getRemainingItems(working)
+                // Fluid recipes can drain their input stacks in place. Keep the
+                // selected inputs intact for SlotCrafting and Forge's crafted event.
+                val remainders = currentRecipe.getRemainingItems(copyMatrix(working))
                 for slot <- 0 until math.min(remainders.size(), 9) do empty.set(slot, remainders.get(slot).copy())
             }
             MachineCraft(output, working, storage, empty, missing)
