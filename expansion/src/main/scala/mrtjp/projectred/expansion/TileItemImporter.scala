@@ -79,6 +79,9 @@ class TileItemImporter extends TileMachine with TPressureActiveDevice with IReds
                     }
                     index += 1
                 }
+                // Some legacy machines also expose an unrestricted item handler.
+                // Only use the sided inventory for them so its face rules apply.
+                return false
             case _ =>
         }
         val handler = target.getCapability(net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,s)

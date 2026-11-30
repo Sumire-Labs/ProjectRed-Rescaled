@@ -58,6 +58,12 @@ full-stack extraction behavior; the item-handler path requests one item. Entity
 suction is unimplemented in that pinned upstream source and is disabled here.
 Queues retain the working activation wake-up and 4/16-tick retry behavior.
 
+For 1.12.2 tiles that implement `ISidedInventory`, the exposed face slots and
+their rules govern both devices. Other Forge inventories use the capability on
+the connected face. A raw `IInventory` with no item capability still works
+with tubes. A destination that fills in transit returns the unaccepted items
+to the Importer's buffer for retry.
+
 The old Printer stops before consuming additional resources. Its partial work
 does not shorten the new production process. Collect the recovery archive, supply
 the required interface/corner plates and power, then use the normal 400-tick
@@ -118,6 +124,21 @@ channels otherwise skip serialization. Screenshots were inspected.
 Development server, graphical client and installed Cleanroom server checks pass;
 the installed test omits JEI. Client checks also reject logged task exceptions
 after completion. All 459 currently exposed creative item variants render.
+
+### External inventories
+
+The installed-server checks also cover Forge inventories that expose both raw
+slots and a face-specific capability, and a capability-only inventory that
+closes a face during delivery. The external test uses Thermal Expansion
+5.5.7.1 Redstone Furnaces and a Mekanism CEu 9.9.4.370 Basic Bin. It checks
+their allowed and blocked faces, partial insertion, and intact return and retry
+when the destination is full.
+
+To repeat the external test, run `:stageProductionSmoke` and use its jars
+in a disposable installed Cleanroom server with those two mods and their
+dependencies. Start that server with the JVM property
+`-Dprojectred.external.inventory.result=<result-file>`. The smoke mod runs
+the external checks and writes `PASS` before stopping the server.
 
 ### Original 1.12.2 world
 

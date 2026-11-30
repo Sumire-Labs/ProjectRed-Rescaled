@@ -4,7 +4,7 @@ import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.raytracer.CuboidRayTraceResult
 import codechicken.lib.render.CCRenderState
 import codechicken.lib.vec.Vector3
-import mrtjp.core.inventory.{CapWrapper, InvWrapper, VanillaWrapper}
+import mrtjp.core.inventory.{CapWrapper, InvWrapper}
 import mrtjp.core.item.ItemKey
 import mrtjp.projectred.api.IConnectable
 import mrtjp.projectred.core.{TCenterConnectable, TSwitchPacket}
@@ -14,14 +14,14 @@ import mrtjp.projectred.transportation.pneumatics.{ClientLink, ClientLinkCache, 
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.tileentity.TileEntityChest
+import net.minecraft.tileentity.{TileEntity, TileEntityChest}
 import net.minecraft.util.{EnumFacing, EnumHand, ITickable}
 import net.minecraft.util.text.TextComponentTranslation
 import mrtjp.projectred.core.LegacySaveMigration
 import net.minecraft.inventory.{IInventory, ISidedInventory}
 import codechicken.multipart.TMultiPart
-import net.minecraftforge.common.capabilities.ICapabilityProvider
 import net.minecraftforge.items.{CapabilityItemHandler, VanillaDoubleChestItemHandler}
+import net.minecraftforge.items.wrapper.SidedInvWrapper
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 import net.minecraft.client.Minecraft
 import mrtjp.core.fx.ParticleAction.*
@@ -221,11 +221,8 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
         world.getTileEntity(posOfStraight(side)) match
             case device:PneumaticTransportDevice => device.canConnectTube(side ^ 1)
             case inventory:ISidedInventory => inventory.getSlotsForFace(EnumFacing.VALUES(side ^ 1)).nonEmpty
-            case _:IInventory => true
-            case provider:ICapabilityProvider =>
-                val handler = provider.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.VALUES(side ^ 1))
-                handler != null && handler.getSlots > 0
-            case null => false
+            case _:TileEntityChest => true
+            case target => wrapInventoryFace(target,EnumFacing.VALUES(side ^ 1)) != null
 
     override def setOutputDirection(payload:PneumaticTubePayload): Unit =
         if world.isRemote then return
@@ -331,17 +328,29 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
 
     private def getInventoryTarget(side:Int):InvWrapper =
         if !neighborLoaded(side) then return null
-        val pos = posOfStraight(side)
-        world.getTileEntity(pos) match
+        val face = EnumFacing.VALUES(side ^ 1)
+        world.getTileEntity(posOfStraight(side)) match
             case inventory:ISidedInventory =>
-                new VanillaWrapper(inventory,false).setSlotsFromSide(side ^ 1)
+                new CapWrapper(new SidedInvWrapper(inventory,face))
             case chest:TileEntityChest =>
                 wrapLoadedChest(chest)
-            case inventory:IInventory =>
+            case target =>
+                wrapInventoryFace(target,face)
+
+    private def wrapInventoryFace(target:TileEntity, face:EnumFacing):InvWrapper =
+        if target == null then return null
+        val capability = CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+        val handler = target.getCapability(capability,face)
+        if handler != null then
+            return if handler.getSlots > 0 then new CapWrapper(handler) else null
+
+        target match
+            // A legacy IInventory without any item capability has no per-face
+            // configuration. An inventory exposing one may disable individual sides.
+            case inventory:IInventory if !target.hasCapability(capability,null) &&
+                !EnumFacing.VALUES.exists(side => target.hasCapability(capability,side)) =>
                 InvWrapper.wrap(inventory)
-            case _:ICapabilityProvider =>
-                InvWrapper.wrap(world, pos, EnumFacing.VALUES(side ^ 1))
-            case null => null
+            case _ => null
 
     private def wrapLoadedChest(chest:TileEntityChest):InvWrapper =
         // Forge's automatic search can load neighboring chunks. Resolve only a loaded partner.

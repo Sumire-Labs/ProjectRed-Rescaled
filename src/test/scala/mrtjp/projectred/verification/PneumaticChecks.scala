@@ -2,6 +2,7 @@ package mrtjp.projectred.verification
 
 import codechicken.lib.packet.PacketCustom
 import codechicken.multipart.{BlockMultipart, TileMultipart}
+import mrtjp.core.inventory.TInventory
 import mrtjp.projectred.ProjectRedExpansion
 import mrtjp.projectred.core.ChunkConnectionUpdates
 import mrtjp.projectred.expansion.TileItemImporter
@@ -12,11 +13,14 @@ import net.minecraft.init.{Blocks,Items}
 import net.minecraft.inventory.ISidedInventory
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
-import net.minecraft.tileentity.TileEntityChest
+import net.minecraft.tileentity.{TileEntity, TileEntityChest}
 import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.{AxisAlignedBB, BlockPos}
 import net.minecraft.world.WorldServer
 import net.minecraft.world.storage.ThreadedFileIOBase
+import net.minecraftforge.common.capabilities.Capability
+import net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+import net.minecraftforge.items.ItemStackHandler
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 
@@ -62,7 +66,7 @@ object PneumaticChecks {
             pipes.foreach(_.onNeighborChanged())
             (source,pipes,destination)
         }
-        def importer(pos:BlockPos):TileItemImporter = {
+        def placeImporter(pos:BlockPos):TileItemImporter = {
             touched += pos
             world.setBlockState(pos, ProjectRedExpansion.machine2.getStateFromMeta(1), 3)
             val tile = world.getTileEntity(pos).asInstanceOf[TileItemImporter]
@@ -76,7 +80,7 @@ object PneumaticChecks {
         }
         def largeNetwork():Unit = {
             val base = new BlockPos(-1210, 94, 1660)
-            val source = importer(base)
+            val source = placeImporter(base)
             val primary = chest(base.add(49,0,0))
             val secondary = chest(base.add(49,0,7))
             val coordinates = (1 to 48).map(_ -> 0) ++ (3 to 48).map(_ -> 7) ++
@@ -139,8 +143,8 @@ object PneumaticChecks {
             val chunkX = border.getX >> 4
             val chunkZ = border.getZ >> 4
             val provider = world.getChunkProvider
-            val source = importer(border.west(3))
-            val edgeSource = importer(border.west().south(6))
+            val source = placeImporter(border.west(3))
+            val edgeSource = placeImporter(border.west().south(6))
             val destination = chest(border.east(3))
             chest(border.east(3).south(6))
             val near = Vector(tube(border.west(2)), tube(border.west()))
@@ -358,6 +362,68 @@ object PneumaticChecks {
             sidedPipes.foreach(_.onNeighborChanged())
             assert(!sidedPipes.head.insertPayload(5,new PneumaticTubePayload(new ItemStack(Items.IRON_INGOT))),
                 "Pneumatic routing bypassed sided insertion restrictions")
+            class CapabilityEndpoint extends TileEntity {
+                val items = new ItemStackHandler(1)
+                private val closed = new ItemStackHandler(0)
+                var face = EnumFacing.NORTH
+                var faceClosed = false
+                override def hasCapability(cap:Capability[?],side:EnumFacing):Boolean =
+                    if cap == ITEM_HANDLER_CAPABILITY then side == null || side == face
+                    else super.hasCapability(cap,side)
+                override def getCapability[T](cap:Capability[T],side:EnumFacing):T =
+                    if cap == ITEM_HANDLER_CAPABILITY then
+                        ITEM_HANDLER_CAPABILITY.cast[T](if side == null then items else if side != face then null else if faceClosed then closed else items)
+                    else super.getCapability(cap,side)
+            }
+            class HybridEndpoint extends CapabilityEndpoint with TInventory {
+                override protected val storage = Array.fill(1)(ItemStack.EMPTY)
+                override def getInventoryStackLimit = 64
+                override def getName = "hybrid_test_inventory"
+                override def getDisplayName = super[TInventory].getDisplayName
+            }
+            val capStart = new BlockPos(96,85,8)
+            val (capSource,capPipes,_) = line(capStart)
+            val hybrid = new HybridEndpoint
+            world.setTileEntity(capStart.east(4),hybrid)
+            capPipes.foreach(_.onNeighborChanged())
+            val hybridCargo = branded(Items.IRON_INGOT,6,"capability-face")
+            assert(!capPipes.head.insertPayload(5,new PneumaticTubePayload(hybridCargo.copy())),
+                "Tube bypassed the disabled face of an IInventory with a sided capability")
+            hybrid.face = EnumFacing.WEST
+            capPipes.foreach(_.onNeighborChanged())
+            assert(capPipes.head.insertPayload(5,new PneumaticTubePayload(hybridCargo.copy())))
+            tick(capPipes)
+            assert(hybrid.isEmpty && ItemStack.areItemStacksEqual(hybrid.items.getStackInSlot(0),hybridCargo),
+                "Tube delivered to a raw inventory instead of its face capability")
+
+            val capOnly = new CapabilityEndpoint
+            capOnly.face = EnumFacing.WEST
+            world.setTileEntity(capStart.east(4),capOnly)
+            capPipes.foreach(_.onNeighborChanged())
+            val blockedCargo = branded(Items.GOLD_INGOT,5,"face-closed-in-flight")
+            assert(capPipes.head.insertPayload(5,new PneumaticTubePayload(blockedCargo.copy())))
+            capOnly.faceClosed = true
+            tick(capPipes,240)
+            assert(capOnly.items.getStackInSlot(0).isEmpty && ItemStack.areItemStacksEqual(capSource.getStackInSlot(0),blockedCargo) &&
+                capPipes.forall(_.getPneumaticTransport.getPayloads.isEmpty),
+                "Closing a face redirected a payload into its unrestricted capability instead of returning it")
+
+            val importPos = capStart.east(8)
+            val capImporter = placeImporter(importPos)
+            chest(importPos.east())
+            chest(importPos.west())
+            val capSupply = new CapabilityEndpoint
+            val supplied = branded(Items.DIAMOND,7,"capability-source")
+            capSupply.items.setStackInSlot(0,supplied.copy())
+            world.setTileEntity(importPos.west(),capSupply)
+            assert(!capImporter.importInv() && ItemStack.areItemStacksEqual(capSupply.items.getStackInSlot(0),supplied))
+            capSupply.face = EnumFacing.EAST
+            assert(capImporter.importInv())
+            val extracted = capImporter.itemStorage.poll().getItemStack
+            assert(extracted.getCount == 1 && extracted.getTagCompound == supplied.getTagCompound &&
+                capSupply.items.getStackInSlot(0).getCount == 6,"Importer did not use the requested face's item handler")
+            println("PROJECTRED_INVENTORY_CAPABILITY_PASS: hybrid and capability-only faces, returns and Importer extraction")
+
             val oldPressure = mrtjp.projectred.transportation.TransportationProxy.createPart(PipeDefs.PRESSURETUBE.partname,false)
             val oldResistance = mrtjp.projectred.transportation.TransportationProxy.createPart(PipeDefs.RESISTANCETUBE.partname,false)
             assert(oldPressure.isInstanceOf[PneumaticTubePart] && oldResistance.isInstanceOf[PneumaticTubePart],"Legacy tube aliases did not create modern tubes")
