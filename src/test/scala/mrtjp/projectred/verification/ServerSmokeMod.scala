@@ -6,7 +6,10 @@ import java.nio.file.{Files, Path}
 
 @Mod(modid="projectred_smoke", name="ProjectRed regression checks", version="1", dependencies="required-after:projectred-core;required-after:projectred-expansion;required-after:projectred-fabrication")
 class ServerSmokeMod {
+    private def legacyFixture = System.getProperty("projectred.legacy.world.fixture","world")
+
     @Mod.EventHandler def prepare(event:net.minecraftforge.fml.common.event.FMLPreInitializationEvent):Unit = {
+        if legacyFixture == "barrel-retro-world" then LegacyBarrelRetrogenWorldChecks.enableRetrogen()
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(classOf[FrameMovementChecks.Controller],
             new net.minecraft.util.ResourceLocation("projectred_smoke:movement_controller"))
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(classOf[DelayedLegacyPrinter],
@@ -24,8 +27,12 @@ class ServerSmokeMod {
             try {
                 val world = server.getWorld(0)
                 val reloaded = java.lang.Boolean.getBoolean("projectred.legacy.world.reload")
-                if java.lang.Boolean.getBoolean("projectred.legacy.world.routed") then LegacyRoutedWorldChecks.run(world,reloaded)
-                else LegacyWorldMigrationChecks.run(world,reloaded)
+                legacyFixture match {
+                    case "world" => LegacyWorldMigrationChecks.run(world,reloaded)
+                    case "routed-world" => LegacyRoutedWorldChecks.run(world,reloaded)
+                    case "barrel-retro-world" => LegacyBarrelRetrogenWorldChecks.run(world,reloaded)
+                    case name => throw new IllegalArgumentException(s"Unknown legacy world fixture: $name")
+                }
                 val report = s"PROJECTRED_LEGACY_WORLD_PASS reloaded=$reloaded\n"
                 Files.writeString(Path.of(legacyResult), report)
                 println(report)

@@ -314,7 +314,7 @@ Subsequent issue reproductions, repairs and expanded coverage are recorded in
 
 The build and CI use the published MrTJPCore Rescaled 3.0.0-beta,
 CBMultipart Rescaled 3.2.1 and Scalar 3.10.0. `verify.ps1 -Production` checks
-the installed distribution and reopens both copied 1.12.2 test worlds with
+the installed distribution and reopens the copied 1.12.2 test worlds with
 the same published dependencies.
 
 ## Remaining release work

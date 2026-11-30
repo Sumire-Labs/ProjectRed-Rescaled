@@ -121,12 +121,13 @@ after completion. All 459 currently exposed creative item variants render.
 
 ### Original 1.12.2 world
 
-The [first test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip)
-and the [routed transport and Printer archive](../src/test/fixtures/projectred-4.9.4.120-routed-world.zip)
-contain the original level metadata, multipart registry and test regions saved
-by Forge 14.23.5.2859 with ProjectRed 4.9.4.120 and Forge Multipart 2.6.2.83.
-A fixture mod placed the parts and set up the in-progress states using the old
-runtime. The files in each archive are unchanged from its original save.
+The [first test world archive](../src/test/fixtures/projectred-4.9.4.120-world.zip),
+[routed transport and Printer archive](../src/test/fixtures/projectred-4.9.4.120-routed-world.zip)
+and [Barrel and retrogen archive](../src/test/fixtures/projectred-4.9.4.120-barrel-retro-world.zip)
+contain level metadata, multipart registry and chunk data saved by Forge
+14.23.5.2859 with ProjectRed 4.9.4.120, MrTJPCore 2.1.4.43 and Forge Multipart
+2.6.2.83. A fixture mod created the states using the old runtime. The Barrel
+archive keeps a 5×5 area and copies its compressed chunk records byte for byte.
 
 `pwsh -File .github/scripts/production-smoke.ps1 -VerifyLegacyWorld` runs the
 standard installed-server checks, extracts fresh copies under
@@ -156,6 +157,13 @@ results.
   blueprints can be withdrawn after a restart. The blank chip becomes a rough
   silicon wafer. The written chip becomes a valid die and produces the same
   design after a full 400-tick Packaging Table job.
+- Barrels in chunk (0, 0) retain 8,191 tagged lapis lazuli, 51 tagged ender
+  pearls and an empty inventory. Filling the last slot space and extracting
+  from the reserve are checked again after reopening.
+- The old chunk's `RetrogenData_mrtjp_gen` records eight completed structures.
+  The legacy fixture disabled tin. With retrogen enabled on the copy, the
+  copper deposits stay in place, tin is filled in, and the new completion
+  flag and checksum survive a second boot.
 
 Saves from other historical forks and private capability schemas still need
 validation. The known native inventory schemas are
