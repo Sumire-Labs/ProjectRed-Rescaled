@@ -18,3 +18,15 @@ not evidence of a fix; compare discussion, source and reproducible behavior in 1
 GitHub search returned no standalone GTNH/ProjectRed issues; its merged PRs and
 the modpack's Project Red issue label provide the useful reports. The queried
 ACGaming/ProjectRed repository was not searchable, so no conclusions are drawn from it.
+
+## Mekanism CEu 9.9.4.370 recipe loading
+
+The same three errors occur during Forge recipe loading on Cleanroom 0.7.14-alpha
+in a fresh server with the same external mods and dependency jars. Removing
+ProjectRed and its smoke-test jar leaves the failure list unchanged.
+
+| Recipe | Missing registry entry |
+| --- | --- |
+| `mekanism:module_laser_cutter_unit` | The recipe names `farmersdelight:diamond_knife` directly. The test set has no mod providing that item. |
+| `mekanism:hdpe_elytra` | The output is `mekanism:hdpe_elytra`. Mekanism registers it only when the `mekmixinhelp` mod is loaded. |
+| `mekanism:module_elytra_unit` | The recipe uses the same `mekanism:hdpe_elytra` as an ingredient. Both recipe files remain visible to Forge when `mekmixinhelp` is absent. |
