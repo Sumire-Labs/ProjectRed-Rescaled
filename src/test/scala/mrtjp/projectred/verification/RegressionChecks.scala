@@ -60,10 +60,14 @@ object RegressionChecks {
         assert(replica.isEmpty && replica.getStoredAmount == 0)
 
         // ItemStack queries on a zero-count template see air's limit rather than the item's.
-        assert(barrel.importStack(new ItemStack(Items.ENDER_PEARL,20)) == 16)
-        assert(barrel.importStack(new ItemStack(Items.ENDER_PEARL,4)) == 4)
+        // Packs may change the pearl's limit, so derive the expected split from the installed item.
+        val pearlLimit = new ItemStack(Items.ENDER_PEARL).getMaxStackSize
+        val firstPearls = barrel.importStack(new ItemStack(Items.ENDER_PEARL,20))
+        assert(firstPearls == math.min(20,pearlLimit), s"Barrel accepted $firstPearls of 20 pearls with a stack limit of $pearlLimit")
+        if firstPearls < 20 then assert(barrel.importStack(new ItemStack(Items.ENDER_PEARL,20-firstPearls)) == 20-firstPearls)
         replica.readDesc(description())
-        assert(replica.getStoredAmount == 20 && replica.getStackInSlot(1).getCount == 16)
+        assert(replica.getStoredAmount == 20 && replica.getStackInSlot(1).getCount == math.min(20,pearlLimit),
+            s"Barrel replica holds ${replica.getStoredAmount} pearls, output stack ${replica.getStackInSlot(1).getCount}, limit $pearlLimit")
         println("PROJECTRED_BARREL_API_PASS: matching inputs, exact tags and counts, and initial/update synchronization")
     }
 

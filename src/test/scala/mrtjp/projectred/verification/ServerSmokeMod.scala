@@ -61,39 +61,56 @@ class ServerSmokeMod {
         if result == null then return
         val server = FMLCommonHandler.instance().getMinecraftServerInstance
         try {
-            RegressionChecks.run(server.getWorld(0))
-            KappaAuditChecks.run(server.getWorld(0))
-            LegacyContentMigrationChecks.run(server.getWorld(0))
-            ICScheduleChecks.run(server.getWorld(0))
-            ICWireNetChecks.run()
-            LargeICPacketChecks.run(server.getWorld(0))
-            CraftingRemainderChecks.run(server.getWorld(0))
-            BundledSignalChecks.run()
-            BundledMaskChecks.run(server.getWorld(0))
-            GateSettingChecks.run(server.getWorld(0))
-            AnalogGateTimingChecks.run(server.getWorld(0))
-            SynchronizerChecks.run(server.getWorld(0))
-            ArrayCellPulseChecks.run(server.getWorld(0))
-            ChunkSignalChecks.run(server.getWorld(0))
-            SmartLampChecks.run(server.getWorld(0))
-            PowerParityChecks.run(server.getWorld(0))
-            ElectrotineGeneratorChecks.run(server.getWorld(0))
-            FrameMovementChecks.run(server.getWorld(0))
-            ExpansionDeviceParityChecks.run(server.getWorld(0))
-            FabricationProductionChecks.run(server.getWorld(0))
-            PneumaticChecks.run(server.getWorld(0))
-            BackportRecipeChecks.run(server.getWorld(0))
-            RecipeParityChecks.run(server.getWorld(0))
-            DecorativeWallChecks.run(server.getWorld(0))
-            OreDropChecks.run(server.getWorld(0))
-            AutoCrafterVisualChecks.run(server.getWorld(0))
-            WorkbenchChecks.run(server.getWorld(0))
-            ModernEngineChecks.run()
-            ModernGateTimingChecks.run(server.getWorld(0))
-            LegacyRuntimeMigrationChecks.run(server.getWorld(0))
-            WorkbenchLayerChecks.run(server.getWorld(0))
-            Files.writeString(Path.of(result), "PASS\n")
-            println("PROJECTRED_SMOKE_PASS: all modules, persistence, authorization, ICs, gates, Smart Lamps, production and pneumatic transport")
+            val world = server.getWorld(0)
+            val checks = Seq[(String,() => Unit)](
+                "RegressionChecks" -> (() => RegressionChecks.run(world)),
+                "KappaAuditChecks" -> (() => KappaAuditChecks.run(world)),
+                "LegacyContentMigrationChecks" -> (() => LegacyContentMigrationChecks.run(world)),
+                "ICScheduleChecks" -> (() => ICScheduleChecks.run(world)),
+                "ICWireNetChecks" -> (() => ICWireNetChecks.run()),
+                "LargeICPacketChecks" -> (() => LargeICPacketChecks.run(world)),
+                "CraftingRemainderChecks" -> (() => CraftingRemainderChecks.run(world)),
+                "BundledSignalChecks" -> (() => BundledSignalChecks.run()),
+                "BundledMaskChecks" -> (() => BundledMaskChecks.run(world)),
+                "GateSettingChecks" -> (() => GateSettingChecks.run(world)),
+                "AnalogGateTimingChecks" -> (() => AnalogGateTimingChecks.run(world)),
+                "SynchronizerChecks" -> (() => SynchronizerChecks.run(world)),
+                "ArrayCellPulseChecks" -> (() => ArrayCellPulseChecks.run(world)),
+                "ChunkSignalChecks" -> (() => ChunkSignalChecks.run(world)),
+                "SmartLampChecks" -> (() => SmartLampChecks.run(world)),
+                "PowerParityChecks" -> (() => PowerParityChecks.run(world)),
+                "ElectrotineGeneratorChecks" -> (() => ElectrotineGeneratorChecks.run(world)),
+                "FrameMovementChecks" -> (() => FrameMovementChecks.run(world)),
+                "ExpansionDeviceParityChecks" -> (() => ExpansionDeviceParityChecks.run(world)),
+                "FabricationProductionChecks" -> (() => FabricationProductionChecks.run(world)),
+                "PneumaticChecks" -> (() => PneumaticChecks.run(world)),
+                "BackportRecipeChecks" -> (() => BackportRecipeChecks.run(world)),
+                "RecipeParityChecks" -> (() => RecipeParityChecks.run(world)),
+                "DecorativeWallChecks" -> (() => DecorativeWallChecks.run(world)),
+                "OreDropChecks" -> (() => OreDropChecks.run(world)),
+                "AutoCrafterVisualChecks" -> (() => AutoCrafterVisualChecks.run(world)),
+                "WorkbenchChecks" -> (() => WorkbenchChecks.run(world)),
+                "ModernEngineChecks" -> (() => ModernEngineChecks.run()),
+                "ModernGateTimingChecks" -> (() => ModernGateTimingChecks.run(world)),
+                "LegacyRuntimeMigrationChecks" -> (() => LegacyRuntimeMigrationChecks.run(world)),
+                "WorkbenchLayerChecks" -> (() => WorkbenchLayerChecks.run(world))
+            )
+            // Pack runs record every failing group instead of stopping at the first one.
+            if java.lang.Boolean.getBoolean("projectred.smoke.continue") then {
+                val report = new StringBuilder
+                for (name,check) <- checks do
+                    try { check(); report.append(s"PASS $name\n") }
+                    catch { case error:Throwable =>
+                        val frames = error.getStackTrace.filter(_.getClassName.startsWith("mrtjp.")).take(4).mkString(" <- ")
+                        report.append(s"FAIL $name: $error @ $frames\n")
+                    }
+                Files.writeString(Path.of(result), report.toString)
+                println("PROJECTRED_SMOKE_REPORT:\n"+report)
+            } else {
+                checks.foreach(_._2())
+                Files.writeString(Path.of(result), "PASS\n")
+                println("PROJECTRED_SMOKE_PASS: all modules, persistence, authorization, ICs, gates, Smart Lamps, production and pneumatic transport")
+            }
         } finally server.initiateShutdown()
     }
 }
