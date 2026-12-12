@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.model.bakery.SimpleBlockRenderer
 import codechicken.lib.vec.uv.{MultiIconTransformation, UVTransformation}
 import codechicken.multipart.IRedstoneConnector
@@ -87,10 +88,10 @@ class RenderBlockBreakerBase(spriteFolder:String) extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state:IExtendedBlockState) = {
-        val side = state.getValue(UNLISTED_SIDE_PROPERTY)
-        val rotation = state.getValue(UNLISTED_ROTATION_PROPERTY)
-        val active = state.getValue(UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
-        val powered = state.getValue(UNLISTED_POWERED_PROPERTY).asInstanceOf[Boolean]
+        val side = UnlistedState.value(state, UNLISTED_SIDE_PROPERTY)
+        val rotation = UnlistedState.value(state, UNLISTED_ROTATION_PROPERTY)
+        val active = UnlistedState.value(state, UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
+        val powered = UnlistedState.value(state, UNLISTED_POWERED_PROPERTY).asInstanceOf[Boolean]
         Triple.of(side, rotation, if active || powered then iconT2 else iconT1)
     }
 

@@ -1,5 +1,6 @@
 package mrtjp.projectred.illumination
 
+import mrtjp.projectred.core.UnlistedState
 import java.lang.{Boolean as JBool, Integer as JInt}
 
 import codechicken.lib.block.property.unlisted.{UnlistedBooleanProperty, UnlistedIntegerProperty}
@@ -94,8 +95,8 @@ object SmartLampRenderer extends SimpleBlockRenderer
             case _ => state
 
     override def getWorldTransforms(state:IExtendedBlockState) =
-        val side = state.getValue(SmartLampProperties.SIDE)
-        val on = state.getValue(SmartLampProperties.ON).asInstanceOf[Boolean]
+        val side = UnlistedState.value(state, SmartLampProperties.SIDE)
+        val on = UnlistedState.value(state, SmartLampProperties.ON).asInstanceOf[Boolean]
         org.apache.commons.lang3.tuple.Triple.of(side, 0, if on then onIcons else offIcons)
 
     override def getItemTransforms(stack:ItemStack) =

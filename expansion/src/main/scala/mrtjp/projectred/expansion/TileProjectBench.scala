@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
@@ -487,7 +488,7 @@ object RenderProjectBench extends SimpleBlockRenderer
         }
 
     override def getWorldTransforms(state: IExtendedBlockState) =
-        Triple.of(0, Option(state.getValue(UNLISTED_ROTATION_PROPERTY)).fold(0)(_.intValue()), iconT)
+        Triple.of(0, Option(UnlistedState.value(state, UNLISTED_ROTATION_PROPERTY)).fold(0)(_.intValue()), iconT)
     override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT)
     override def shouldCull() = true
     override def getParticleTexture(state: IExtendedBlockState) = side1

@@ -1,5 +1,6 @@
 package mrtjp.projectred.illumination
 
+import mrtjp.projectred.core.UnlistedState
 import java.lang.{Boolean as JBool, Integer as JInt}
 import java.util.{Random, List as JList}
 
@@ -120,8 +121,8 @@ object LampBakery extends SimpleBlockRenderer
 
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val isOn = state.getValue(BlockProperties.UNLISTED_ON_PROPERTY)
-        val colour = state.getValue(BlockProperties.UNLISTED_COLOUR_PROPERTY)
+        val isOn = UnlistedState.value(state, BlockProperties.UNLISTED_ON_PROPERTY)
+        val colour = UnlistedState.value(state, BlockProperties.UNLISTED_COLOUR_PROPERTY)
         val t = new IconTransformation((if isOn then LampRenderer.iconsOn else LampRenderer.iconsOff)(colour))
         Triple.of(0, 0, t)
     }
@@ -131,8 +132,8 @@ object LampBakery extends SimpleBlockRenderer
 
     override def shouldCull(): Boolean = true
     override def getParticleTexture(state: IExtendedBlockState) =
-        val colour = Option(state.getValue(BlockProperties.UNLISTED_COLOUR_PROPERTY)).fold(0)(_.intValue)
-        val on = java.lang.Boolean.TRUE == state.getValue(BlockProperties.UNLISTED_ON_PROPERTY)
+        val colour = Option(UnlistedState.value(state, BlockProperties.UNLISTED_COLOUR_PROPERTY)).fold(0)(_.intValue)
+        val on = java.lang.Boolean.TRUE == UnlistedState.value(state, BlockProperties.UNLISTED_ON_PROPERTY)
         if on then LampRenderer.iconsOn(colour)
         else LampRenderer.iconsOff(colour)
 

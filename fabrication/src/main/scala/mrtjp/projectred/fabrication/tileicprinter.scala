@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.fabrication
 
+import mrtjp.projectred.core.UnlistedState
 import java.util.{ArrayList as JAList}
 
 import codechicken.lib.colour.EnumColour
@@ -691,7 +692,7 @@ object RenderICPrinter extends SimpleBlockRenderer
 
     override def getWorldTransforms(state:IExtendedBlockState) =
     {
-        val rot = state.getValue(UNLISTED_ROTATION_PROPERTY)
+        val rot = UnlistedState.value(state, UNLISTED_ROTATION_PROPERTY)
         Triple.of(0, rot, iconT)
     }
 

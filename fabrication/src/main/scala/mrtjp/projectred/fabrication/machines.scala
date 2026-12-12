@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.fabrication
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.block.property.unlisted.{UnlistedBooleanProperty, UnlistedIntegerProperty}
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.model.bakery.generation.IBakery
@@ -189,15 +190,15 @@ class RenderFabricationTable(spriteFolder:String) extends SimpleBlockRenderer
         case _ => state
 
     override def getWorldTransforms(state:IExtendedBlockState) =
-        val rot = state.getValue(BlockFabricationMachine.UNLISTED_ROTATION_PROPERTY)
+        val rot = UnlistedState.value(state, BlockFabricationMachine.UNLISTED_ROTATION_PROPERTY)
         Triple.of(0, rot, iconTs(stateIndex(state)))
 
     override def getItemTransforms(stack:ItemStack) = Triple.of(0, 0, iconTs(0))
 
     /** 0 = no power, 1 = charged and idle, 2 = charged and working. */
     private def stateIndex(state:IExtendedBlockState):Int =
-        val charged = state.getValue(BlockFabricationMachine.UNLISTED_CHARGED_PROPERTY)
-        val working = state.getValue(BlockFabricationMachine.UNLISTED_WORKING_PROPERTY)
+        val charged = UnlistedState.value(state, BlockFabricationMachine.UNLISTED_CHARGED_PROPERTY)
+        val working = UnlistedState.value(state, BlockFabricationMachine.UNLISTED_WORKING_PROPERTY)
         if !charged then 0
         else if working then 2
         else 1

@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
@@ -296,7 +297,7 @@ object RenderChargingBench extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val charged:JBool = state.getValue(UNLISTED_CHARGED_PROPERTY)
+        val charged:JBool = UnlistedState.value(state, UNLISTED_CHARGED_PROPERTY)
         Triple.of(0, 0, if charged then iconT2 else iconT1)
     }
 

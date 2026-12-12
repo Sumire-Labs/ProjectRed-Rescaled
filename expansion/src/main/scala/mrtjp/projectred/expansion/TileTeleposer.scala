@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import java.util.concurrent.Callable
 import java.util.{List as JList}
 
@@ -516,7 +517,7 @@ object RenderTeleposer extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val isCharged = state.getValue(UNLISTED_CHARGED_PROPERTY)
+        val isCharged = UnlistedState.value(state, UNLISTED_CHARGED_PROPERTY)
         Triple.of(0, 0, if isCharged then iconT2 else iconT1)
     }
 

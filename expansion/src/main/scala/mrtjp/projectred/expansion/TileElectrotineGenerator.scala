@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
@@ -328,10 +329,10 @@ object RenderElectrotineGenerator extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val isCharged = state.getValue(UNLISTED_CHARGED_PROPERTY).asInstanceOf[Boolean]
-        val isBurning = state.getValue(UNLISTED_BURNING_PROPERTY).asInstanceOf[Boolean]
-        val side = state.getValue(UNLISTED_SIDE_PROPERTY)
-        val rotation = state.getValue(UNLISTED_ROTATION_PROPERTY)
+        val isCharged = UnlistedState.value(state, UNLISTED_CHARGED_PROPERTY).asInstanceOf[Boolean]
+        val isBurning = UnlistedState.value(state, UNLISTED_BURNING_PROPERTY).asInstanceOf[Boolean]
+        val side = UnlistedState.value(state, UNLISTED_SIDE_PROPERTY)
+        val rotation = UnlistedState.value(state, UNLISTED_ROTATION_PROPERTY)
 
         val iconT = (isCharged, isBurning) match
         {

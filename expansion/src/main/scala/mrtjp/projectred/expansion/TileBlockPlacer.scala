@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import java.util.UUID
 
 import codechicken.lib.colour.EnumColour
@@ -300,16 +301,16 @@ object RenderBlockPlacer extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val side = state.getValue(UNLISTED_SIDE_PROPERTY)
-        val rotation = state.getValue(UNLISTED_ROTATION_PROPERTY)
-        val active = state.getValue(UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
+        val side = UnlistedState.value(state, UNLISTED_SIDE_PROPERTY)
+        val rotation = UnlistedState.value(state, UNLISTED_ROTATION_PROPERTY)
+        val active = UnlistedState.value(state, UNLISTED_ACTIVE_PROPERTY).asInstanceOf[Boolean]
         Triple.of(side, rotation, if active then iconT2 else iconT1)
     }
 
     override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT1)
     override def shouldCull() = true
     override def getParticleTexture(state: IExtendedBlockState) =
-        if java.lang.Boolean.TRUE == state.getValue(UNLISTED_ACTIVE_PROPERTY) then side1B else side1A
+        if java.lang.Boolean.TRUE == UnlistedState.value(state, UNLISTED_ACTIVE_PROPERTY) then side1B else side1A
 
 
     def getIcon(s:Int, meta:Int) = s match

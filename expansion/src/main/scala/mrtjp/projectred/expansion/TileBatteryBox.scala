@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
@@ -329,7 +330,7 @@ object RenderBatteryBox extends SimpleBlockRenderer
     }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val c = state.getValue(UNLISTED_CHARGE_PROPERTY)
+        val c = UnlistedState.value(state, UNLISTED_CHARGE_PROPERTY)
         val i = sides(c)
         Triple.of(0, 0, new MultiIconTransformation(bottom, top, i, i, i, i))
     }

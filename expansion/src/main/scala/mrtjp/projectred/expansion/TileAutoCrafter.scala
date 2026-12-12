@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.expansion
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.colour.EnumColour
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.gui.GuiDraw
@@ -392,9 +393,9 @@ object RenderAutoCrafter extends SimpleBlockRenderer
         }
 
     override def getWorldTransforms(state: IExtendedBlockState) = {
-        val charged = state.getValue(BlockProperties.UNLISTED_CHARGED_PROPERTY).booleanValue
-        val working = state.getValue(BlockProperties.UNLISTED_WORKING_PROPERTY).booleanValue
-        val rotation = state.getValue(BlockProperties.UNLISTED_ROTATION_PROPERTY)
+        val charged = UnlistedState.value(state, BlockProperties.UNLISTED_CHARGED_PROPERTY).booleanValue
+        val working = UnlistedState.value(state, BlockProperties.UNLISTED_WORKING_PROPERTY).booleanValue
+        val rotation = UnlistedState.value(state, BlockProperties.UNLISTED_ROTATION_PROPERTY)
         Triple.of(0,rotation,icons(if !charged then 0 else if working then 2 else 1))
     }
     override def getItemTransforms(stack: ItemStack) = Triple.of(0, 0, iconT)

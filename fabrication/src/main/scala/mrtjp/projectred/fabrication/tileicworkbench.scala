@@ -5,6 +5,7 @@
  */
 package mrtjp.projectred.fabrication
 
+import mrtjp.projectred.core.UnlistedState
 import codechicken.lib.block.property.unlisted.{UnlistedBooleanProperty, UnlistedIntegerProperty}
 import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import codechicken.lib.model.bakery.generation.IBakery
@@ -473,7 +474,7 @@ object RenderICWorkbench extends SimpleBlockRenderer
 
     override def getWorldTransforms(state:IExtendedBlockState) =
     {
-        val hasBP = state.getValue(UNLISTED_HAS_BP_PROPERTY)
+        val hasBP = UnlistedState.value(state, UNLISTED_HAS_BP_PROPERTY)
         Triple.of(0, 0, if hasBP then iconTBP else iconT)
     }
 
