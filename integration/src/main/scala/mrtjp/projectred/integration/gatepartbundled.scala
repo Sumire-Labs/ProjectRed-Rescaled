@@ -634,7 +634,7 @@ class SegmentDisplay(gate:BundledGatePart) extends BundledGateLogic(gate)
 
     override def load(tag:NBTTagCompound): Unit =
     {
-        bInH = tag.getByte("in")
+        bInH = tag.getByte("in")&0xFF
         colour = tag.getByte("col")
     }
 
@@ -646,13 +646,13 @@ class SegmentDisplay(gate:BundledGatePart) extends BundledGateLogic(gate)
 
     override def readDesc(packet:MCDataInput): Unit =
     {
-        bInH = packet.readByte()
+        bInH = packet.readUByte()
         colour = packet.readByte()
     }
 
     override def read(packet:MCDataInput, key:Int) = key match
     {
-        case 11 => bInH = packet.readByte()
+        case 11 => bInH = packet.readUByte()
         case 12 =>
             colour = packet.readByte()
             if Configurator.staticGates then gate.tile.markRender()

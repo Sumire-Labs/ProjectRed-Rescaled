@@ -338,7 +338,8 @@ object LightSensor extends ComboGateLogic
     {
         if gate.world.isRemote then return
 
-        def sky = gate.world.getLightFor(EnumSkyBlock.SKY, gate.pos)-gate.world.getSkylightSubtracted
+        // Night dimming exceeds the sky light of a shaded sensor; a negative level would wrap in the state byte.
+        def sky = Math.max(0, gate.world.getLightFor(EnumSkyBlock.SKY, gate.pos)-gate.world.getSkylightSubtracted)
         def block = gate.world.getLightFor(EnumSkyBlock.BLOCK, gate.pos)
 
         val shape = gate.shape

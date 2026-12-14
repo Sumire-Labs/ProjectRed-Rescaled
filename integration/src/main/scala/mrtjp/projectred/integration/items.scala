@@ -52,7 +52,7 @@ class ItemPartGate extends ItemCore with TItemMultiPart
         if !PRLib.canPlaceGateOnSide(world, onPos, side) then return null
 
         val gtype = GateDefinition(item.getItemDamage)
-        if !gtype.implemented then return null
+        if gtype == null || !gtype.implemented then return null
 
         val gate = MultiPartRegistry.loadPart(gtype.partname, null).asInstanceOf[GatePart]
         if gate != null then gate.preparePlacement(player, pos, side, item.getItemDamage)
@@ -66,7 +66,7 @@ class ItemPartGate extends ItemCore with TItemMultiPart
     {
         if isInCreativeTab(tab) then
             for g <- GateDefinition.values do
-                if g.implemented then list.add(g.makeStack)
+                if g.implemented && !g.hidden then list.add(g.makeStack)
     }
 
 //    override def registerIcons(reg:IIconRegister)
