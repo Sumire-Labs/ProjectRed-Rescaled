@@ -174,7 +174,7 @@ object MovementManager
     def onWorldTick(w:World):Unit = {
         relocationMap(w.isRemote).get(w.provider.getDimension).foreach { ws=>
             ws.pushAll()
-            for bs<-ws.structs;br<-bs.rows do br.pushEntities(w,bs.progress,bs.progressDelta)
+            for bs<-ws.structs do bs.pushEntities(w,bs.progress,bs.progressDelta)
             if !w.isRemote then for s<-ws.removeFinished() do {
                 if s.rows.forall(_.canFinish(w)) then {
                     cycleMove(w,s)
@@ -208,7 +208,7 @@ object MovementManager
     private def clientCycleMove(w:World, struct:BlockStruct): Unit =
     {
         getWorldStructs(w).removeStruct(struct)
-        struct.rows.foreach(_.pushEntities(w,1.0,math.max(0D,1D-struct.progress)))
+        struct.pushEntities(w,1.0,math.max(0D,1D-struct.progress))
         cycleMove(w, struct)
     }
 
@@ -402,6 +402,17 @@ class BlockStruct
 
     def isFinished:Boolean = cancelled || progress >= 1.0D
 
+    /**
+      * Pushes every entity touching the structure once per tick. Rows only report their requests:
+      * an entity standing across several rows would otherwise be moved once per row.
+      */
+    def pushEntities(w:World,progress:Double,delta:Double):Unit = {
+        if rows.isEmpty then return
+        val pushes=new java.util.LinkedHashMap[net.minecraft.entity.Entity,java.lang.Double]()
+        for r<-rows do r.collectPushes(w,progress,delta,pushes)
+        BlockRow.applyPushes(moveDir,pushes)
+    }
+
     def cancel(w:World):Unit = {
         cancelled = true
         if !w.isRemote then {
@@ -490,6 +501,15 @@ class BlockStruct
     }
 }
 
+object BlockRow
+{
+    def applyPushes(moveDir:EnumFacing,pushes:java.util.Map[net.minecraft.entity.Entity,java.lang.Double]):Unit = {
+        val norm=moveDir.getDirectionVec
+        for (entity,distance)<-pushes.asScala do
+            entity.move(net.minecraft.entity.MoverType.PISTON,norm.getX*distance,norm.getY*distance,norm.getZ*distance)
+    }
+}
+
 class BlockRow(val pos:BlockPos, val moveDir:EnumFacing, val size:Int)
 {
     private var previousProgress=0D
@@ -520,6 +540,13 @@ class BlockRow(val pos:BlockPos, val moveDir:EnumFacing, val size:Int)
     }
 
     def pushEntities(w:World,progress:Double,delta:Double):Unit = {
+        val pushes=new java.util.LinkedHashMap[net.minecraft.entity.Entity,java.lang.Double]()
+        collectPushes(w,progress,delta,pushes)
+        BlockRow.applyPushes(moveDir,pushes)
+    }
+
+    /** Records how far this row wants to push each touching entity; an entity keeps the largest request. */
+    def collectPushes(w:World,progress:Double,delta:Double,pushes:java.util.Map[net.minecraft.entity.Entity,java.lang.Double]):Unit = {
         val norm=moveDir.getDirectionVec
         // The reference search includes one trailing cell beyond the source row.
         val bounds=new AxisAlignedBB(preMoveBlocks.head).union(new AxisAlignedBB(pos.offset(moveDir.getOpposite,size+1)))
@@ -536,7 +563,8 @@ class BlockRow(val pos:BlockPos, val moveDir:EnumFacing, val size:Int)
                 case EnumFacing.EAST => bounds.maxX-box.minX
             }
             val distance=if bounds.intersects(box) then math.max(collision,delta) else delta
-            entity.move(net.minecraft.entity.MoverType.PISTON,norm.getX*distance,norm.getY*distance,norm.getZ*distance)
+            val known=pushes.get(entity)
+            if known==null || known.doubleValue<distance then pushes.put(entity,distance)
         }
         previousProgress=progress
     }
