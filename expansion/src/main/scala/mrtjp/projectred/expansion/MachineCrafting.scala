@@ -11,6 +11,13 @@ import net.minecraftforge.common.ForgeHooks
 import net.minecraftforge.items.ItemHandlerHelper
 import scala.jdk.CollectionConverters.*
 
+/**
+ * In single player the client screen and the server tile match recipes at the same time against
+ * the same recipe objects, whose lazily built ingredient lists are not thread-safe. Machines take
+ * this lock so they never race each other.
+ */
+private[projectred] object RecipeMatchLock
+
 private[projectred] case class MachineCraft(output:ItemStack, inputs:InventoryCrafting,
     storage:Array[ItemStack], remaining:NonNullList[ItemStack], missing:Int) {
     def canCraft:Boolean = !output.isEmpty && missing == 0
@@ -83,8 +90,9 @@ class CraftingResultTestHelper {
 
     def setRecipe(value:IRecipe):Unit = recipe = value
 
-    def findRecipeFromInputs(world:World):Unit =
+    def findRecipeFromInputs(world:World):Unit = RecipeMatchLock.synchronized {
         recipe = CraftingManager.findMatchingRecipe(invCrafting, world)
+    }
 
     def loadResultFromRecipe():Unit =
         invResult.setInventorySlotContents(0, if recipe == null then ItemStack.EMPTY
@@ -94,7 +102,11 @@ class CraftingResultTestHelper {
         for slot <- inputs.indices do invCrafting.setInventorySlotContents(slot, inputs(slot).copy())
 
     private[projectred] def prepare(world:World, inventory:Array[ItemStack], player:EntityPlayer = null,
-                                   includeRemainders:Boolean = true):MachineCraft = {
+                                   includeRemainders:Boolean = true):MachineCraft =
+        RecipeMatchLock.synchronized { prepareLocked(world, inventory, player, includeRemainders) }
+
+    private def prepareLocked(world:World, inventory:Array[ItemStack], player:EntityPlayer,
+                              includeRemainders:Boolean):MachineCraft = {
         val working = copyMatrix(invCrafting)
         val storage = inventory.map(_.copy())
         val empty = NonNullList.withSize(9, ItemStack.EMPTY)
