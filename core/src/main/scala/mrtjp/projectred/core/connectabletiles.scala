@@ -90,7 +90,7 @@ trait TTileConnectable extends MTBlockTile with TTileAcquisitions with IConnecta
             val old = connMap
 
             if edgeRot > -1 then connMap |= (0x1 << edgeRot) << s * 4
-            else connMap |= 0x1000000 << s * 4
+            else connMap |= 0x1000000L << s
 
             if old != connMap then onMaskChanged()
             true
