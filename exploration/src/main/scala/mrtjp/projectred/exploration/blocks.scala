@@ -38,7 +38,11 @@ class BlockOre extends BlockCore(Material.ROCK) with TSimplePropertyString
     setResistance(5.0F)
     setCreativeTab(ProjectRedExploration.tabExploration)
 
-    override def getDrops(world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int) =
+    // Forge callers and other mods use either getDrops variant; both must agree.
+    override def getDrops(drops:net.minecraft.util.NonNullList[ItemStack], world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int):Unit =
+        drops.addAll(getDrops(world, pos, state, fortune))
+
+    override def getDrops(world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int):util.List[ItemStack] =
     {
         val meta = state.getBlock.getMetaFromState(state)
         if OreDefs.isDefinedAt(meta) then
@@ -148,7 +152,11 @@ class BlockDecorativeStone extends BlockCore(Material.ROCK) with TSimpleProperty
         else super.getExplosionResistance(w, pos, exploder, explosion)
     }
 
-    override def getDrops(world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int) =
+    // Forge callers and other mods use either getDrops variant; both must agree.
+    override def getDrops(drops:net.minecraft.util.NonNullList[ItemStack], world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int):Unit =
+        drops.addAll(getDrops(world, pos, state, fortune))
+
+    override def getDrops(world:IBlockAccess, pos:BlockPos, state:IBlockState, fortune:Int):util.List[ItemStack] =
     {
         val meta = state.getBlock.getMetaFromState(state)
         if DecorativeStoneDefs.isDefinedAt(meta) then

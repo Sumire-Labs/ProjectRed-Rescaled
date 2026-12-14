@@ -29,6 +29,9 @@ import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.BlockPos
 import net.minecraft.world.World
+import net.minecraftforge.common.capabilities.Capability
+import net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+import net.minecraftforge.items.wrapper.{CombinedInvWrapper, SidedInvWrapper}
 
 class BlockBarrel extends MultiTileBlock(Material.WOOD)
 {
@@ -126,6 +129,21 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
 
     override def getSlotsForFace(side:EnumFacing) =
         if side == EnumFacing.DOWN then Array(1) else if side == EnumFacing.UP then Array(0) else Array.empty
+
+    // Same faces as the sided inventory: insert from above, extract from below; unsided access gets both.
+    private lazy val insertHandler = new SidedInvWrapper(this, EnumFacing.UP)
+    private lazy val extractHandler = new SidedInvWrapper(this, EnumFacing.DOWN)
+    private lazy val unsidedHandler = new CombinedInvWrapper(insertHandler, extractHandler)
+
+    override def hasCapability(capability:Capability[?], facing:EnumFacing):Boolean =
+        (capability == ITEM_HANDLER_CAPABILITY && (facing == null || facing.getAxis == EnumFacing.Axis.Y)) ||
+            super.hasCapability(capability, facing)
+
+    override def getCapability[T](capability:Capability[T], facing:EnumFacing):T =
+        if capability == ITEM_HANDLER_CAPABILITY && (facing == null || facing.getAxis == EnumFacing.Axis.Y) then
+            ITEM_HANDLER_CAPABILITY.cast(
+                if facing == EnumFacing.UP then insertHandler else if facing == EnumFacing.DOWN then extractHandler else unsidedHandler)
+        else super.getCapability(capability, facing)
 
     def getStackSpace = 128
 
@@ -227,7 +245,8 @@ class TileBarrel extends MTBlockTile with TInventory with ISidedInventory
     def importAll(player:EntityPlayer) =
     {
         var s = 0
-        for i <- 0 until player.inventory.getSizeInventory do
+        // Main inventory and hotbar only: worn armour and the off hand stay with the player.
+        for i <- 0 until player.inventory.mainInventory.size do
         {
             val stack = player.inventory.getStackInSlot(i)
             if !stack.isEmpty then

@@ -20,7 +20,7 @@ import net.minecraft.creativetab.CreativeTabs
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.{Entity, EntityLivingBase}
 import net.minecraft.init.{Blocks, Items}
-import net.minecraft.inventory.EntityEquipmentSlot
+import net.minecraft.inventory.{ClickType, EntityEquipmentSlot}
 import net.minecraft.item.Item.ToolMaterial
 import net.minecraft.item.Item.ToolMaterial.{DIAMOND as toolMaterialDiamond, GOLD as toolMaterialGold, IRON as toolMaterialIron, STONE as toolMaterialStone, WOOD as toolMaterialWood}
 import net.minecraft.item.ItemArmor.ArmorMaterial
@@ -41,14 +41,21 @@ class ItemBackpack extends ItemCore
 
     override def onItemUse(player:EntityPlayer, world:World, pos:BlockPos, hand:EnumHand, facing:EnumFacing, hitX:Float, hitY:Float, hitZ:Float) =
     {
-        openGui(player)
-        EnumActionResult.SUCCESS
+        // The container works on the main-hand stack, so only that hand opens it.
+        if hand != EnumHand.MAIN_HAND then EnumActionResult.PASS
+        else {
+            openGui(player)
+            EnumActionResult.SUCCESS
+        }
     }
 
     override def onItemRightClick(w:World, player:EntityPlayer, hand:EnumHand) =
     {
-        openGui(player)
-        ActionResult.newResult(EnumActionResult.SUCCESS, player.getHeldItem(hand))
+        if hand != EnumHand.MAIN_HAND then ActionResult.newResult(EnumActionResult.PASS, player.getHeldItem(hand))
+        else {
+            openGui(player)
+            ActionResult.newResult(EnumActionResult.SUCCESS, player.getHeldItem(hand))
+        }
     }
 
     def openGui(player:EntityPlayer): Unit =
@@ -112,6 +119,14 @@ class ContainerBackpack(inv:BagInventory, player:EntityPlayer) extends NodeConta
 
         slots(player.inventory.currentItem+27).canRemoveDelegate = {() => false}
     }
+
+    // Vanilla's number-key swap never asks the hotbar slot whether its stack may leave, so the
+    // backpack in use is protected here as well as by its slot.
+    override def slotClick(id:Int, dragType:Int, clickType:ClickType, player:EntityPlayer):ItemStack = {
+        val held = player.inventory.currentItem
+        if id == held+27 || (clickType == ClickType.SWAP && dragType == held) then ItemStack.EMPTY
+        else super.slotClick(id, dragType, clickType, player)
+    }
 }
 
 class BagInventory(player:EntityPlayer) extends TInventory
@@ -126,7 +141,7 @@ class BagInventory(player:EntityPlayer) extends TInventory
     private def loadInventory(): Unit =
     {
         if closeIfNoBag() then return
-        loadInv(ItemBackpack.getBagTag(ItemUtils.getHeldStack(player)))
+        loadInv(ItemBackpack.getBagTag(player.getHeldItemMainhand))
     }
 
     private def saveInventory(): Unit =
@@ -134,7 +149,7 @@ class BagInventory(player:EntityPlayer) extends TInventory
         if closeIfNoBag() then return
         val tag = new NBTTagCompound
         saveInv(tag)
-        ItemBackpack.saveBagTag(ItemUtils.getHeldStack(player), tag)
+        ItemBackpack.saveBagTag(player.getHeldItemMainhand, tag)
     }
 
     override def markDirty(): Unit =
@@ -144,7 +159,7 @@ class BagInventory(player:EntityPlayer) extends TInventory
 
     private def closeIfNoBag() =
     {//TODO, Check hands ourself so we can dual wield, this should work for now tho.
-        val bag = ItemUtils.getHeldStack(player)
+        val bag = player.getHeldItemMainhand
         val hasBag = !bag.isEmpty && bag.getItem == ProjectRedExploration.itemBackpack
         if hasBag then {
             if !bag.hasTagCompound then
@@ -422,22 +437,21 @@ import net.minecraft.entity.monster.EntityEnderman
 import net.minecraft.util.DamageSource
 class ItemAthame() extends ItemSword(toolMaterialDiamond)
 {
-    private var damage:Float = scala.compiletime.uninitialized
-
     setMaxDamage(100)
     setCreativeTab(ProjectRedExploration.tabExploration)
 
     override def getDestroySpeed(stack:ItemStack, block:IBlockState):Float = 1.0F
 
-    override def getAttackDamage():Float = damage
+    // The modifier is applied in hitEntity; this is its value against everything but endermen.
+    override def getAttackDamage():Float = 1.0F
 
     override def hitEntity(stack:ItemStack, entity:EntityLivingBase, player:EntityLivingBase):Boolean =
     {
-        damage = toolMaterialDiamond.getAttackDamage
-
-        if (entity.isInstanceOf[EntityEnderman]) then damage = 25.0F else damage = 1.0F
-
-        val damageSource = DamageSource.causePlayerDamage(player.asInstanceOf[EntityPlayer])
+        val damage = if entity.isInstanceOf[EntityEnderman] then 25.0F else 1.0F
+        val damageSource = player match {
+            case p:EntityPlayer => DamageSource.causePlayerDamage(p)
+            case mob => DamageSource.causeMobDamage(mob)
+        }
         entity.attackEntityFrom(damageSource, damage)
 
         super.hitEntity(stack, entity, player)

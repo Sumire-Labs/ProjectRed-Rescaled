@@ -40,7 +40,7 @@ object GuiBackpack extends TGuiFactory
     @SideOnly(Side.CLIENT)
     override def buildGui(player:EntityPlayer, data:MCDataInput) =
     {
-        val held = ItemUtils.getHeldStack(player)
+        val held = player.getHeldItemMainhand
             if !held.isEmpty && held.getItem == ProjectRedExploration.itemBackpack then
                 new GuiBackpack(player, held)
         else null
