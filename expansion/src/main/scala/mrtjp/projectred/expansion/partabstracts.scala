@@ -31,6 +31,8 @@ trait TFaceElectricalDevice extends TMultiPart with TCuboidPart with TNormalOccl
     {
         tag.setByte("orient", orientation)
         tag.setInteger("connMap", connMap)
+        // Without this marker load() treats the value as the old 16-bit format and sign-extends it.
+        tag.setBoolean("nolegacy", true)
     }
 
     override def load(tag:NBTTagCompound): Unit =
