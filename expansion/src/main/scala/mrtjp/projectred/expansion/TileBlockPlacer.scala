@@ -180,6 +180,14 @@ class TileBlockPlacer extends TileMachine with TActiveDevice with TInventory wit
             if !before.isEmpty && held.isEmpty then ForgeEventFactory.onPlayerDestroyItem(player, before, hand)
             return true
         }
+        // The newer Deployer plants into the open block in front of it. Seeds of this
+        // version only accept a click on the top of the soil below that block.
+        if !held.isEmpty && held.getItem.isInstanceOf[net.minecraftforge.common.IPlantable] && face != EnumFacing.DOWN &&
+            world.getBlockState(pos).getBlock.isReplaceable(world, pos) &&
+            held.onItemUse(player, world, pos.down(), hand, EnumFacing.UP, 0.5F, 1.0F, 0.5F) == SUCCESS then {
+            if held.isEmpty then ForgeEventFactory.onPlayerDestroyItem(player, before, hand)
+            return true
+        }
         val itemEvent = ForgeHooks.onItemRightClick(player, hand)
         if itemEvent != null then return itemEvent == SUCCESS
         if held.isEmpty then return false

@@ -85,6 +85,15 @@ class TileInductiveFurnace extends TileProcessingMachine
             wrap.setSlotsFromRange(1 to 1).injectItem(ItemKey.get(out), out.getCount)
         }
     }
+
+    override def updateServer(): Unit =
+    {
+        val (working, remaining) = (isWorking, workRemaining)
+        super.updateServer()
+        // Progress changes no inventory slot, so the chunk has to be told to save it.
+        // Not markDirty(): that also re-validates the running job.
+        if working != isWorking || remaining != workRemaining then world.markChunkDirty(getPos, this)
+    }
 }
 
 class ContainerFurnace(p:EntityPlayer, tile:TileInductiveFurnace) extends ContainerProcessingMachine(tile)

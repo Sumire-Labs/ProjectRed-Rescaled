@@ -302,7 +302,7 @@ class ItemJetpack extends ItemArmor(ArmorMaterial.DIAMOND, 0, EntityEquipmentSlo
 
         val damage = stack.getItemDamage
         if damage > getMaxDamage-damageFalloff then
-            power *= Math.max(0, getMaxDamage-damage)/heightFalloff
+            power *= Math.max(0, getMaxDamage-damage)/damageFalloff
 
         val velY = player.motionY
         val accelY = if player.isSneaking then Math.min(-velY*stabalizeSpeed, thrust*power) else thrust*power

@@ -117,6 +117,7 @@ class TileTeleposer extends TileMachine with TPoweredMachine
             n = math.min(n, getMaxStorage-storage)
             cond.drawPower(n*1000)
             storage += n
+            if n != 0 then markDirty()
         }
 
         if world.getTotalWorldTime%10 == 0 then updateRendersIfNeeded()
@@ -189,11 +190,12 @@ class TileTeleposer extends TileMachine with TPoweredMachine
                 if thatDest != null && thatDest.getX == x && thatDest.getY == y && thatDest.getZ == z then
                 {
                     val ep = getProminentEnderProjectile
+                    // A pearl without a thrower cannot be re-thrown at the destination; leave it alone.
                     if ep != null then
                     {
-                        ep.setDead()
                         if ep.getThrower != null then
                         {
+                            ep.setDead()
                             val newEP = new EntityEnderPearl(world, ep.getThrower)
                             newEP.motionX = 0
                             newEP.motionY = 0.1
@@ -206,6 +208,8 @@ class TileTeleposer extends TileMachine with TPoweredMachine
                             te.getProminentHeldItem.setPickupDelay(80)
                             storage -= getTransportDraw
                             te.storage -= te.getTransportDraw
+                            markDirty()
+                            te.markDirty()
                         }
                     }
                 }

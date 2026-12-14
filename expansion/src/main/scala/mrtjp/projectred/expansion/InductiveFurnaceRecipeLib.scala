@@ -25,7 +25,8 @@ object InductiveFurnaceRecipeLib
 
     def addRecipe(in:ItemStack, out:ItemStack, ticks:Int): Unit =
     {
-        recipes :+= InductiveFurnaceRecipe(new ItemIn(in), new ItemOut(out), ticks)
+        // A vanilla furnace ignores item NBT (renamed or otherwise tagged inputs still smelt).
+        recipes :+= InductiveFurnaceRecipe(new ItemIn(in).matchNBT(in.hasTagCompound), new ItemOut(out), ticks)
     }
 
     def addOreRecipe(in:ItemStack, out:ItemStack, ticks:Int): Unit =

@@ -97,6 +97,8 @@ class TileElectrotineGenerator extends TPoweredMachine with TGuiMachine with TIn
     override def getBlock = ProjectRedExpansion.machine1
 
     override def onBlockPlaced(clickedSide:Int,player:EntityPlayer,stack:ItemStack):Unit = {
+        // Discover machines and power lines that were already touching this position.
+        super.onBlockPlaced(clickedSide,player,stack)
         setSide(0)
         // Keep the old South-based renderer/NBT convention while matching the newer horizontal placement.
         setRotation((Rotation.rotationTo(0,player.getHorizontalFacing.getIndex)+2)&3)

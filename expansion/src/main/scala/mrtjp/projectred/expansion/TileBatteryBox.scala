@@ -152,7 +152,8 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
         dropInvContents(world, getPos)
     }
 
-    override def addHarvestContents(ist:ListBuffer[ItemStack]): Unit =
+    /** The box as an item; stored power travels with it. */
+    def createStackWithStoredPower:ItemStack =
     {
         val stack = new ItemStack(getBlock, 1, getBlockMetadata)
         if powerStored > 0 then
@@ -162,8 +163,13 @@ class TileBatteryBox extends TileMachine with TPowerStorage with TGuiMachine wit
             tag.setInteger("rstorage", getStorageScaled(8))
             stack.setTagCompound(tag)
         }
-        ist += stack
+        stack
     }
+
+    override def getPickBlock = createStackWithStoredPower
+
+    override def addHarvestContents(ist:ListBuffer[ItemStack]): Unit =
+        ist += createStackWithStoredPower
 
     override def updateServer(): Unit =
     {

@@ -73,4 +73,13 @@ class ItemBlockDevice extends ItemBlockCore(ProjectRedExpansion.machine2) {
         super.getSubItems(tab,items)
         items.removeIf(stack => stack.getItem == this && stack.getItemDamage == 3)
     }
+
+    // A charged Battery Box shows what it carries.
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    override def addInformation(stack:ItemStack, world:net.minecraft.world.World, tooltip:java.util.List[String], flag:net.minecraft.client.util.ITooltipFlag):Unit = {
+        super.addInformation(stack, world, tooltip, flag)
+        if stack.getItemDamage == 5 && stack.hasTagCompound && stack.getTagCompound.hasKey("storage", 99) then
+            tooltip.add(net.minecraft.util.text.TextFormatting.GRAY.toString+
+                net.minecraft.client.resources.I18n.format("projectred_expansion.tooltip.charge_level")+": "+stack.getTagCompound.getInteger("storage")+" / 8000")
+    }
 }

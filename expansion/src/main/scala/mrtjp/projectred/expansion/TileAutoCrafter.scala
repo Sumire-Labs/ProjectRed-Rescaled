@@ -103,6 +103,13 @@ class TileAutoCrafter extends TileMachine with TPoweredMachine with TInventory w
     override def doesOrient = false
     override def doesRotate = true
 
+    // Follow the player's horizontal facing only; the clicked face must not matter.
+    // The front keeps turning towards the player, as it did for floor placement.
+    override def onBlockPlaced(clickedSide:Int, player:EntityPlayer, stack:ItemStack): Unit = {
+        setSide(0)
+        setRotation(codechicken.lib.vec.Rotation.rotationTo(0, player.getHorizontalFacing.getOpposite.getIndex))
+    }
+
     /**
      * 0 until 9 - Plans
      * 9 until 27 - Storage
@@ -236,6 +243,7 @@ class ContainerAutoCrafter(player:EntityPlayer, tile:TileAutoCrafter) extends Co
             s.canPlaceDelegate = {s =>
                 s.getItem.isInstanceOf[ItemPlan] && ItemPlan.hasRecipeInside(s)
             }
+            s.slotLimitCalculator = { () => 1 }
             addSlotToContainer(s)
         }
 
