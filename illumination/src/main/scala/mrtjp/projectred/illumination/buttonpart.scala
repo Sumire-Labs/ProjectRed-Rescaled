@@ -50,6 +50,9 @@ class LightButtonPart extends ButtonPart with ILight with TSwitchPacket with TDy
             {
                 inverted = !inverted
                 sendInvUpdate()
+                // The glow just flipped: persist it and let the light engine see the new emission.
+                tile.markDirty()
+                tile.recalcLight(false, true)
             }
             else super.activate(player, hit, item, hand)
             true
@@ -98,9 +101,12 @@ class LightButtonPart extends ButtonPart with ILight with TSwitchPacket with TDy
 
     override def read(packet:MCDataInput, key:Int) = key match
     {
-        case 1 => inverted = packet.readBoolean()
+        case 1 =>
+            inverted = packet.readBoolean()
+            tile.recalcLight(false, true)
         case 2 =>
             setMeta(packet.readByte())
+            tile.recalcLight(false, true)
             tile.markRender()
         case _ => super.read(packet, key)
     }
@@ -178,13 +184,30 @@ class FLightButtonPart extends LightButtonPart
     {
         val old = powered
         powered = isPowered
-        if old != powered then sendPowUpdate()
+        if old != powered then {
+            sendPowUpdate()
+            tile.markDirty()
+            tile.recalcLight(false, true)
+        }
 
         def isPowered:Boolean =
         {
             val side = getSideFromState
             (0 until 6).exists(s => s != (side^1) && RedstoneInteractions.getPowerTo(this, s) > 0)
         }
+    }
+
+    // Without this a button lit by an outside signal loads dark until a neighbour changes.
+    override def save(tag:NBTTagCompound): Unit =
+    {
+        super.save(tag)
+        tag.setBoolean("pow", powered)
+    }
+
+    override def load(tag:NBTTagCompound): Unit =
+    {
+        super.load(tag)
+        powered = tag.getBoolean("pow")
     }
 
     override def writeDesc(packet:MCDataOutput): Unit =
@@ -203,7 +226,9 @@ class FLightButtonPart extends LightButtonPart
 
     override def read(packet:MCDataInput, key:Int) = key match
     {
-        case 3 => powered = packet.readBoolean()
+        case 3 =>
+            powered = packet.readBoolean()
+            tile.recalcLight(false, true)
         case _ => super.read(packet, key)
     }
 
