@@ -143,6 +143,31 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
     val controller = new WorkbenchController(this)
 
     var hasBP = false
+    /** Compile result and log counts of the blueprint as it was put on, kept while the drawing is unchanged. */
+    private var loadedCompile:NBTTagCompound = null
+    private val loadedCompileKeys = Seq(ModernBlueprint.Key, "log_warn", "log_err", "log_rtf")
+    private def rememberCompile(stack:ItemStack):Unit = {
+        loadedCompile = null
+        if ModernBlueprint.isBuilt(stack) then {
+            loadedCompile = new NBTTagCompound
+            for key <- loadedCompileKeys if stack.getTagCompound.hasKey(key) do loadedCompile.setTag(key, stack.getTagCompound.getTag(key).copy())
+        }
+    }
+    /**
+      * Stores the compile state on a blueprint leaving the workbench. As in 1.21.1, a compiled drawing that was
+      * only looked at stays compiled: without a newer successful result the one it arrived with is reused, provided it
+      * still describes exactly this drawing.
+      */
+    private def writeCompile(stack:ItemStack):Unit = {
+        saveFlags(stack, editor.simEngineContainer.logger)
+        ModernBlueprint.attach(stack, controller.modern)
+        if loadedCompile != null && !ModernBlueprint.isBuilt(stack) then {
+            val tag = stack.getTagCompound
+            val fresh = tag.copy()
+            for key <- loadedCompileKeys if loadedCompile.hasKey(key) do tag.setTag(key, loadedCompile.getTag(key).copy())
+            if !ModernBlueprint.isBuilt(stack) then for key <- loadedCompileKeys do tag.setTag(key, fresh.getTag(key).copy())
+        }
+    }
     var watchers = MSet[EntityPlayer]()
     private var modernEvents:PacketCustom = null
     private val discardedEvents = new codechicken.lib.data.MCDataOutputWrapper(java.io.OutputStream.nullOutputStream())
@@ -168,6 +193,7 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
         editor.save(ictag)
         tag.setTag("ictag", ictag)
         tag.setBoolean("bp", hasBP)
+        if hasBP && loadedCompile != null then tag.setTag("loaded_compile", loadedCompile.copy())
         controller.save(tag)
     }
 
@@ -176,6 +202,7 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
         super.load(tag)
         editor.load(tag.getCompoundTag("ictag"),compileLegacy=false)
         hasBP = tag.getBoolean("bp")
+        loadedCompile = if hasBP && tag.hasKey("loaded_compile", 10) then tag.getCompoundTag("loaded_compile").copy() else null
         if hasBP && editor.isEmpty then editor.tileMapContainer.size = mrtjp.core.vec.Size(16,16)
         controller.load(tag)
     }
@@ -372,8 +399,10 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
                 if hasICInside(held) then {
                     editor.clear()
                     loadTileMap(editor.tileMapContainer, held)
+                    rememberCompile(held)
                     sendICDesc()
                 } else {
+                    loadedCompile = null
                     editor.clear()
                     editor.tileMapContainer.size = mrtjp.core.vec.Size(16,16)
                 }
@@ -386,8 +415,7 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
                 val stack = new ItemStack(ProjectRedFabrication.itemICBlueprint)
                 if editor.nonEmpty then {
                     saveTileMap(editor.tileMapContainer, stack)
-                    saveFlags(stack, editor.simEngineContainer.logger)
-                    ModernBlueprint.attach(stack,controller.modern)
+                    writeCompile(stack)
                     editor.clear()
                     sendICDesc()
                 }
@@ -399,6 +427,7 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
                 item.motionZ = 0
                 world.spawnEntity(item)
                 hasBP = false
+                loadedCompile = null
                 sendHasBPUpdate()
             } else {
                 // Send edits to existing viewers before opening a new viewer's complete snapshot.
@@ -425,8 +454,7 @@ class TileICWorkbench extends TileICMachine with TICTileEditorNetwork
             val stack = new ItemStack(ProjectRedFabrication.itemICBlueprint)
             if editor.nonEmpty then {
                 saveTileMap(editor.tileMapContainer, stack)
-                saveFlags(stack, editor.simEngineContainer.logger)
-                ModernBlueprint.attach(stack,controller.modern)
+                writeCompile(stack)
             }
             WorldLib.dropItem(world, pos, stack)
         }

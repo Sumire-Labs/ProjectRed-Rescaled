@@ -62,6 +62,11 @@ class ItemICBlueprint extends Item //hack to allow first-person map rendering of
             if errors != 0 then
                 val key = "gui.projectred.fabrication.blueprint." + (if errors > 1 then "containsErrors" else "containsError")
                 tooltip.add(s"$RED$BOLD" + "X" + s"$RESET$GRAY " + I18n.format(key, errors))
+
+            // A drawing that left the workbench without a successful compile cannot enter production.
+            val tag = stack.getTagCompound
+            if tag.hasKey(ModernBlueprint.Key, 10) && !tag.getCompoundTag(ModernBlueprint.Key).getBoolean("is_built") then
+                tooltip.add(s"$RED - " + I18n.format("projectred_fabrication.tooltip.fab_err.not_compiled"))
         }
         else tooltip.add(GRAY.toString+I18n.format("gui.projectred.fabrication.blueprint.empty"))
     }

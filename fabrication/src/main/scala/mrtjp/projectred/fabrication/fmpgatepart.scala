@@ -35,13 +35,14 @@ class ICGatePart extends RedstoneGatePart with TBundledGatePart with TComplexGat
     override def save(tag:NBTTagCompound): Unit =
     {
         super.save(tag)
-        tag.setTag("itemTag", itemTag)
+        // A gate placed from an item without a design has no item data to keep.
+        if itemTag != null then tag.setTag("itemTag", itemTag)
     }
 
     override def load(tag:NBTTagCompound): Unit =
     {
         super.load(tag)
-        itemTag = tag.getCompoundTag("itemTag")
+        itemTag = if tag.hasKey("itemTag", 10) then tag.getCompoundTag("itemTag") else null
     }
 
     override def writeDesc(packet:MCDataOutput): Unit =

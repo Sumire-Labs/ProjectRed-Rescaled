@@ -18,6 +18,12 @@ trait TICDesignItem extends Item:
     abstract override def readNBTShareTag(stack:ItemStack,tag:NBTTagCompound):Unit =
         super.readNBTShareTag(stack,CompressedNBT.decode(tag))
 
+    /** Names the design the item carries, as the blueprint and the finished gate do. */
+    abstract override def addInformation(stack:ItemStack, world:net.minecraft.world.World, tooltip:java.util.List[String],
+                                         flag:net.minecraft.client.util.ITooltipFlag):Unit =
+        super.addInformation(stack, world, tooltip, flag)
+        ItemICChip.addInfo(stack, tooltip)
+
 /**
   * The Fabrication production chain items: rough silicon wafer, blank photomask,
   * photomask set, and the valid/invalid die pair.
