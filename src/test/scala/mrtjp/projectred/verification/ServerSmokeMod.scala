@@ -18,9 +18,15 @@ class ServerSmokeMod {
             new net.minecraft.util.ResourceLocation("projectred_smoke:delayed_filtered"))
     }
     @Mod.EventHandler def loaded(event:net.minecraftforge.fml.common.event.FMLLoadCompleteEvent):Unit =
-        if System.getProperty("projectred.client.result") != null then
+        if System.getProperty("projectred.scenario.result") != null then
+            Class.forName("mrtjp.projectred.verification.gameplay.ClientDriver").getMethod("start").invoke(null)
+        else if System.getProperty("projectred.client.result") != null then
             Class.forName("mrtjp.projectred.verification.ClientSmokeChecks").getMethod("start").invoke(null)
     @Mod.EventHandler def started(event:FMLServerStartedEvent):Unit = {
+        if System.getProperty("projectred.scenario.result") != null then {
+            gameplay.Runner.install(FMLCommonHandler.instance().getMinecraftServerInstance)
+            return
+        }
         val recipeResult = System.getProperty("projectred.external.recipe.result")
         if recipeResult != null then {
             val server = FMLCommonHandler.instance().getMinecraftServerInstance
