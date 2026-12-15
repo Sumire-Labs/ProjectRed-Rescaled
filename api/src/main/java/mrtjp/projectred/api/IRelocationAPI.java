@@ -76,6 +76,15 @@ public interface IRelocationAPI
     void registerFrameInteraction(IFrameInteraction interaction);
 
     /**
+     * Registers a {@link IMovingTileRenderCallback} to receive callbacks around the rendering
+     * of tile entities that are currently moving.
+     *
+     * @param callback The callback to register.
+     */
+    default void registerTileRenderCallback(IMovingTileRenderCallback callback) {
+    }
+
+    /**
      * Getter for the global Relocator object which is what is used
      * to actually initiate movements.
      *

@@ -137,15 +137,22 @@ object MovingRenderer
         allowQueuedBlockRender = true
         RenderHelper.enableStandardItemLighting()
 
+        val ox = MathLib.clamp(-1F, 1F, renderOffset.x.toFloat).toDouble
+        val oy = MathLib.clamp(-1F, 1F, renderOffset.y.toFloat).toDouble
+        val oz = MathLib.clamp(-1F, 1F, renderOffset.z.toFloat).toDouble
         val trans = Vector3.fromBlockPos(pos).add(
-            -TileEntityRendererDispatcher.staticPlayerX + MathLib.clamp(-1F, 1F, renderOffset.x.toFloat),
-            -TileEntityRendererDispatcher.staticPlayerY + MathLib.clamp(-1F, 1F, renderOffset.y.toFloat),
-            -TileEntityRendererDispatcher.staticPlayerZ + MathLib.clamp(-1F, 1F, renderOffset.z.toFloat))
+            -TileEntityRendererDispatcher.staticPlayerX + ox,
+            -TileEntityRendererDispatcher.staticPlayerY + oy,
+            -TileEntityRendererDispatcher.staticPlayerZ + oz)
 
-        for pass <- 0 to 1 do if te.shouldRenderInPass(pass) then {
-            net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass)
-            TileEntityRendererDispatcher.instance.render(te, trans.x, trans.y, trans.z, partialTicks)
-        }
+        val callbacks = APIImpl_Relocation.tileRenderCallbacks
+        for c <- callbacks do c.onMovingPreRender(ox, oy, oz)
+        try {
+            for pass <- 0 to 1 do if te.shouldRenderInPass(pass) then {
+                net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass)
+                TileEntityRendererDispatcher.instance.render(te, trans.x, trans.y, trans.z, partialTicks)
+            }
+        } finally for c <- callbacks do c.onMovingPostRender()
 
         RenderHelper.disableStandardItemLighting()
         net.minecraftforge.client.ForgeHooksClient.setRenderPass(-1)

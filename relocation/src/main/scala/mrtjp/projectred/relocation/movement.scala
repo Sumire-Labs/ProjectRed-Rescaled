@@ -350,9 +350,25 @@ object BlockStruct
     }
 }
 
-class MoveDesc(b:WeakReference[BlockStruct]) extends IMovementDescriptor
+/**
+  * Status shared between a structure and its descriptors. It holds no reference back to the
+  * structure, so a descriptor can report the final status after the structure is collected.
+  */
+final class MoveStatusRef
 {
-    def this(b:BlockStruct) = this(new WeakReference(b))
+    @volatile var status:IMovementDescriptor.MovementStatus = IMovementDescriptor.MovementStatus.PENDING_START
+}
+
+class MoveDesc(b:WeakReference[BlockStruct], statusRef:MoveStatusRef) extends IMovementDescriptor
+{
+    def this(b:WeakReference[BlockStruct]) = this(b, b match {
+        case WeakReference(s:BlockStruct) => s.statusRef
+        case _ => null
+    })
+    def this(b:BlockStruct) = this(new WeakReference(b), b.statusRef)
+
+    override def getStatus:IMovementDescriptor.MovementStatus =
+        if statusRef != null then statusRef.status else IMovementDescriptor.MovementStatus.UNKNOWN
 
     override def isMoving:Boolean = b match {
         case WeakReference(b:BlockStruct) => !b.isFinished
@@ -380,10 +396,22 @@ class BlockStruct
     var progress = 0.0D
     var progressDelta = 0.0D
     private var cancelled = false
+    val statusRef = new MoveStatusRef
+
+    def status:IMovementDescriptor.MovementStatus = statusRef.status
+    private def setStatus(s:IMovementDescriptor.MovementStatus):Unit = statusRef.status = s
 
     lazy val allBlocks:Set[BlockPos] = rows.flatMap(_.allBlocks)
     lazy val preMoveBlocks:Set[BlockPos] = rows.flatMap(_.preMoveBlocks)
     lazy val postMoveBlocks:Set[BlockPos] = rows.flatMap(_.postMoveBlocks)
+
+    /** Cells of the blocks that actually move, in their source position. Null for an empty structure. */
+    lazy val movingBounds:AxisAlignedBB =
+        if preMoveBlocks.isEmpty then null
+        else preMoveBlocks.iterator.map(new AxisAlignedBB(_)).reduce(_.union(_))
+
+    /** Current displacement of the moving blocks from their source cells, in blocks along [[moveDir]]. */
+    def movedDistance:Double = math.max(0D, math.min(1D, progress))
 
     lazy val allAdjacentBlocks:Set[BlockPos] = allBlocks.flatMap(b => (0 until 6).map(s => b.offset(EnumFacing.byIndex(s))))
 
@@ -398,6 +426,8 @@ class BlockStruct
         val next=math.min(1.0,progress+speed)
         progressDelta=next-progress
         progress=next
+        if progress>=1.0D && status==IMovementDescriptor.MovementStatus.MOVING then
+            setStatus(IMovementDescriptor.MovementStatus.PENDING_FINALIZATION)
     }
 
     def isFinished:Boolean = cancelled || progress >= 1.0D
@@ -415,6 +445,8 @@ class BlockStruct
 
     def cancel(w:World):Unit = {
         cancelled = true
+        if status != IMovementDescriptor.MovementStatus.FINISHED then
+            setStatus(IMovementDescriptor.MovementStatus.CANCELLED)
         if !w.isRemote then {
             callback match {
                 case WeakReference(c) => c.onMovementFinished()
@@ -433,6 +465,8 @@ class BlockStruct
 
     def onAdded(w:World): Unit =
     {
+        setStatus(if progress>=1.0D then IMovementDescriptor.MovementStatus.PENDING_FINALIZATION
+            else IMovementDescriptor.MovementStatus.MOVING)
         if !w.isRemote then {
             callback match {
                 case WeakReference(c) =>
@@ -460,6 +494,7 @@ class BlockStruct
     def endMove(w:World): Unit =
     {
         for r <- rows do r.endMove(w)
+        setStatus(IMovementDescriptor.MovementStatus.FINISHED)
         if !w.isRemote then {
             for pos<-postMoveBlocks do {
                 val controller=MovementManager.getConditionallyMovable(w,pos)

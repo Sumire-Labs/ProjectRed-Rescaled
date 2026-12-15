@@ -130,6 +130,7 @@ class RelocationProxy_client extends RelocationProxy_server
         super.postinit()
 
         MinecraftForge.EVENT_BUS.register(RelocationClientEventHandler)
+        MovingPick.installTutorialHook()
         PacketCustom.assignHandler(RelocationCPH.channel, RelocationCPH)
     }
 }

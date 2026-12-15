@@ -6,6 +6,7 @@ import mrtjp.projectred.core.{IRedwirePart, PartDefs}
 import mrtjp.projectred.expansion.{TMotorTile, TileElectrotineGenerator}
 import mrtjp.projectred.illumination.TileLamp
 import mrtjp.projectred.integration.GateDefinition
+import mrtjp.projectred.api.{IMovementCallback, IMovementDescriptor, ProjectRedAPI}
 import mrtjp.projectred.relocation.{FramePart, MovementManager, StickResolver_Impl}
 import mrtjp.projectred.transmission.WireDef
 import mrtjp.projectred.transportation.PipeDefs
@@ -19,7 +20,7 @@ import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.tileentity.{TileEntity, TileEntityChest, TileEntityFurnace, TileEntityHopper}
 import net.minecraft.util.{EnumActionResult, EnumFacing, ResourceLocation}
-import net.minecraft.util.math.{BlockPos, ChunkPos, Vec3d}
+import net.minecraft.util.math.{AxisAlignedBB, BlockPos, ChunkPos, Vec3d}
 import net.minecraft.world.World
 import net.minecraftforge.fml.common.registry.ForgeRegistries
 import net.minecraftforge.items.{CapabilityItemHandler, IItemHandler, ItemHandlerHelper}
@@ -1036,6 +1037,62 @@ object FrameScenarios extends ScenarioSuite {
             }
             val names = wanted.map(_._2.getDisplayName)
             s.check(names.distinct.size == names.size, s"frame, motor and actuator do not have distinct names: $names")
+        },
+
+        scenario("frames: a block mid-move collides where it is drawn and its descriptor reports each status") { s =>
+            val cell = s.at(0, 1, 0)
+            s.set(cell, Blocks.STONE)
+            val received = new java.util.concurrent.atomic.AtomicReference[IMovementDescriptor]()
+            // The relocator keeps callbacks weakly; this local keeps it alive for the whole scenario.
+            val callback = new IMovementCallback {
+                override def setDescriptor(d:IMovementDescriptor):Unit = received.set(d)
+                override def onMovementStarted():Unit = ()
+                override def onMovementFinished():Unit = ()
+            }
+            val started = s.sync {
+                val r = ProjectRedAPI.relocationAPI.getRelocator
+                r.push()
+                try {
+                    r.setWorld(s.world); r.setDirection(EnumFacing.UP.ordinal); r.setSpeed(1/40D)
+                    r.setCallback(callback); r.addBlock(cell)
+                    r.execute()
+                } finally r.pop()
+            }
+            s.must(started, "the relocator refused to lift a lone stone block one block up")
+            val desc = received.get
+            s.must(desc != null, "the movement callback never received a descriptor")
+            s.check(s.sync(desc.getStatus) == IMovementDescriptor.MovementStatus.MOVING, s"a running move reports ${desc.getStatus}, expected MOVING")
+            s.eventually(80, "the lift to pass the half-way mark")(desc.getProgress >= .4)
+
+            val probe = new AxisAlignedBB(cell.getX-.5, cell.getY-.5, cell.getZ-.5, cell.getX+1.5, cell.getY+2.5, cell.getZ+1.5)
+            def near(a:Double, b:Double) = math.abs(a-b) < 1e-6
+            def judge(side:String, progress:Option[Double], boxes:Seq[AxisAlignedBB]):Unit = progress match {
+                case None => s.check(false, s"$side has no moving structure half-way through the lift")
+                case Some(p) =>
+                    val y = cell.getY.toDouble
+                    s.check(boxes.exists(b => near(b.minY, y+p) && near(b.maxY, y+1+p)),
+                        f"$side: no collision box at the block's animated height ${p}%.3f; boxes ${boxes.map(b => f"${b.minY-y}%.3f..${b.maxY-y}%.3f").mkString(", ")}")
+                    s.check(p < 1e-6 || !boxes.exists(b => near(b.minY, y) && near(b.maxY, y+1)),
+                        f"$side: the moving block still collides in its source cell at progress ${p}%.3f")
+            }
+            val (sp, sboxes) = s.sync {
+                (MovementManager.getWorldStructs(s.world).structs.headOption.map(_.progress), s.world.getCollisionBoxes(null, probe).asScala.toSeq)
+            }
+            judge("server", sp, sboxes)
+            val (cp, cboxes) = s.client { mc =>
+                val structs = MovementManager.getWorldStructs(mc.world).structs
+                (structs.headOption.map(_.progress), mc.world.getCollisionBoxes(null, probe).asScala.toSeq)
+            }
+            judge("client", cp, cboxes)
+
+            settle(s)
+            s.check(s.block(cell.up()) == Blocks.STONE && s.isAir(cell), "the stone did not end up one block higher")
+            s.check(s.sync(desc.getStatus) == IMovementDescriptor.MovementStatus.FINISHED, s"a completed move reports ${desc.getStatus}, expected FINISHED")
+            s.check(!s.sync(desc.isMoving), "a completed move still reports isMoving")
+            val after = s.sync(s.world.getCollisionBoxes(null, probe).asScala.toSeq)
+            s.check(after.exists(b => near(b.minY, cell.getY+1D) && near(b.maxY, cell.getY+2D)) && !after.exists(b => near(b.minY, cell.getY.toDouble)),
+                s"collision after the move does not match the block's new cell: ${after.map(b => b.minY-cell.getY).mkString(", ")}")
+            s.sync { s.world.setBlockToAir(cell.up()) }
         }
     )
 }

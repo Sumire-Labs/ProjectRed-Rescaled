@@ -41,6 +41,14 @@ object APIImpl_Relocation extends IRelocationAPI
         StickRegistry.interactionList :+= interaction
     }
 
+    /** Read on the client render thread; replaced as a whole so iteration never sees a partial update. */
+    @volatile var tileRenderCallbacks:Vector[IMovingTileRenderCallback] = Vector.empty
+
+    override def registerTileRenderCallback(callback:IMovingTileRenderCallback): Unit =
+    {
+        if callback != null then synchronized { tileRenderCallbacks :+= callback }
+    }
+
     override def getRelocator = Relocator_Impl
 
     override def getStickResolver = StickResolver_Impl

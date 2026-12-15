@@ -5,8 +5,8 @@
  */
 package mrtjp.projectred.relocation
 
-import net.minecraftforge.client.event.RenderWorldLastEvent
-import net.minecraftforge.event.world.{ChunkEvent,ChunkWatchEvent, WorldEvent}
+import net.minecraftforge.client.event.{DrawBlockHighlightEvent, EntityViewRenderEvent, MouseEvent, RenderWorldLastEvent}
+import net.minecraftforge.event.world.{ChunkEvent,ChunkWatchEvent, GetCollisionBoxesEvent, WorldEvent}
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
@@ -49,6 +49,11 @@ object RelocationEventHandler
         if !event.world.isRemote && event.phase==TickEvent.Phase.END then
             MovementManager.onWorldTick(event.world)
     }
+
+    /** Both sides: moving blocks collide where they are animated, not in their source cells. */
+    @SubscribeEvent
+    def collisionBoxes(event:GetCollisionBoxesEvent): Unit =
+        MovingCollision.onGetCollisionBoxes(event)
 }
 
 object RelocationClientEventHandler
@@ -66,6 +71,23 @@ object RelocationClientEventHandler
         //      MovingRenderer.onPreRenderTick(e.renderTickTime)
         //    else MovingRenderer.onPostRenderTick()
     }
+
+    /** Runs every frame right after EntityRenderer#renderWorld refreshed the pick, before the outline is drawn. */
+    @SubscribeEvent
+    @SideOnly(Side.CLIENT)
+    def onCameraSetup(e:EntityViewRenderEvent.CameraSetup): Unit =
+        MovingPick.fixPick(e.getRenderPartialTicks.toFloat)
+
+    @SubscribeEvent
+    @SideOnly(Side.CLIENT)
+    def onDrawHighlight(e:DrawBlockHighlightEvent): Unit =
+        MovingPick.onDrawHighlight(e)
+
+    /** Fallback when the tick-time pick hook could not be installed: clicks still post a mouse event first. */
+    @SubscribeEvent
+    @SideOnly(Side.CLIENT)
+    def onMouse(e:MouseEvent): Unit =
+        if !MovingPick.isTutorialHookInstalled then MovingPick.fixPick(1.0F)
 
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
