@@ -115,6 +115,8 @@ object FabricationScenarios extends ScenarioSuite {
         net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(net.minecraft.client.resources.I18n.format(key, args*))
     }
     private def notCompiledLine(s:Scene):String = " - " + translated(s, "projectred_fabrication.tooltip.fab_err.not_compiled")
+    /** The design summary line naming the design, as every IC-carrying item shows it. */
+    private def nameLine(s:Scene, name:String):String = translated(s, "projectred_fabrication.tooltip.name") + ": " + name
     /** Polls a client-side condition between server ticks; never call `s.client` from inside `s.check`. */
     private def clientEventually(s:Scene, max:Int)(condition: => Boolean):Boolean = {
         var left = max
@@ -505,7 +507,9 @@ object FabricationScenarios extends ScenarioSuite {
             s.check(ModernBlueprint.isBuilt(blueprint), "the blueprint taken from a compiled design is not marked as compiled")
             s.check(ICData.canFabricate(blueprint), "the blueprint taken from a compiled design cannot be fabricated")
             val lines = tooltip(s, blueprint)
-            s.check(lines.contains("AND3") && lines.contains("16 x 16"), s"the blueprint tooltip is $lines, expected the name 'AND3' and the size '16 x 16'")
+            s.check(lines.contains(nameLine(s, "AND3")) && lines.contains(translated(s, "projectred_fabrication.tooltip.size") + ": 16 x 16"), s"the blueprint tooltip is $lines, expected the name 'AND3' and the size '16 x 16'")
+            s.check(lines.contains(translated(s, "projectred_fabrication.tooltip.tile_count") + s": $AndTiles"), s"the blueprint tooltip is $lines, expected the tile count $AndTiles")
+            s.check(lines.exists(_.startsWith(translated(s, "projectred_fabrication.tooltip.output_mask") + ": 0x")) && !lines.contains(translated(s, "projectred_fabrication.tooltip.output_mask") + ": 0x0"), s"the blueprint tooltip is $lines; it reports no output side for a design with an output")
             s.check(ICData.getErrorCount(blueprint) == 0 && !lines.contains(notCompiledLine(s)), s"the tooltip of a cleanly compiled blueprint reports a problem: $lines (${ICData.getErrorCount(blueprint)} errors)")
             if s.sync(ICData.canFabricate(blueprint)) then madeBlueprint = blueprint.copy()
         },
@@ -559,7 +563,7 @@ object FabricationScenarios extends ScenarioSuite {
             s.shiftClick(M+2)
             s.check(s.count(itemPhotomaskSet) == 1 && s.slot(M+2).isEmpty, s"shift-clicking the output left ${s.count(itemPhotomaskSet)} mask sets with the player and ${s.slot(M+2)} in the slot")
             val lines = tooltip(s, out)
-            s.check(lines.contains("AND3"), s"the Photomask Set tooltip is $lines; it does not say which design it holds (expected 'AND3')")
+            s.check(lines.contains(nameLine(s, "AND3")), s"the Photomask Set tooltip is $lines; it does not say which design it holds (expected 'AND3')")
             s.close()
             if out.getItem == itemPhotomaskSet && ICData.hasDesign(out) then madeMask = out.copy()
         },
@@ -594,7 +598,7 @@ object FabricationScenarios extends ScenarioSuite {
                 s.check(designName(valid) == "AND3", s"the valid dies carry the design '${designName(valid)}', expected 'AND3'")
                 s.check(ICData.canFabricate(valid), "the valid dies cannot be fabricated into gates")
                 val lines = tooltip(s, valid)
-                s.check(lines.contains("AND3"), s"the Valid Die tooltip is $lines; it does not say which design it holds (expected 'AND3')")
+                s.check(lines.contains(nameLine(s, "AND3")), s"the Valid Die tooltip is $lines; it does not say which design it holds (expected 'AND3')")
                 s.shiftClick(M+2)
                 s.check(s.count(itemValidDie) == valid.getCount && s.slot(M+2).isEmpty, s"shift-clicking ${valid.getCount} valid dies left ${s.count(itemValidDie)} with the player")
                 if ICData.hasDesign(valid) then madeDie = valid.copy()
@@ -631,7 +635,7 @@ object FabricationScenarios extends ScenarioSuite {
             s.check(isICGate(first) && first.getCount == 1, s"the Packaging Table produced $first, expected one IC gate")
             s.check(designName(first) == "AND3", s"the IC gate carries the design '${designName(first)}', expected 'AND3'")
             val gateLines = tooltip(s, first)
-            s.check(gateLines.contains("AND3"), s"the IC gate tooltip is $gateLines, expected the design name 'AND3'")
+            s.check(gateLines.contains(nameLine(s, "AND3")), s"the IC gate tooltip is $gateLines, expected the design name 'AND3'")
             s.check(s.slot(M+4).getCount == 1 && (corners ++ sides).forall(i => s.slot(M+i).getCount == 1),
                 s"one gate should use one die and one plate per slot; the grid now holds ${(0 until 9).map(i => s.slot(M+i).getCount).mkString(",")}")
             s.screenshot("packaging")
@@ -782,7 +786,7 @@ object FabricationScenarios extends ScenarioSuite {
             s.check(ICData.hasDesign(failed) && ICData.getErrorCount(failed) > 0, s"a design without outputs compiled with ${ICData.getErrorCount(failed)} errors on its blueprint, expected at least 1")
             val failedLines = tooltip(s, failed)
             val errors = ICData.getErrorCount(failed)
-            val errorText = translated(s, "gui.projectred.fabrication.blueprint." + (if errors > 1 then "containsErrors" else "containsError"), Int.box(errors))
+            val errorText = "<!> " + translated(s, "projectred_fabrication.f.unit.errors", Int.box(errors))
             s.check(failedLines.exists(_.contains(errorText)), s"the tooltip of a blueprint whose compile failed is $failedLines; expected a line saying '$errorText'")
             val goodLines = tooltip(s, good); val uncompiledLines = tooltip(s, uncompiled)
             s.check(goodLines != uncompiledLines,
@@ -1174,6 +1178,61 @@ object FabricationScenarios extends ScenarioSuite {
                 s.check({ gatePart(s, pos).getItem; true }, "picking or breaking a blank IC gate fails")
                 s.air(pos)
             }
+        },
+
+        scenario("fabrication: wafers and compile problems describe themselves") { s =>
+            val waferLines = tooltip(s, wafer())
+            val sizeLine = translated(s, "projectred_fabrication.tooltip.size") + ": 4096nm x 4096nm"
+            val defectPrefix = translated(s, "projectred_fabrication.tooltip.defect_chance") + ": "
+            s.check(waferLines.contains(sizeLine) && waferLines.exists(l => l.startsWith(defectPrefix) && l.endsWith("% / nm^2")),
+                s"the Rough Silicon Wafer tooltip is $waferLines, expected '$sizeLine' and a defect chance per nm^2")
+
+            val pos = s.at(0, 0, 0)
+            placeBench(s, pos)
+            insertBlueprint(s, pos, blankBlueprint)
+            openBench(s, pos)
+            s.sync(drawNoOutputs(bench(s, pos)))
+            val failedState = compileBench(s, pos)
+            s.check(failedState == 4, s"a design without outputs compiled (problems ${problems(bench(s, pos))})")
+            s.ticks(10)
+            val (titles, lines) = onClientBench(s, pos) { c =>
+                val list = c.controller.compilerLog.getProblems.asScala.toSeq
+                val tip = new java.util.ArrayList[String]
+                list.foreach(_.buildToolTip(tip))
+                (list.map(p => net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(p.getName)), tip.asScala.toSeq.map(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes))
+            }
+            val title = translated(s, "projectred_fabrication.problems.no_outputs.title")
+            val desc = translated(s, "projectred_fabrication.problems.no_outputs.desc")
+            s.check(titles.contains(title), s"the client's compile problems are $titles, expected '$title'")
+            s.check(lines.contains(desc), s"the compile problem descriptions are $lines, expected '$desc'")
+            s.close()
+        },
+
+        scenario("fabrication: the compile tab shows the circuit with its compile stack and tree") { s =>
+            val pos = s.at(0, 0, 0)
+            placeBench(s, pos)
+            insertBlueprint(s, pos, blankBlueprint)
+            s.sync(drawAnd(bench(s, pos)))
+            val builtState = compileBench(s, pos)
+            s.check(builtState == 3, s"the AND design did not compile (problems ${problems(bench(s, pos))})")
+            openBench(s, pos)
+            val opened = s.client { mc => mc.currentScreen match {
+                case g:GuiICWorkbench => g.selectTab(2); g.compileSubTab = 1; true
+                case _ => false
+            }}
+            s.must(opened, s"the workbench editor did not open (screen ${s.clientScreen})")
+            s.ticks(5)
+            val (compileShown, editShown, stack, roots, rootTip) = s.client { mc =>
+                val g = mc.currentScreen.asInstanceOf[GuiICWorkbench]
+                val log = g.tile.controller.compilerLog
+                val firstRoot = log.getRootNodes.asScala.headOption
+                (g.compileView.navigationEnabled, g.pref.navigationEnabled, log.getCurrentStack.size, log.getRootNodes.size,
+                    firstRoot.map(CompileTreeText.tooltip).getOrElse(Seq.empty).map(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes))
+            }
+            s.check(compileShown && !editShown, s"after choosing the Compile tab the compile view is ${if compileShown then "shown" else "hidden"} and the editor ${if editShown then "still active" else "hidden"}")
+            s.check(stack > 0 && roots > 0, s"the client's compile log has a stack of $stack nodes and $roots root steps after compiling; the Stack and Tree tabs would be empty")
+            s.check(rootTip.size >= 2 && !rootTip(1).startsWith("projectred_fabrication."), s"the first compile step's tooltip is $rootTip, expected its title and a translated description")
+            s.close()
         }
     )
 }

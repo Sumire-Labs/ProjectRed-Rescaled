@@ -197,15 +197,26 @@ class ICGateLogic(gate:ICGatePart) extends RedstoneGateLogic[ICGatePart] with TB
     {
         packet.writeShort(ICGateLogic.packIO(ri, ro, bi, bo))
         packet.writeShort(ICGateLogic.packConnModes(connmodes))
-        packet.writeString(if modernDisabled then tmap.name+" (recompile in Workbench)" else if legacyMigrationStatus.nonEmpty then tmap.name+" (legacy: "+legacyMigrationStatus+")" else tmap.name)
+        packet.writeString(tmap.name)
+        packet.writeBoolean(modernDisabled)
+        packet.writeString(legacyMigrationStatus)
     }
+
+    /** Client copy of the server's "cannot run" state; the housing shows the name in red, as 1.21.1 `hasRuntimeError`. */
+    var runtimeError = false
 
     override def readDesc(packet:MCDataInput): Unit =
     {
         val (ri0, ro0, bi0, bo0) = ICGateLogic.unpackIO(packet.readShort())
         ri = ri0; ro = ro0; bi = bi0; bo = bo0
         connmodes = ICGateLogic.unpackConnModes(packet.readShort())
-        name = packet.readString()
+        val designName = packet.readString()
+        runtimeError = packet.readBoolean()
+        val status = packet.readString()
+        import net.minecraft.client.resources.I18n
+        name = if runtimeError then I18n.format("tooltip.projectred.fabrication.recompile_name",designName)
+            else if status.nonEmpty then I18n.format("tooltip.projectred.fabrication.legacy_name",designName,status)
+            else designName
     }
 
     def setOut(r:Int, output:Int): Unit =
@@ -455,6 +466,7 @@ class RenderICGate extends GateRenderer[ICGatePart]
     var housing = new ICChipHousingModel
 
     var name = "untitled"
+    var runtimeError = false
 
     override val coreModels = Seq(new integration.BaseComponentModel, simp, analog, bundled, new ICChipModel, housing)
 
@@ -463,12 +475,14 @@ class RenderICGate extends GateRenderer[ICGatePart]
         import ItemICBlueprint.*
         if hasICInside(stack) then {
             name = getICName(stack)
+            runtimeError = stack.getTagCompound.hasKey(ModernBlueprint.Key) && !ModernBlueprint.isBuilt(stack)
             val cm = getConnModes(stack)
             simp.sidemask = connTypeMask(Simple, cm)
             analog.sidemask = connTypeMask(Analog, cm)
             bundled.sidemask = connTypeMask(Bundled, cm)
         } else {
             name = "ERROR!"
+            runtimeError = true
             simp.sidemask = 0
             analog.sidemask = 0
             bundled.sidemask = 0
@@ -503,6 +517,7 @@ class RenderICGate extends GateRenderer[ICGatePart]
     override def prepareDynamic(gate:ICGatePart, frame:Float): Unit =
     {
         name = gate.getLogicIC.name
+        runtimeError = gate.getLogicIC.runtimeError
     }
 
     override def renderDynamic(t:Transformation, ccrs:CCRenderState): Unit =
@@ -519,7 +534,7 @@ class RenderICGate extends GateRenderer[ICGatePart]
         val f = 9/16D*1.0/s
         (new Rotation(90.0.toRadians, 1, 0, 0) `with` new Translation(8/16D*1/f, 2.26/16D, 11.25/16D*1/f) `with`
                 new Scale(f, 1, f) `with` t).glApply()
-        GuiDraw.drawStringC(name, 0, 0, 0xFFFFFFFF, false)
+        GuiDraw.drawStringC(name, 0, 0, if runtimeError then codechicken.lib.colour.EnumColour.RED.argb else codechicken.lib.colour.EnumColour.WHITE.argb, false)
 
         popMatrix()
         enableLighting()

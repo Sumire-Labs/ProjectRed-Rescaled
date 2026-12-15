@@ -120,6 +120,61 @@ object ICData:
     def getInterfaceTypes(stack:ItemStack):Seq[ICInterfaceType] =
         (0 until 4).map(getInterfaceType(stack, _))
 
+    /** Tiles of every layer of the design, counted from the saved drawing. */
+    def getTileCount(stack:ItemStack):Int =
+        val tag = stack.getTagCompound
+        if tag == null || !tag.hasKey("tilemap") then 0
+        else
+            def count(map:net.minecraft.nbt.NBTTagCompound):Int =
+                val layers = map.getTagList("layers", 10)
+                map.getTagList("tiles", 10).tagCount + (0 until layers.tagCount).map(i => count(layers.getCompoundTagAt(i))).sum
+            count(tag.getCompoundTag("tilemap"))
+
+    /** Per-side interface type plus input/output side masks, from the compiled target if there is one. */
+    def getInterfaceSummary(stack:ItemStack):(Seq[String], Int, Int) =
+        val tag = stack.getTagCompound
+        val modern = if tag != null && tag.hasKey(ModernBlueprint.Key, 10) then tag.getCompoundTag(ModernBlueprint.Key) else null
+        if modern != null && modern.hasKey("io_spec", 10) then
+            val spec = engine.InterfaceSpec.loadFrom(modern, "io_spec")
+            ((0 until 4).map(spec.getInterfaceType(_).getUnlocalName), spec.getInputMask, spec.getOutputMask)
+        else if tag != null && tag.hasKey("masks") then
+            val (ri, ro, bi, bo) = ICGateLogic.unpackIO(tag.getShort("masks") & 0xFFFF)
+            ((0 until 4).map(r => "projectred_fabrication.interface." + getInterfaceType(stack, r).toString.toLowerCase(java.util.Locale.ROOT)),
+                ri | bi, ro | bo)
+        else (Seq.fill(4)(engine.ICInterfaceType.NC.getUnlocalName), 0, 0)
+
+    /**
+      * Design summary shown on every item carrying an IC, as the 1.21.1 `ICDataComponent` tooltip: name, tile count,
+      * per-side IO types, IO masks, problem counts and why the design cannot be fabricated.
+      */
+    def addTooltip(stack:ItemStack, tooltip:java.util.List[String]):Unit =
+        import net.minecraft.client.resources.I18n
+        import net.minecraft.util.text.TextFormatting.*
+        if !hasDesign(stack) then return
+        def tr(key:String, args:AnyRef*) = I18n.format(key, args*)
+        val size = getDesignSize(stack)
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.name")}: ${ItemICBlueprint.getICName(stack)}")
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.tile_count")}: ${getTileCount(stack)}")
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.size")}: ${size.width} x ${size.height}")
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.io_types")}: ")
+        val (sides, inputs, outputs) = getInterfaceSummary(stack)
+        for (side, key) <- Seq("top", "right", "bottom", "left").zip(sides) do
+            tooltip.add(s"$GRAY  ${tr("projectred_fabrication.tooltip." + side)}: ${tr(key)}")
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.input_mask")}: 0x${Integer.toHexString(inputs).toUpperCase}")
+        tooltip.add(s"$GRAY${tr("projectred_fabrication.tooltip.output_mask")}: 0x${Integer.toHexString(outputs).toUpperCase}")
+        val warnings = getWarningCount(stack)
+        val errors = getErrorCount(stack)
+        if warnings > 0 then tooltip.add(s"$YELLOW<!> $GRAY${tr("projectred_fabrication.f.unit.warnings", Int.box(warnings))}")
+        if errors > 0 then tooltip.add(s"$RED<!> $GRAY${tr("projectred_fabrication.f.unit.errors", Int.box(errors))}")
+        val tag = stack.getTagCompound
+        if tag.hasKey(ModernBlueprint.Key, 10) then
+            val modern = tag.getCompoundTag(ModernBlueprint.Key)
+            val built = modern.getBoolean("is_built")
+            if !built then tooltip.add(s"$RED - ${tr("projectred_fabrication.tooltip.fab_err.not_compiled")}")
+            else if modern.getInteger("compile_format") != engine.PRFabricationEngine.COMPILE_FORMAT then
+                tooltip.add(s"$RED - ${tr("projectred_fabrication.tooltip.fab_err.compile_format")}")
+            else if errors > 0 then tooltip.add(s"$RED - ${tr("projectred_fabrication.tooltip.fab_err.generic")}")
+
     //endregion
 
     //region Mutations

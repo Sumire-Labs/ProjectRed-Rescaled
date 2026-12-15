@@ -18,11 +18,11 @@ trait TICDesignItem extends Item:
     abstract override def readNBTShareTag(stack:ItemStack,tag:NBTTagCompound):Unit =
         super.readNBTShareTag(stack,CompressedNBT.decode(tag))
 
-    /** Names the design the item carries, as the blueprint and the finished gate do. */
+    /** Describes the design the item carries, as the blueprint and the finished gate do. */
     abstract override def addInformation(stack:ItemStack, world:net.minecraft.world.World, tooltip:java.util.List[String],
                                          flag:net.minecraft.client.util.ITooltipFlag):Unit =
         super.addInformation(stack, world, tooltip, flag)
-        ItemICChip.addInfo(stack, tooltip)
+        ICData.addTooltip(stack, tooltip)
 
 /**
   * The Fabrication production chain items: rough silicon wafer, blank photomask,
@@ -37,6 +37,17 @@ class ItemRoughSiliconWafer extends ItemCore
 
     /** Grade of silicon this item carries. Mirrors `BaseSiliconWaferItem`. */
     def getWaferType:WaferType = WaferType.ROUGH_WAFER
+
+    /** Wafer size and defect rate, as `BaseSiliconWaferItem.appendHoverText`. */
+    override def addInformation(stack:ItemStack, world:net.minecraft.world.World, tooltip:java.util.List[String],
+                                flag:net.minecraft.client.util.ITooltipFlag):Unit =
+        import net.minecraft.client.resources.I18n
+        import net.minecraft.util.text.TextFormatting.GRAY
+        super.addInformation(stack, world, tooltip, flag)
+        val wafer = getWaferType
+        tooltip.add(s"$GRAY${I18n.format("projectred_fabrication.tooltip.size")}: ${wafer.getWaferWidth}nm x ${wafer.getWaferHeight}nm")
+        tooltip.add(s"$GRAY${I18n.format("projectred_fabrication.tooltip.defect_chance")}: " +
+            String.format(java.util.Locale.ROOT, "%.2e%% / nm^2", Double.box(wafer.getDefectRatePerUnitArea * 100)))
 
 class ItemBlankPhotomask extends ItemCore
 :

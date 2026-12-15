@@ -87,12 +87,13 @@ class FabricationProxy_server extends IProxy with IPartFactory
         ProjectRedIntegration.itemPartGate.infoBuilderFunc = {(stack, list) =>
             if stack.getItemDamage == GateDefinition.ICGate.meta then {
                 import com.mojang.realmsclient.gui.ChatFormatting.*
+                import net.minecraft.client.resources.I18n
                 if !ItemICBlueprint.hasICInside(stack) then {
-                    list.add(RED.toString + "INVALID: Assemble a compiled die in the Packaging Table")
+                    list.add(RED.toString + I18n.format("tooltip.projectred.fabrication.gate_invalid"))
                 } else {
-                    list.add(GRAY.toString+ItemICBlueprint.getICName(stack))
+                    ICData.addTooltip(stack, list)
                     if stack.getTagCompound.hasKey("legacy_migration_status") then
-                        list.add(RED.toString+"Workbench conversion: "+stack.getTagCompound.getString("legacy_migration_status"))
+                        list.add(RED.toString+I18n.format("tooltip.projectred.fabrication.workbench_conversion",stack.getTagCompound.getString("legacy_migration_status")))
                 }
             }
         }

@@ -28,6 +28,15 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
     var opPickDelegate:TileEditorOp=>Unit=_=>()
     var showTooltips=true
     var navigationEnabled=false
+    /**
+      * Read-only compile view (1.21.1 compile tab `ICRenderNode`): navigation and tooltips only, no tools or
+      * interaction zones; [[overlay]] replaces the editor's problem outlines.
+      */
+    var compileView=false
+    /** Draws compile overlays on the current layer, inside the viewport's GL state (compile view only). */
+    var overlay:()=>Unit=()=>()
+    /** Receives the hover tooltip instead of drawing it here, so the caller can draw it unclipped. */
+    var tooltipSink:Seq[String]=>Unit=null
     def scale:Double=camera.position.y-camera.layer
     private var lastMouse=Point.zeroPoint
     private var pressed = -1
@@ -104,6 +113,7 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
     }
     override def mouseClicked_Impl(p:Point,button:Int,consumed:Boolean):Boolean={
         if consumed || !frame.contains(p) || !rayTest(p) || !navigationEnabled then false
+        else if compileView then {lastMouse=p;true}
         else if button==0 || button==1 then {
             val at = world(p)
             currentOp match {
@@ -173,6 +183,12 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
     }
     override def keyPressed_Impl(c:Char,key:Int,consumed:Boolean):Boolean={
         if consumed || !navigationEnabled then return false
+        if compileView then return key match {
+            case 200 => setLayer(camera.layer+1);true
+            case 208 => setLayer(camera.layer-1);true
+            case KEY_W|KEY_A|KEY_S|KEY_D => true
+            case _ => false
+        }
         key match {
             case KEY_ESCAPE if pressed==0 => pressed = -1;startWorld=null;wirePath.clear();true
             case KEY_ESCAPE if currentOp!=null => opPickDelegate(null);true
@@ -223,15 +239,17 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
             }
             ICComponentStore.viewportAlpha = -1
             if editor.externalSimulationActive==null || !editor.externalSimulationActive() then drawEditGrid()
-            for problem<-owner.controller.compilerLog.getProblems.asScala;at<-problem.positions().asScala if at.y==camera.layer do {
+            if compileView then overlay()
+            else for problem<-owner.controller.compilerLog.getProblems.asScala;at<-problem.positions().asScala if at.y==camera.layer do {
                 outline(new codechicken.lib.vec.Cuboid6(at.x,at.y+.14,at.z,at.x+1,at.y+.15,at.z+1),
                     if problem.severity==engine.log.CompileProblemSeverity.ERROR then 0xFF3333FF else 0xFFFF33FF)
             }
-            if currentOp==null && hoveredModel!=null && frame.contains(mouse) && rayTest(mouse) then {
+            if compileView then ()
+            else if currentOp==null && hoveredModel!=null && frame.contains(mouse) && rayTest(mouse) then {
                 val at=world(mouse);val hit=zoneAt(at)
                 val selected=if pressed>=0 && startWorld!=null then zoneAt(startWorld) else -1
                 for (zone,i) <- hoveredModel.getInteractionZones.zipWithIndex do drawZone(zone,hoveredModel.getPos.x,hoveredModel.getPos.y,hoveredModel.getPos.z,i==hit,i==selected)
-            } else if currentOp!=null && editor.validLayer(camera.layer) then drawPreview(ccrs,world(mouse))
+            } else if currentOp!=null && editor.validLayer(camera.layer) && (pressed==0 || frame.contains(mouse) && rayTest(mouse)) then drawPreview(ccrs,world(mouse))
         } finally {
             ICComponentStore.viewportAlpha = -1
             GL.popMatrix();GL.matrixMode(GL11.GL_PROJECTION);GL.popMatrix();GL.matrixMode(GL11.GL_MODELVIEW)
@@ -280,14 +298,39 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
                 }
             case tool:OpWire if !dragging && canPlaceWire(p) =>
                 RenderICWire.preview(tool.createPart, 0, ccrs, position(p))
-            case _:TileEditorOpErase if valid(p) =>
-                val x = p.x - editor.size.width/2D
-                val z = p.y - editor.size.height/2D
-                outline(new codechicken.lib.vec.Cuboid6(x,camera.layer+.13,z,x+1,camera.layer+.14,z+1),0xFFFFFFFF)
+            case _:TileEditorOpErase =>
+                // 1.21.1 EraseTool: the whole drag rectangle, faint until the button is held.
+                drawSelection(p, point(at), camera.layer, codechicken.lib.colour.EnumColour.PINK.rgba(if dragging then 200 else 32))
             case _ =>
         } finally {
             ICComponentStore.viewportAlpha = -1
         }
+    }
+    /**
+      * Selection frame around the tiles spanned by two editor points, as 1.21.1 `ICRenderTypes.renderSelection`
+      * with a 3/16 high, 2/16 thick border.
+      */
+    def drawSelection(a:Point,b:Point,layer:Int,rgba:Int):Unit={
+        val e=0.002;val th=2/16D;val h=3/16D
+        val minX=math.min(a.x,b.x)-editor.size.width/2D-e;val maxX=math.max(a.x,b.x)+1-editor.size.width/2D+e
+        val minZ=math.min(a.y,b.y)-editor.size.height/2D-e;val maxZ=math.max(a.y,b.y)+1-editor.size.height/2D+e
+        val minY=layer-e;val maxY=layer+h
+        GL.disableTexture2D();GL.color((rgba>>>24&255)/255F,(rgba>>>16&255)/255F,(rgba>>>8&255)/255F,(rgba&255)/255F)
+        GL11.glBegin(GL11.GL_QUADS)
+        def cuboid(x0:Double,z0:Double,x1:Double,z1:Double):Unit={
+            def quad(v:(Double,Double,Double)*):Unit=v.foreach((x,y,z)=>GL11.glVertex3d(x,y,z))
+            quad((x0,maxY,z0),(x0,maxY,z1),(x1,maxY,z1),(x1,maxY,z0))
+            quad((x0,minY,z0),(x1,minY,z0),(x1,minY,z1),(x0,minY,z1))
+            quad((x0,minY,z0),(x0,maxY,z0),(x1,maxY,z0),(x1,minY,z0))
+            quad((x0,minY,z1),(x1,minY,z1),(x1,maxY,z1),(x0,maxY,z1))
+            quad((x0,minY,z0),(x0,minY,z1),(x0,maxY,z1),(x0,maxY,z0))
+            quad((x1,minY,z0),(x1,maxY,z0),(x1,maxY,z1),(x1,minY,z1))
+        }
+        cuboid(minX,minZ,maxX,minZ+th)
+        cuboid(minX,maxZ-th,maxX,maxZ)
+        cuboid(minX,minZ+th,minX+th,maxZ-th)
+        cuboid(maxX-th,minZ+th,maxX,maxZ-th)
+        GL11.glEnd();GL.enableTexture2D();GL.color(1,1,1,1)
     }
     private def outline(box:codechicken.lib.vec.Cuboid6,rgba:Int,width:Float=2):Unit={
         GL11.glLineWidth(width)
@@ -330,14 +373,38 @@ class TileMapEditorNode(editor:ICTileMapEditor) extends TNode {
     override def drawFront_Impl(mouse:Point,partial:Float):Unit={
         if !showTooltips || !frame.contains(mouse) || !rayTest(mouse) || hoveredModel==null then return
         val data=new java.util.ArrayList[ZoneText]
-        val zone=zoneAt(world(mouse))
+        val zone=if compileView then -1 else zoneAt(world(mouse))
         if zone>=0 then hoveredModel.getInteractionZones()(zone).buildToolTip(data)
         else hoveredModel.buildToolTip(data)
         if !data.isEmpty && data.get(0).getString.startsWith("gui.projectred.ic.") && cachedOld!=null then data.set(0,ZoneText.literal(cachedOld.getPartName))
-        if !data.isEmpty then {
+        val lines=data.asScala.map(_.getString)
+        // Problems located on the hovered tile, as the 1.21.1 compile view reports them.
+        if zone<0 then lines++=problemTooltip(world(mouse))
+        if tooltipSink!=null then tooltipSink(lines.toSeq)
+        else if lines.nonEmpty then {
             translateToScreen()
-            try {val p=parent.convertPointToScreen(mouse);GuiDraw.drawMultiLineTip(p.x+12,p.y-12,data.asScala.map(_.getString).asJava)}
+            try {val p=parent.convertPointToScreen(mouse);GuiDraw.drawMultiLineTip(p.x+12,p.y-12,lines.asJava)}
             finally translateFromScreen()
         }
+    }
+    /** Description lines of every compile problem located at the tile under a world position. */
+    def problemTooltip(at:Vector3):Seq[String]={
+        val p=point(at)
+        if !valid(p) then Seq.empty else {
+            val coord=view.coordinate(p,camera.layer)
+            val lines=new java.util.ArrayList[String]
+            for problem<-owner.controller.compilerLog.getProblems.asScala do problem.buildToolTip(lines,coord)
+            lines.asScala.toSeq
+        }
+    }
+    /** [[drawSelection]] around one engine tile coordinate, on its own layer. */
+    def drawCoordSelection(c:mrtjp.fengine.TileCoord,rgba:Int):Unit={
+        val p=Point(c.x+editor.size.width/2,c.z+editor.size.height/2)
+        drawSelection(p,p,c.y,rgba)
+    }
+    /** Moves the camera to enclose engine tile coordinates, as 1.21.1 `ICRenderNode.focusCameraAtTiles`. */
+    def focusCoords(coords:Seq[mrtjp.fengine.TileCoord]):Unit=if coords.nonEmpty then {
+        camera.setLayer(coords.head.y)
+        camera.focus(coords.map(_.x).min,coords.map(_.z).min,coords.map(_.x).max+1,coords.map(_.z).max+1)
     }
 }

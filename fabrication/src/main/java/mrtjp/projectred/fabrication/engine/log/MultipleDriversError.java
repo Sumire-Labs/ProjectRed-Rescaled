@@ -61,4 +61,15 @@ public class MultipleDriversError extends CompileProblem {
         }
     }
 
+    @Override
+    public void buildToolTip(List<String> tooltip) {
+        super.buildToolTip(tooltip);
+        if (registerList.isEmpty()) return;
+        StringBuilder s = new StringBuilder();
+        for (int r : registerList) {
+            s.append("R").append(r).append(", ");
+        }
+        s.delete(s.length() - 2, s.length()); // remove trailing comma
+        tooltip.add(net.minecraft.util.text.TextFormatting.GRAY + "   " + s);
+    }
 }

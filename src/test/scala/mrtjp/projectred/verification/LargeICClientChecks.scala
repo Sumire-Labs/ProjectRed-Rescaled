@@ -92,7 +92,7 @@ object LargeICClientChecks {
             case 11 if ticks >= 5 =>
                 val gui = mc.currentScreen.asInstanceOf[GuiICWorkbench]
                 println(s"MODERN_WORKBENCH_CLICK: state=${gui.tile.controller.state}, bp=${gui.tile.hasBP}, tab=${gui.activeTab}")
-                click(gui,273,116)
+                click(gui,gui.compileX+9,25) // compile button (hammer)
                 action = server.addScheduledTask(new Runnable {
                     def run():Unit = {
                         val player=server.getPlayerList.getPlayerByUUID(playerId)
@@ -108,7 +108,7 @@ object LargeICClientChecks {
                 assert(gui.tile.controller.completedSteps > 20000,"Large IC bypassed the staged compiler")
                 if gui.tile.controller.compilerLog.getCompletedSteps != gui.tile.controller.completedSteps then return false
                 ScreenShotHelper.saveScreenshot(mc.gameDir,"projectred-workbench-compile.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer)
-                click(gui,273,192)
+                click(gui,gui.compileX+35,220) // Tree sub-tab
                 assert(gui.showCompileTree,"Compile-tree toggle did not respond")
                 ticks=0;phase=16
             case 16 if ticks >= 5 =>

@@ -48,26 +48,8 @@ class ItemICBlueprint extends Item //hack to allow first-person map rendering of
     {
         import ChatFormatting.*
 
-        if ItemICBlueprint.hasICInside(stack) then {
-            val size = ItemICBlueprint.getICSize(stack)
-            tooltip.add(GRAY.toString+ItemICBlueprint.getICName(stack))
-            tooltip.add(GRAY.toString+s"${size.width} x ${size.height}")
-
-            val (warnings, errors) = ItemICBlueprint.loadFlags(stack)
-
-            if warnings != 0 then
-                val key = "gui.projectred.fabrication.blueprint." + (if warnings > 1 then "containsWarnings" else "containsWarning")
-                tooltip.add(s"$YELLOW$BOLD" + "!" + s"$RESET$GRAY " + I18n.format(key, warnings))
-
-            if errors != 0 then
-                val key = "gui.projectred.fabrication.blueprint." + (if errors > 1 then "containsErrors" else "containsError")
-                tooltip.add(s"$RED$BOLD" + "X" + s"$RESET$GRAY " + I18n.format(key, errors))
-
-            // A drawing that left the workbench without a successful compile cannot enter production.
-            val tag = stack.getTagCompound
-            if tag.hasKey(ModernBlueprint.Key, 10) && !tag.getCompoundTag(ModernBlueprint.Key).getBoolean("is_built") then
-                tooltip.add(s"$RED - " + I18n.format("projectred_fabrication.tooltip.fab_err.not_compiled"))
-        }
+        // Same design summary as the photomask, die and fabricated gate (1.21.1 ICDataComponent).
+        if ItemICBlueprint.hasICInside(stack) then ICData.addTooltip(stack, tooltip)
         else tooltip.add(GRAY.toString+I18n.format("gui.projectred.fabrication.blueprint.empty"))
     }
 }
