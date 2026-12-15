@@ -182,6 +182,39 @@ object WiringScenarios extends ScenarioSuite {
             s.screenshot()
         },
 
+        scenario("wiring: coloured framed bundled cables place, join their own colour and drop back") { s =>
+            // White, white, red framed bundled cable in a row; the two whites join, white and red refuse.
+            val white = WireDef.BUNDLED_WIRES(1)
+            val red = WireDef.BUNDLED_WIRES(15)
+            s.check(white.hasFramedForm && red.hasFramedForm, "coloured bundled cables have no framed form")
+            val whiteStack = white.makeFramedStack
+            s.check(!whiteStack.getDisplayName.contains("projectred") && !whiteStack.getDisplayName.endsWith(".name"),
+                s"untranslated framed bundled cable name: ${whiteStack.getDisplayName}")
+            for x <- -1 to 1 do s.set(s.at(x, -1, 0), Blocks.STONE)
+            val stacks = Seq(whiteStack, white.makeFramedStack, red.makeFramedStack)
+            for (stack, x) <- stacks.zip(-1 to 1) do {
+                val result = s.place(stack, s.at(x, -1, 0), EnumFacing.UP)
+                s.check(result == EnumActionResult.SUCCESS, s"could not place ${stack.getDisplayName} at x=$x ($result)")
+            }
+            s.ticks(2)
+            def framed(x:Int) = s.sync(BlockMultipart.getPart(s.world, s.at(x, 0, 0), 6)) match {
+                case f:mrtjp.projectred.transmission.FramedBundledCablePart => f
+                case other => s.fail(s"no framed bundled cable at x=$x: $other")
+            }
+            s.check(framed(-1).getBundledColour == 0 && framed(1).getBundledColour == 14,
+                s"framed cables report colours ${framed(-1).getBundledColour} and ${framed(1).getBundledColour}, expected 0 and 14")
+            val east = EnumFacing.EAST.ordinal
+            s.check(framed(-1).maskConnects(east), "two white framed bundled cables did not connect")
+            s.check(!framed(0).maskConnects(east), "a white framed bundled cable connected to a red one")
+            s.survival()
+            s.hold(ItemStack.EMPTY)
+            s.clearDrops()
+            s.check(s.breakFromAbove(s.at(1, 0, 0)), "breaking the red framed cable reported failure")
+            s.ticks(2)
+            val back = s.drops.filter(d => d.getItem == red.makeFramedStack.getItem && d.getItemDamage == red.meta).map(_.getCount).sum
+            s.check(back == 1, s"breaking a red framed bundled cable dropped ${s.drops}")
+        },
+
         scenario("wiring: wire item tooltips and names resolve") { s =>
             for stack <- Seq(redAlloy, insulated(3), bundled, WireDef.POWER_LOWLOAD.makeStack) do
                 s.check(!stack.getDisplayName.contains("projectred") && !stack.getDisplayName.endsWith(".name"),

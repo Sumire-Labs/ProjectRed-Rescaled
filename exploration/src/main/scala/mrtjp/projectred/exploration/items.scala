@@ -72,10 +72,10 @@ class ItemBackpack extends ItemCore
 
     override def addInformation(stack:ItemStack, world:World, list:JList[String], flag:ITooltipFlag): Unit =
     {
-        if net.minecraft.client.gui.GuiScreen.isShiftKeyDown then
-            val count = if ItemBackpack.hasBagInv(stack) then ItemBackpack.getNumberOfItems(stack) else 0
-            list.asInstanceOf[JList[String]].add(
-                TextFormatting.GRAY.toString+I18n.format("gui.projectred.exploration.backpack.slotsUsed", count))
+        // 1.21.1 always shows the fill level, not only while Shift is held.
+        val count = if ItemBackpack.hasBagInv(stack) then ItemBackpack.getNumberOfItems(stack) else 0
+        list.asInstanceOf[JList[String]].add(
+            TextFormatting.GRAY.toString+I18n.format("gui.projectred.exploration.backpack.slotsUsed", count))
     }
 }
 

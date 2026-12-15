@@ -41,6 +41,16 @@ import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 import scala.collection.mutable.{Set as MSet}
 
+/** Switching between the charged and empty battery keeps enchantments, names and other tag data. */
+object TItemBattery
+{
+    def carryTag(from:ItemStack, to:ItemStack):ItemStack =
+    {
+        if from.hasTagCompound then to.setTagCompound(from.getTagCompound.copy)
+        to
+    }
+}
+
 trait TItemBattery extends IChargable
 {
     def isEmpty:Boolean
@@ -54,7 +64,7 @@ trait TItemBattery extends IChargable
         stack.getItem match
         {
             case b:TItemBattery if pow > 0 =>
-                val newStack = if b.isEmpty then new ItemStack(b.getChargedVariant, 1, b.getChargedVariant.getMaxDamage) else stack
+                val newStack = if b.isEmpty then TItemBattery.carryTag(stack, new ItemStack(b.getChargedVariant, 1, b.getChargedVariant.getMaxDamage)) else stack
                 val spaceLeft = newStack.getItemDamage
                 val toAdd = Math.min(spaceLeft, pow)
                 newStack.setItemDamage(newStack.getItemDamage-toAdd)
@@ -71,7 +81,7 @@ trait TItemBattery extends IChargable
                 val powerLeft = stack.getMaxDamage-stack.getItemDamage
                 val toDraw = Math.min(powerLeft, pow)
                 stack.setItemDamage(stack.getItemDamage+toDraw)
-                val newStack = if stack.getItemDamage >= stack.getMaxDamage then new ItemStack(b.getEmptyVariant) else stack
+                val newStack = if stack.getItemDamage >= stack.getMaxDamage then TItemBattery.carryTag(stack, new ItemStack(b.getEmptyVariant)) else stack
                 (newStack, toDraw)
             case _ => (stack, 0)
         }
@@ -169,8 +179,10 @@ class ItemPlan extends ItemCore
     {
         if ItemPlan.hasRecipeInside(stack) then
         {
-            val s = s"${TextFormatting.BLUE}Output: ${TextFormatting.GRAY.toString + ItemPlan.loadPlanOutput(stack).getDisplayName}"
-            list.add(s)
+            if ItemPlan.loadValidPlanInputs(stack).isEmpty then
+                list.add(TextFormatting.RED.toString+I18n.format("projectred_expansion.tooltip.plan_damaged"))
+            else
+                list.add(TextFormatting.GRAY.toString+I18n.format("projectred_expansion.tooltip.plan_result")+": "+ItemPlan.loadPlanOutput(stack).getDisplayName)
         }
     }
 }

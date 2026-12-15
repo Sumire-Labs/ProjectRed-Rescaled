@@ -200,6 +200,9 @@ class PneumaticTubePart(val legacySource:String = "") extends SubcorePipePart wi
     override def doDynamicTessellation(pos:Vector3, frame:Float, ccrs:CCRenderState): Unit =
         RenderPipe.renderPneumaticItemFlow(this, pos, frame, ccrs)
 
+    // 1.21.1 BaseTubePart.getStrength: tubes break at 1.25/30, a little slower than legacy pipes.
+    override def getStrength(player:EntityPlayer, hit:CuboidRayTraceResult) = 1.25f/30f
+
     override def getDrops = super.getDrops
 
     override def onRemoved(): Unit =

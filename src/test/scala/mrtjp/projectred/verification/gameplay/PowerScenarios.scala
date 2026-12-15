@@ -142,6 +142,22 @@ object PowerScenarios extends ScenarioSuite {
     private def pressJump(s:Scene, down:Boolean):Unit = s.client(mc => KeyBinding.setKeyBindState(mc.gameSettings.keyBindJump.getKeyCode, down))
 
     val scenarios:Seq[Scenario] = Seq(
+        scenario("power: an enchanted battery keeps its enchantment and name through charging and draining") { s =>
+            val stack = new ItemStack(emptyBattery)
+            stack.addEnchantment(net.minecraft.init.Enchantments.UNBREAKING, 1)
+            stack.setStackDisplayName("Field Cell")
+            val (charged, added) = emptyBattery.addPower(stack, 100)
+            s.check(added > 0 && charged.getItem == battery, s"charging an empty battery gave $charged (added $added)")
+            s.check(charged.isItemEnchanted && charged.getDisplayName == "Field Cell",
+                s"charging lost the battery's enchantment or name: enchanted=${charged.isItemEnchanted}, name=${charged.getDisplayName}")
+            val (drained, _) = battery.drawPower(charged, Int.MaxValue)
+            s.check(drained.getItem == emptyBattery, s"fully draining a battery gave $drained")
+            s.check(drained.isItemEnchanted && drained.getDisplayName == "Field Cell",
+                s"draining lost the battery's enchantment or name: enchanted=${drained.isItemEnchanted}, name=${drained.getDisplayName}")
+            s.check(new ItemStack(emptyBattery).getDisplayName != new ItemStack(battery).getDisplayName,
+                s"empty and charged batteries share the name ${new ItemStack(battery).getDisplayName}")
+        },
+
         scenario("power: generator takes electrotine dust through its GUI, burns it and builds up charge") { s =>
             val pos = s.at(0, 0, 0)
             machine(s, generatorItem, pos)
