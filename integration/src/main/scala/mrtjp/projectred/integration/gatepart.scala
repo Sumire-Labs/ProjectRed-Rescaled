@@ -360,7 +360,7 @@ abstract class GateLogic[T <: GatePart]
     def getSubParts(gate:T) = Seq.empty[IndexedCuboid6]
     def getOcclusions(gate:T):Seq[Cuboid6] = GatePart.oBoxes(gate.side).toIndexedSeq
 
-    def lightLevel = 7
+    def lightLevel:Int = if Configurator.logicGateLights then 7 else 0
 }
 
 trait TComplexGatePart extends GatePart

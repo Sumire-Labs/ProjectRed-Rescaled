@@ -1145,6 +1145,41 @@ object GateScenarios extends ScenarioSuite {
             s.screenshot()
         },
 
+        scenario("gates: logic gates glow at light 7 unless gate lights are off; bus input panel and segment display stay dark") { s =>
+            def blockLight(pos:BlockPos):Int = s.sync(s.world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, pos))
+            // Far enough apart (>= 8 blocks) that one gate's glow cannot reach another's space.
+            val or = s.at(-8, 0, -8); val panel = s.at(8, 0, -8); val display = s.at(8, 0, 8)
+            put(s, G.OR, or)
+            s.eventually(40, s"an OR gate to light its own space to 7 (is ${blockLight(or)})")(s.world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, or) == 7)
+            put(s, G.BusInputPanel, panel)
+            put(s, G.SegmentDisplay, display)
+            s.ticks(5)
+            expect(s, s.sync(gateAt(s, panel).getLightValue) == 0, s"a bus input panel emits light ${s.sync(gateAt(s, panel).getLightValue)}, expected 0 like every bundled gate")
+            expect(s, s.sync(gateAt(s, display).getLightValue) == 0, s"a segment display emits light ${s.sync(gateAt(s, display).getLightValue)}, expected 0 like every bundled gate")
+            expect(s, blockLight(panel) == 0, s"block light in the bus input panel's space is ${blockLight(panel)}, expected 0")
+            expect(s, blockLight(display) == 0, s"block light in the segment display's space is ${blockLight(display)}, expected 0")
+
+            val before = Configurator.logicGateLights
+            try {
+                s.sync { Configurator.logicGateLights = false; s.world.checkLight(or) }
+                expect(s, s.sync(gateAt(s, or).getLightValue) == 0, s"with gate lights off the OR gate still emits ${s.sync(gateAt(s, or).getLightValue)}")
+                s.eventually(40, s"the OR gate's space to go dark with gate lights off (is ${blockLight(or)})")(s.world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, or) == 0)
+            } finally s.sync { Configurator.logicGateLights = before; s.world.checkLight(or) }
+            s.eventually(40, s"the OR gate to glow again once gate lights are back on (is ${blockLight(or)})")(s.world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, or) == 7)
+        },
+
+        scenario("gates: the timer GUI closes when its gate is broken while it is open") { s =>
+            val c = s.at(0, 0, 0)
+            put(s, G.Timer, c)
+            clickGate(s, c, ItemStack.EMPTY)
+            if awaitScreen(s, "GuiTimer") then {
+                expect(s, breakGate(s, c), "breaking the timer gate failed")
+                s.eventually(20, "the timer gate to be gone from the server")(!hasGate(s, c))
+                awaitClient(s, 40, s"the timer GUI to close after its gate was broken (screen: '${s.clientScreen}')")(mc => mc.currentScreen == null)
+            }
+            closeScreen(s)
+        },
+
         scenario("gates: null, invert and buffer cells cross two wires without mixing them") { s =>
             // Null cell: two independent lines through one block.
             val n = s.at(-6, 0, -6)

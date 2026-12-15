@@ -105,6 +105,10 @@ object BundledGateLogic
 }
 
 abstract class BundledGateLogic(val gate:BundledGatePart) extends RedstoneGateLogic[BundledGatePart] with TBundledGateLogic[BundledGatePart] with TComplexGateLogic[BundledGatePart]
+{
+    // Bundled gates never emit light (matches BundledGatePart.getLightEmission in 1.21.1).
+    final override def lightLevel = 0
+}
 
 class BusTransceiver(gate:BundledGatePart) extends BundledGateLogic(gate)
 {
@@ -218,8 +222,6 @@ class BusTransceiver(gate:BundledGatePart) extends BundledGateLogic(gate)
         gate.setShape(gate.shape^1)
         true
     }
-
-    override def lightLevel = 0
 }
 
 class BusRandomizer(gate:BundledGatePart) extends BundledGateLogic(gate)
@@ -340,8 +342,6 @@ class BusRandomizer(gate:BundledGatePart) extends BundledGateLogic(gate)
         gate.setShape(gate.shape^1)
         true
     }
-
-    override def lightLevel = 0
 }
 
 class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
@@ -494,8 +494,6 @@ class BusConverter(gate:BundledGatePart) extends BundledGateLogic(gate)
         gate.scheduleTick(2)
         true
     }
-
-    override def lightLevel = 0
 }
 
 object BusInputPanel

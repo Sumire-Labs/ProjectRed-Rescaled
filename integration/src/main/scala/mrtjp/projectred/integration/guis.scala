@@ -6,11 +6,15 @@
 package mrtjp.projectred.integration
 
 import codechicken.lib.data.MCDataInput
+import codechicken.lib.gui.GuiDraw
 import codechicken.lib.packet.PacketCustom
-import mrtjp.core.gui.{GuiLib, MCButtonNode, NodeGui, TGuiFactory}
+import codechicken.lib.texture.TextureUtils
+import mrtjp.core.gui.{MCButtonNode, NodeGui, TGuiFactory}
 import mrtjp.core.vec.{Point, Size}
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.GlStateManager
 import net.minecraft.entity.player.EntityPlayer
+import net.minecraft.util.ResourceLocation
 import net.minecraftforge.fml.relauncher.{Side, SideOnly}
 
 
@@ -44,16 +48,33 @@ class GuiTimer(part:GatePart) extends NodeGui(256, 55)
 
     override def drawBack_Impl(mouse:Point, frame:Float): Unit =
     {
-        GuiLib.drawGuiBox(0, 0, xSize, ySize, 0)
+        GateGuiLib.drawBackground(GuiTimer.background, xSize, ySize)
         val s = "Timer interval: "+"%.2f".format(logic.getTimerMax*0.05)+"s"
         val sw = fontRenderer.getStringWidth(s)
         fontRenderer.drawString(s, (xSize-sw)/2, 8, 0x404040)
+    }
+
+    override def update_Impl(): Unit =
+    {
+        if part.tile == null then mc.player.closeScreen()
+    }
+}
+
+private object GateGuiLib
+{
+    def drawBackground(tex:ResourceLocation, w:Int, h:Int): Unit =
+    {
+        GlStateManager.color(1, 1, 1, 1)
+        TextureUtils.changeTexture(tex)
+        GuiDraw.drawTexturedModalRect(0, 0, 0, 0, w, h)
     }
 }
 
 object GuiTimer extends TGuiFactory
 {
     override def getID = IntegrationProxy.timerGui
+
+    val background = new ResourceLocation("projectred", "textures/gui/timer_gate.png")
 
     def open(player:EntityPlayer, gate:GatePart): Unit =
     {
@@ -108,7 +129,7 @@ class GuiCounter(part:GatePart) extends NodeGui(256, 145)
 
     override def drawBack_Impl(mouse:Point, frame:Float) =
     {
-        GuiLib.drawGuiBox(0, 0, xSize, ySize, 0)
+        GateGuiLib.drawBackground(GuiCounter.background, xSize, ySize)
         var s = "Maximum: "+logic.getCounterMax
         fontRenderer.drawString(s, (xSize-fontRenderer.getStringWidth(s))/2, 5, 0x404040)
         s = "Increment: "+logic.getCounterIncr
@@ -128,6 +149,8 @@ class GuiCounter(part:GatePart) extends NodeGui(256, 145)
 object GuiCounter extends TGuiFactory
 {
     override def getID = IntegrationProxy.counterGui
+
+    val background = new ResourceLocation("projectred", "textures/gui/counter_gate.png")
 
     def open(player:EntityPlayer, gate:GatePart): Unit =
     {
