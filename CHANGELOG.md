@@ -5,7 +5,10 @@
 ### Added
 
 - Add 1.21.1 raw tin and silver, their storage blocks and textures, and the mining, crafting and smelting chain. Use the existing 1.12 ore distribution.
-- Add 32 counterpart recipes for the existing colored Framed Bundled Cables, including recoloring.
+- Add the sixteen colored Framed Bundled Cables, with 32 counterpart recipes including recoloring.
+- Add the 1.21.1 "Logic Lights" option to stop gates emitting light.
+- Add the 1.21.1 Workbench compile tab with a 3D view, Stack/Tree/Problems panels and step in/out, plus problem details, IC item and wafer tooltips, tab status dots and the full yield calculator.
+- Add a moving tile-entity render callback and movement status to the Relocation API.
 
 - Convert old transport, Filtered Importer and IC production saves, with recovery archives for saved contents and settings.
 - Add the newer perspective Workbench camera, animated layer navigation, direct interaction zones and freehand wire placement.
@@ -19,6 +22,12 @@
 - Add Pneumatic Tubes with cached graph routing, item-flow rendering, link particles and sounds; old pipe registrations migrate into this network.
 
 ### Changed
+
+- Blocks moved by frames collide and are targeted where they are drawn during the move.
+- Bus Input Panels and Segment Displays no longer emit light; the Timer and Counter GUIs use the 1.21.1 textures and the Timer GUI closes when its gate is removed.
+- Batteries keep enchantments and names when they charge or drain; Recipe Plans show a translated result or a damaged-recipe warning.
+- Use the 1.21.1 display names Transposer, Deployer, Frame Actuator, Auto Crafter and Empty Battery. Registry IDs are unchanged.
+- Pneumatic Tubes use the 1.21.1 breaking strength, and backpacks always show their fill level.
 
 - Match 1.21.1 selection, collision and attachment support on the three IC production tables.
 - Align Project Bench and Auto Crafter ingredient matching, container returns and crafting output handling with the 1.21.1 reference.

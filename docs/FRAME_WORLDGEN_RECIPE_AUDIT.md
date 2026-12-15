@@ -110,9 +110,11 @@ The comparison starts from 485 existing crafting JSON files:
   equivalent outside that data set is not treated as a deletion instruction.
 
 A reverse comparison found 32 missing creation/recolor recipes for the sixteen
-already-registered colored Framed Bundled Cables. These are now added, bringing
-the static-counterpart fixtures to 457 and the crafting JSON inventory to 517.
-No new item or module registration was needed.
+colored Framed Bundled Cables. These are now added, bringing the static-counterpart
+fixtures to 457 and the crafting JSON inventory to 517. The cables were not in fact
+registered at that point: their framed form was undefined, so the crafted items
+could not be placed and had no names. The later gap audit in
+[SPEC_PARITY.md](SPEC_PARITY.md) added the framed form, names and a gameplay check.
 
 `RECIPE_COMPARISON.json` records the per-file classifications and source blobs.
 `src/test/resources/recipe-parity.json` supplies the 457 registered-recipe

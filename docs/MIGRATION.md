@@ -265,7 +265,8 @@ remain valid.
 
 Crafting registry IDs and item metadata remain stable. Updated ingredient layouts
 may require existing crafting plans to be recorded again. Thirty-two new recipes
-make the already-existing colored Framed Bundled Cables craftable/recolorable.
+make the colored Framed Bundled Cables craftable/recolorable; their framed parts
+and item names are registered alongside them.
 Backpack recoloring preserves independent contents and rejects the same color.
 Container-tool wear preserves NBT; Exploration tools use the reference final-use
 break/repair behavior. Silver smelting XP is 0.7. No ore distribution, filter,

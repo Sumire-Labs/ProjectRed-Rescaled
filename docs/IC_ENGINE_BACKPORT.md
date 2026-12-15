@@ -24,6 +24,17 @@ Compilation runs with the newer 0.5ms work budget per server tick. Progress,
 the compile tree and problems are synchronized with viewers. Tree/problem rows
 can focus their corresponding location in the editor.
 
+The compile tab follows the reference layout: a read-only 3D view with its own
+camera, Stack/Tree/Problems sub-tabs with overlays, step in/out through the
+compile tree, translated step and problem descriptions, and status dots on the
+side tabs. The Info tab carries the full yield calculator (pipeline, process
+node and wafer selectors, pipeline diagram, die/wafer sizes and yields); as
+upstream, only the basic 64 nm rough-wafer pipeline is selectable and produced.
+Blueprints, photomask sets, valid dies and fabricated gates share the reference
+IC tooltip (tile count, per-side IO types, masks, problems, fabrication errors).
+The editor has no add-layer control in either version: a design keeps its
+one-layer bounds and the arrow keys only browse layers.
+
 Full-width Bundled Bus I/O has an appended editor ID and a channel control GUI.
 Existing editor IDs are unchanged. The palette offers the newer supported
 components. The frontend now uses the 1.21.1 top-down perspective camera, 70-degree

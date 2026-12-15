@@ -55,6 +55,25 @@ conversion map, recovery steps and behavior changes are described in
 [LEGACY_SAVE_MIGRATION.md](LEGACY_SAVE_MIGRATION.md). Keep old identifiers readable
 when subsequent ports retire content.
 
+## Reverse gap audit (2026-12-15)
+
+A module-by-module pass listed features present in the pinned reference but missing
+or reduced in this port. All of them are now addressed:
+
+| Area | Gap | Resolution |
+| --- | --- | --- |
+| Transmission | The sixteen colored Framed Bundled Cables had recipes but no framed form, names or creative entries | Framed form registered for every colored bundled cable; names in en/ja/zh; gameplay check for placement, colour-limited joins and drops |
+| Frames | Collision and picking stayed at the source cell during a move | Collision boxes follow the animated offset on both sides (`GetCollisionBoxesEvent`); client picking and the selection outline use the drawn position |
+| Frames API | No moving tile-entity render callback; no movement status | `IRelocationAPI.registerTileRenderCallback` and `IMovementDescriptor.getStatus` (default methods, binary compatible). FAILED is never reported because a descriptor only exists for a started move |
+| Gates | No `gate_lights` option; Bus Input Panel and Segment Display emitted light 7; the Timer GUI stayed open after its gate broke; untextured Timer/Counter GUIs | "Logic Lights" option; all bundled gates emit 0; Timer GUI closes; reference GUI textures |
+| Fabrication | Compile tab was a text list; problem details, IC item and wafer tooltips, compile-tree tooltips, red error name, erase rectangle, tab status dots and the yield calculator were missing or reduced | Reference compile tab (3D view, Stack/Tree/Problems, step in/out), problem descriptions and register lists, shared IC tooltip, wafer tooltip, tree tooltips, red name, full erase rectangle, status dots, full yield calculator (production stays on the basic pipeline, as upstream) |
+| Expansion | Batteries lost enchantments when switching state; untranslated Recipe Plan tooltip without a damaged state; empty battery named like the charged one; legacy display names | Tag carried across the switch; translated "Result" and "Damaged recipe!"; "Empty Battery"; Transposer, Deployer, Frame Actuator and Auto Crafter display names (registry IDs unchanged) |
+| Transportation | Tubes broke at 2/30 instead of 1.25/30 | Reference strength |
+| Exploration | Backpack fill level only shown with Shift | Always shown |
+
+The IC editor's lack of an "add layer" control is not a gap: the reference design
+also has fixed one-layer bounds and only browses layers with the arrow keys.
+
 ## Required evidence for subsequent ports
 
 - Record the newer source revision and affected behavior: timings, power, recipe
