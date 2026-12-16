@@ -2,7 +2,7 @@ import com.cleanroommc.gradle.api.ext.CleanroomExtension
 import com.cleanroommc.gradle.api.task.mc.RunMinecraft
 import com.cleanroommc.gradle.api.task.userdev.ExtractUserdevFile
 
-// CCL still looks for ForgeGradle's development mapping properties.
+// ProjectRed: CCL still looks for ForgeGradle's development mapping properties.
 // Point it at this userdev's mappings rather than its obsolete bundled paths.
 val srgToMcp = tasks.named<ExtractUserdevFile>("extractUserdevSrgToMcp")
 val obfToSrg = tasks.register<ExtractUserdevFile>("extractUserdevObfToSrg") {
@@ -31,6 +31,7 @@ configure<CleanroomExtension> {
         listOf("client", "server").forEach { runName ->
             named(runName) {
                 configure(RunMinecraft::class.java) {
+                    // ProjectRed: CCL mappings and offline development runs.
                     dependsOn(srgToMcp, obfToSrg)
                     systemProperty("net.minecraftforge.gradle.GradleStart.srg.notch-srg", obfToSrgPath)
                     systemProperty("net.minecraftforge.gradle.GradleStart.srg.srg-mcp", srgToMcpPath)
@@ -41,6 +42,8 @@ configure<CleanroomExtension> {
                         !it.startsWith("-Dmixin.debug.export=") && !it.startsWith("-Dmixin.checks.interfaces=")
                     })
                     username.set(minecraft_username)
+                    // Assertions on for the Mod's own package and its subpackages.
+                    jvmArgs("-ea:${providers.gradleProperty("root_package").get()}...")
                     if (extra_jvm_args.isNotBlank()) jvmArgs(extra_jvm_args.trim().split(Regex("\\s+")))
                     systemProperty("mixin.debug.export", enable_mixin_debug)
                     systemProperty("mixin.checks.interfaces", enable_mixin_debug)

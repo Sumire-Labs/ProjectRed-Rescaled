@@ -2,9 +2,22 @@ import com.cleanroommc.gradle.api.ext.CleanroomExtension
 
 val cleanroom = extensions.getByType<CleanroomExtension>()
 val multipartDevelopmentLibraries = configurations.create("multipartDevelopmentLibraries")
+
 repositories {
-    // Local publication is opt-in; CI and releases always resolve the pinned remote coordinates.
+    // CleanroomGradle supplies CleanroomMC, Mojang and Maven Central.
+    exclusiveContent {
+        forRepository { maven("https://curse.cleanroommc.com") { name = "CleanroomCurseMaven" } }
+        filter { includeGroup("curse.maven") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
+        filter { includeGroup("maven.modrinth") }
+    }
+    // CleanroomGradle's own property: lets mavenLocal() serve the groups of its exclusive repositories too.
+    // ProjectRed: local publication is opt-in; CI and releases always resolve the pinned remote coordinates.
     if (providers.gradleProperty("cg.repos.enableLocal").orElse("false").get().toBoolean()) mavenLocal()
+
+    // ProjectRed: MrTJPCore-Rescaled, CBMultipart-Rescaled, CodeChickenLib, JEI and the IC engine.
     maven("https://artifact.sumirelabs.com/maven/releases") {
         content { includeModule("mrtjp.core", "MrTJPCore-Rescaled"); includeModule("codechicken", "CBMultipart-Rescaled") }
     }
@@ -17,13 +30,22 @@ repositories {
         content { includeGroup("mezz") }
         metadataSources { mavenPom(); artifact() }
     }
-    maven("https://cursemaven.com") { content { includeGroup("curse.maven") } }
+    // Kept explicitly: the module subprojects copy this repository list.
     mavenCentral()
     maven("https://maven.covers1624.net") {
         content { includeModule("io.github.mrtjp", "fabrication-engine") }
     }
 }
+
 dependencies {
+    // SRG Mod (deobfuscated by CleanroomGradle): add("implementation", cleanroom.deobf("curse.maven:had-enough-items-557549:4543375"))
+    // Local SRG Mod: add("compileOnly", cleanroom.deobf(files("libs/other-mod.jar")))
+    // MCP development jar: add("implementation", "group:artifact:version:dev")
+    // Ordinary library: add("implementation", "group:artifact:version")
+    // Embedded jar: add("contain", "group:artifact:version")
+    // Shaded library (enable_shadow=true): add("shade", "group:artifact:version")
+    // Relocation rules go in extra.gradle.kts.
+
     add("contain", "io.github.mrtjp:fabrication-engine:0.1.0-alpha-19") { isTransitive = false }
     add("implementation", "org.scala-lang:scala3-library_3:${providers.gradleProperty("scala_version").get()}")
     add("implementation", cleanroom.deobf("mrtjp.core:MrTJPCore-Rescaled:${providers.gradleProperty("tjpcore_version").get()}"))

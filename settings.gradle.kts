@@ -6,7 +6,7 @@ pluginManagement {
 }
 
 plugins {
-    id("com.cleanroommc.cleanroomgradle.settings") version "0.23.0"
+    id("com.cleanroommc.cleanroomgradle.settings") version "0.29.0"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 

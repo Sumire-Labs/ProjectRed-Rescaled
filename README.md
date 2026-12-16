@@ -86,9 +86,11 @@ are Gradle subprojects. Shared assets and combined metadata live in
 
 The runtime jar includes Scala `.tasty` metadata and the Relocation access transformer.
 It does not embed MrTJPCore, CBMultipart, CCL, Scalar, ComputerCraft API stubs or test classes.
-Maven coordinates are `mrtjp:ProjectRed-Rescaled:<version>`, with `dev` and `sources`
-classifiers. Declare mod dependencies explicitly; build-only userdev and remapping
-dependencies are intentionally absent from the POM.
+Maven coordinates are `mrtjp.projectred:projectred:<version>`, published like the
+Cleanroom template: the main artifact is the MCP development jar, with `srg` (runtime
+distribution) and `sources` classifiers. The POM and Gradle module metadata list its
+dependencies (Scala, MrTJPCore, CBMultipart, CCL, JEI, the IC engine, Scalar and the
+Cleanroom userdev), so a consumer needs the repositories that serve them.
 
 ## Releases
 
