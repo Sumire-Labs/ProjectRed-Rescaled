@@ -1,10 +1,14 @@
 [
   {
     "modid": "projectred-core",
-    "name": "ProjectRed Rescaled Core",
+    "name": @{MOD_NAME_JSON},
     "description": "Redstone. The way it was meant to be.",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "url": "https://github.com/Sumire-Labs/ProjectRed-Rescaled",
     "authorList": [
       "MrTJP",
@@ -46,6 +50,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -68,6 +76,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]",
       "projectred-integration@[@{MOD_VERSION},]",
@@ -88,6 +100,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -107,6 +123,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -125,6 +145,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -141,6 +165,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -157,6 +185,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -173,6 +205,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
@@ -189,6 +225,10 @@
     "parent": "projectred-core",
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
+    "modProperties": {
+      "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
+      "license": @{MOD_LICENSE_JSON}
+    },
     "requiredMods": [
       "projectred-core@[@{MOD_VERSION},]"
     ],
