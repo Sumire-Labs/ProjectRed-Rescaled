@@ -45,6 +45,9 @@ topo_order = false
 sort_commits = "oldest"
 # The `<!-- n -->` prefix only orders the sections. It is stripped from the heading.
 commit_parsers = [
+  # ProjectRed: upstream 1.12 commits after v4.9.4 that predate this fork's work.
+  { sha = "219c11b94a9801a33e2fa17bbcdedee3ecfa4471", skip = true },
+  { sha = "11da8db1f23ca9659f81ad6427e4f489b6dd82b5", skip = true },
   # The commit release.yml makes for CHANGELOG.md.
   { message = "^chore\\(changelog\\)", skip = true },
   { message = "^Merge ", skip = true },
