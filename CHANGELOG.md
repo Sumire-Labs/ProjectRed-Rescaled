@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.10.0-beta] - 2026-12-17
+
 ### Added
 
 - Add 1.21.1 raw tin and silver, their storage blocks and textures, and the mining, crafting and smelting chain. Use the existing 1.12 ore distribution.
@@ -23,6 +25,9 @@
 
 ### Changed
 
+- Require MrTJPCore Rescaled 3.1.0-beta and CBMultipart Rescaled 3.3.0-beta or newer.
+- The mod list shows the parent mod as ProjectRed Rescaled, with the MIT license and a Submit bug link on every module.
+- Maven coordinates are now `mrtjp.projectred:projectred`, with the MCP jar as the main artifact and `srg` and `sources` classifiers.
 - Blocks moved by frames collide and are targeted where they are drawn during the move.
 - Bus Input Panels and Segment Displays no longer emit light; the Timer and Counter GUIs use the 1.21.1 textures and the Timer GUI closes when its gate is removed.
 - Batteries keep enchantments and names when they charge or drain; Recipe Plans show a translated result or a damaged-recipe warning.
