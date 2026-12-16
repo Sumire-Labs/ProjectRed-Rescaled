@@ -248,7 +248,7 @@ final class Scene(val name:String, val server:MinecraftServer, val origin:BlockP
         try body finally player.setSneaking(before)
     }
     /** Temporarily poses the server-side player; restored before the tick ends, so the client never sees it. */
-    private def looking[T](eye:Vec3d, target:Vec3d)(body: => T):T = {
+    def looking[T](eye:Vec3d, target:Vec3d)(body: => T):T = {
         val (x, y, z, yaw, pitch) = (player.posX, player.posY, player.posZ, player.rotationYaw, player.rotationPitch)
         val d = target.subtract(eye)
         val flat = Math.sqrt(d.x*d.x+d.z*d.z)

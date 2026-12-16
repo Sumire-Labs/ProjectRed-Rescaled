@@ -241,6 +241,57 @@ object FrameScenarios extends ScenarioSuite {
     })
     private def bar(s:Scene, from:Int, to:Int, y:Int = 1, z:Int = 0):Seq[BlockPos] = (from to to).map(s.at(_, y, z))
 
+    private def otherModRide(id:String, meta:Int = 0):Scenario =
+        scenario(s"frames: $id@$meta from another mod survives the ride with its contents") { s =>
+            val pos = s.at(-1, 2, 0)
+            val found = Seq(id).find { id =>
+                s.sync {
+                    val block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id))
+                    block != null && block != Blocks.AIR && {
+                        s.world.setBlockState(pos, block.getStateFromMeta(meta), 3)
+                        val ok = s.world.getBlockState(pos).getBlock == block && s.world.getTileEntity(pos) != null
+                        if !ok then { s.world.removeTileEntity(pos); s.world.setBlockToAir(pos) }
+                        ok
+                    }
+                }
+            }
+            if found.isEmpty then s.note(s"skipped: $id@$meta is not installed or has no tile entity")
+            else {
+                val rig = buildMover(s, s.at(0, 0, 0), Motor, EnumFacing.UP, EnumFacing.EAST)
+                fill(s, bar(s, -2, 0), frame)
+                def handler(p:BlockPos):IItemHandler = s.world.getTileEntity(p) match {
+                    case null => null
+                    case te => te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+                }
+                def stored(p:BlockPos):Int = s.sync {
+                    val h = handler(p)
+                    if h == null then -1 else (0 until h.getSlots).map(h.getStackInSlot).filter(_.getItem == Items.EMERALD).map(_.getCount).sum
+                }
+                s.sync { val h = handler(pos); if h != null then ItemHandlerHelper.insertItem(h, new ItemStack(Items.EMERALD, 5), false) }
+                awaitCharge(s, rig)
+                val storedBefore = stored(pos)
+                val (teClass, tagBefore) = s.sync { val te = s.world.getTileEntity(pos); (te.getClass.getName, te.writeToNBT(new NBTTagCompound)) }
+                s.note(s"moving ${found.get} ($teClass), emeralds stored through its item handler: $storedBefore")
+                val before = snapshot(s)
+                val built = above(s, before)
+                mustStart(s, rig, s"motor refused to move a structure carrying ${found.get} (${powerReport(s, rig)})")
+                settle(s)
+                val now = pos.east()
+                expectShifted(s, before, built, EnumFacing.EAST, 1, s"after moving ${found.get}", Set(rig.trigger))
+                val te = s.tileOpt(now)
+                s.check(te.exists(_.getClass.getName == teClass), s"${found.get} arrived with tile ${te.map(_.getClass.getName)}, expected $teClass")
+                s.check(te.exists(t => !t.isInvalid && t.getPos == now && (t.getWorld eq s.world)), s"moved tile is invalid or thinks it is elsewhere: ${te.map(t => s"invalid=${t.isInvalid} pos=${s.rel(t.getPos)}")}")
+                s.check(s.tileOpt(pos).isEmpty, s"a tile entity of ${found.get} stayed behind at the origin")
+                s.check(stored(now) == storedBefore, s"${found.get} held $storedBefore emeralds before and ${stored(now)} after the move")
+                te.foreach { t =>
+                    val tagAfter = s.sync(t.writeToNBT(new NBTTagCompound))
+                    for key <- Seq("x", "y", "z") do { tagBefore.removeTag(key); tagAfter.removeTag(key) }
+                    if tagBefore != tagAfter then s.note(s"NBT of ${found.get} differs after the move (may be its own ticking): before $tagBefore after $tagAfter")
+                }
+                clientMatches(s, s"after moving ${found.get}")
+            }
+        }
+
     val scenarios:Seq[Scenario] = Seq(
         scenario("frames: a motor carries a framed platform five blocks east and back again") { s =>
             val rig = buildMover(s, s.at(0, 0, 0), Motor, EnumFacing.UP, EnumFacing.EAST)
@@ -448,57 +499,22 @@ object FrameScenarios extends ScenarioSuite {
             s.eventually(30, "the moved framed wires to lose their signal once the moved redstone block is gone")(wired.forall(p => wireSignal(s, p.offset(east)) == 0))
         },
 
-        scenario("frames: a tile entity block from another mod survives the ride") { s =>
-            val candidates = Seq("ironchest:iron_chest", "storagedrawers:basicdrawers", "enderstorage:ender_storage", "thermalexpansion:cache",
-                "mekanism:basicblock", "quark:custom_chest", "actuallyadditions:block_giant_chest", "immersiveengineering:wooden_device0")
-            val pos = s.at(-1, 2, 0)
-            val found = candidates.find { id =>
-                s.sync {
-                    val block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id))
-                    block != null && block != Blocks.AIR && {
-                        s.world.setBlockState(pos, block.getDefaultState, 3)
-                        val ok = s.world.getBlockState(pos).getBlock == block && s.world.getTileEntity(pos) != null
-                        if !ok then { s.world.removeTileEntity(pos); s.world.setBlockToAir(pos) }
-                        ok
-                    }
-                }
-            }
-            if found.isEmpty then s.note(s"skipped: none of ${candidates.mkString(", ")} is installed with a tile entity in its default state")
-            else {
-                val rig = buildMover(s, s.at(0, 0, 0), Motor, EnumFacing.UP, EnumFacing.EAST)
-                fill(s, bar(s, -2, 0), frame)
-                def handler(p:BlockPos):IItemHandler = s.world.getTileEntity(p) match {
-                    case null => null
-                    case te => te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
-                }
-                def stored(p:BlockPos):Int = s.sync {
-                    val h = handler(p)
-                    if h == null then -1 else (0 until h.getSlots).map(h.getStackInSlot).filter(_.getItem == Items.EMERALD).map(_.getCount).sum
-                }
-                s.sync { val h = handler(pos); if h != null then ItemHandlerHelper.insertItem(h, new ItemStack(Items.EMERALD, 5), false) }
-                awaitCharge(s, rig)
-                val storedBefore = stored(pos)
-                val (teClass, tagBefore) = s.sync { val te = s.world.getTileEntity(pos); (te.getClass.getName, te.writeToNBT(new NBTTagCompound)) }
-                s.note(s"moving ${found.get} ($teClass), emeralds stored through its item handler: $storedBefore")
-                val before = snapshot(s)
-                val built = above(s, before)
-                mustStart(s, rig, s"motor refused to move a structure carrying ${found.get} (${powerReport(s, rig)})")
-                settle(s)
-                val now = pos.east()
-                expectShifted(s, before, built, EnumFacing.EAST, 1, s"after moving ${found.get}", Set(rig.trigger))
-                val te = s.tileOpt(now)
-                s.check(te.exists(_.getClass.getName == teClass), s"${found.get} arrived with tile ${te.map(_.getClass.getName)}, expected $teClass")
-                s.check(te.exists(t => !t.isInvalid && t.getPos == now && (t.getWorld eq s.world)), s"moved tile is invalid or thinks it is elsewhere: ${te.map(t => s"invalid=${t.isInvalid} pos=${s.rel(t.getPos)}")}")
-                s.check(s.tileOpt(pos).isEmpty, s"a tile entity of ${found.get} stayed behind at the origin")
-                s.check(stored(now) == storedBefore, s"${found.get} held $storedBefore emeralds before and ${stored(now)} after the move")
-                te.foreach { t =>
-                    val tagAfter = s.sync(t.writeToNBT(new NBTTagCompound))
-                    for key <- Seq("x", "y", "z") do { tagBefore.removeTag(key); tagAfter.removeTag(key) }
-                    if tagBefore != tagAfter then s.note(s"NBT of ${found.get} differs after the move (may be its own ticking): before $tagBefore after $tagAfter")
-                }
-                clientMatches(s, s"after moving ${found.get}")
-            }
-        },
+        otherModRide("ironchest:iron_chest"),
+        otherModRide("storagedrawers:basicdrawers"),
+        otherModRide("mekanism:machineblock", 0),
+        otherModRide("mekanism:basicblock", 6),
+        otherModRide("mekanism:energycube"),
+        otherModRide("thermalexpansion:machine", 0),
+        otherModRide("thermalexpansion:device", 0),
+        otherModRide("appliedenergistics2:chest"),
+        otherModRide("appliedenergistics2:drive"),
+        otherModRide("appliedenergistics2:interface"),
+        otherModRide("opencomputers:case1"),
+        otherModRide("opencomputers:redstone"),
+        otherModRide("thermaldynamics:duct_32", 0),
+        otherModRide("buildcraftfactory:tank"),
+        otherModRide("extrautils2:trashcan"),
+        otherModRide("quark:custom_chest"),
 
         scenario("frames: an obstruction in the way stops the whole move and nothing shifts") { s =>
             val rig = buildMover(s, s.at(0, 0, 0), Motor, EnumFacing.UP, EnumFacing.EAST)

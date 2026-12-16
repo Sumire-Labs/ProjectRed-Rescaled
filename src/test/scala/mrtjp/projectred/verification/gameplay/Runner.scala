@@ -23,7 +23,7 @@ object Runner {
     /** Every suite; add new scenario files here. */
     def suites:Seq[ScenarioSuite] = Seq(
         WiringScenarios, GateScenarios, LightingScenarios, TubeScenarios, FrameScenarios, ExplorationScenarios,
-        DeviceScenarios, PowerScenarios, FabricationScenarios, PackScenarios
+        DeviceScenarios, PowerScenarios, FabricationScenarios, PackScenarios, CompatScenarios, PlayScenarios
     )
 
     @volatile var tick = 0L
