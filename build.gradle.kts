@@ -353,13 +353,8 @@ configure<ModPublishExtension> {
 apply(from = "gradle/scripts/verification.gradle.kts")
 apply(from = "gradle/scripts/extra.gradle.kts")
 
-// ProjectRed: release.yml marks every type except "stable" as a GitHub prerelease.
 val releaseType = versioning.stage.map { stage ->
-    when (stage.name) {
-        "ALPHA" -> "alpha"
-        "BETA", "RC" -> "beta"
-        else -> "stable"
-    }
+    stage.name.lowercase().let { if (it == "rc") "beta" else it }
 }
 tasks.register("printReleaseType") {
     inputs.property("releaseType", releaseType)
