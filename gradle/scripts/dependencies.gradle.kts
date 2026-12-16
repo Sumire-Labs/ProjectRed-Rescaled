@@ -19,7 +19,7 @@ repositories {
 
     // ProjectRed: MrTJPCore-Rescaled, CBMultipart-Rescaled, CodeChickenLib, JEI and the IC engine.
     maven("https://artifact.sumirelabs.com/maven/releases") {
-        content { includeModule("mrtjp.core", "MrTJPCore-Rescaled"); includeModule("codechicken", "CBMultipart-Rescaled") }
+        content { includeModule("mrtjp.core", "mrtjpcore"); includeModule("codechicken", "CBMultipart-Rescaled") }
     }
     ivy("https://github.com/Refitbench/CodeChickenLib/releases/download") {
         patternLayout { artifact("[revision]/[artifact]-[revision]-universal.[ext]") }
@@ -48,7 +48,8 @@ dependencies {
 
     add("contain", "io.github.mrtjp:fabrication-engine:0.1.0-alpha-19") { isTransitive = false }
     add("implementation", "org.scala-lang:scala3-library_3:${providers.gradleProperty("scala_version").get()}")
-    add("implementation", cleanroom.deobf("mrtjp.core:MrTJPCore-Rescaled:${providers.gradleProperty("tjpcore_version").get()}"))
+    // MrTJPCore 3.1+ publishes its MCP jar as the main artifact, with Gradle module metadata.
+    add("implementation", "mrtjp.core:mrtjpcore:${providers.gradleProperty("tjpcore_version").get()}")
     add("implementation", cleanroom.deobf("codechicken:CBMultipart-Rescaled:${providers.gradleProperty("fmp_version").get()}"))
     add("implementation", cleanroom.deobf("codechicken.lib:codechickenlib:${providers.gradleProperty("ccl_version").get()}"))
     add("implementation", cleanroom.deobf("mezz:jei:${providers.gradleProperty("jei_version").get()}@jar"))

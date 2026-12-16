@@ -55,7 +55,8 @@ extensions.getByType<RenamerExtension>().classes("reobfSmokeJar", smokeJar) {
 }
 val productionMods = configurations.create("productionSmokeMods")
 dependencies {
-    add(productionMods.name, "mrtjp.core:MrTJPCore-Rescaled:${providers.gradleProperty("tjpcore_version").get()}") { isTransitive = false }
+    // MrTJPCore 3.1+ keeps its SRG distribution jar under the srg classifier.
+    add(productionMods.name, "mrtjp.core:mrtjpcore:${providers.gradleProperty("tjpcore_version").get()}:srg") { isTransitive = false }
     add(productionMods.name, "codechicken:CBMultipart-Rescaled:${providers.gradleProperty("fmp_version").get()}") { isTransitive = false }
     add(productionMods.name, "codechicken.lib:codechickenlib:${providers.gradleProperty("ccl_version").get()}") { isTransitive = false }
     if (providers.gradleProperty("scalar_jar").isPresent) add(productionMods.name, files(providers.gradleProperty("scalar_jar").get()))
