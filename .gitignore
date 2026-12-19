@@ -127,3 +127,6 @@ banned-ips.json
 banned-players.json
 *.blend1
 *.blend2
+
+# ProjectRed: porting notes and audits, kept locally only
+/docs/
