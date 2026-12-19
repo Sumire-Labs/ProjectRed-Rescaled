@@ -6,6 +6,8 @@
     "version": "@{MOD_VERSION}",
     "mcversion": "1.12.2",
     "modProperties": {
+      "iconFile": "projectred_icon.png",
+      "iconItem": "projectred-core:screwdriver",
       "issueTrackerUrl": @{MOD_ISSUE_TRACKER_JSON},
       "license": @{MOD_LICENSE_JSON}
     },
