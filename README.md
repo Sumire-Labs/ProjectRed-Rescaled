@@ -1,114 +1,61 @@
 # ProjectRed Rescaled
 
-ProjectRed for Minecraft 1.12.2 on Cleanroom, Java 25 and Scala 3.10.
-All ten logical mods are distributed in **one ProjectRed jar**. Existing `mrtjp.projectred`
-packages, registry names and module IDs are retained. Do not install the original split
-ProjectRed jars alongside this distribution.
+This mod is still in development and is probably unstable.
 
-The backports add Illumar Smart Lamps, the Plotting/Lithography/Packaging IC production
-line and Pneumatic Tubes. Old transport and IC production saves migrate to the
-newer systems, with recovery archives for contents and settings. Three rows of
-copper/glass pane/copper craft eight Pneumatic Tubes. See the
-[save migration guide](docs/LEGACY_SAVE_MIGRATION.md) for conversion and recovery steps.
-Updated 1.21.1 textures cover existing machines, minerals, tools, gem armor and backpacks.
-See [the texture manifest](docs/TEXTURE_BACKPORTS.json) for the source of each changed PNG.
+A rewrite of [ProjectRed](https://github.com/MrTJP/ProjectRed) by MrTJP, ChickenBones and covers1624 for
+Cleanroom / Java 25 / Scala 3.
 
-## Runtime dependencies
+## Description
 
-- Java 25 and Cleanroom 0.7.14-alpha or newer
-- [MrTJPCore Rescaled](https://github.com/Sumire-Labs/MrTJPCore-Rescaled)
-- [CBMultipart Rescaled](https://github.com/Sumire-Labs/CBMultipart-Rescaled)
-- [CodeChickenLib CRE](https://github.com/Refitbench/CodeChickenLib) 3.3.10 or newer
-- A Scala 3.10 build of Scalar
+This is not just a rewrite for Cleanroom / Java 25 / Scala 3.
+Like the original 1.12.2 version, it is still written in Scala. On top of that, as many of the new features from
+ProjectRed 1.21.1 as possible have been backported in a form that fits 1.12.2, and machine behavior and more have been
+replaced with the 1.21.1 versions.
 
-**The dependency projects are being updated to Scala 3.10 separately.** The pinned
-development versions in `gradle.properties` are not all published yet. Until their
-releases are available, use the isolated verification procedure below. It builds
-test copies without modifying adjacent developer checkouts. These copies are
-integration fixtures, not dependency releases.
+When migrating from the original ProjectRed, always take all items out of ProjectRed pipes and machines and store them
+in chests first.
 
-## Build and verify
+Unlike the original, this is not a modular mod: all of the modules below are combined into one jar.
 
-The build uses [CleanroomDevEnv](https://github.com/Sumire-Labs/CleanroomDevEnv),
-CleanroomGradle 0.23.0 and Gradle 9.9.0. Cleanroom userdev supplies the mappings.
-Set `JAVA_HOME` to JDK 25 before starting Gradle.
+- Core
+- Transmission
+- Integration
+- Fabrication
+- Illumination
+- Expansion
+- Transportation
+- Relocation
+- Exploration
+- Compatibility
 
-With released dependencies configured:
+## Dependencies
 
-```sh
-./gradlew :build
-./gradlew :runClient
-./gradlew :runServer
-```
+### Required
 
-On Windows use `.\gradlew.bat`. Use the root `:runClient` / `:runServer` tasks;
-the internal modules are not independent mod distributions or development hosts.
-Versions come from Git tags: `./gradlew -q printVersion` shows the current version.
+- [Cleanroom](https://github.com/CleanroomMC/Cleanroom) 0.7.14-alpha or newer (Java 25)
+- [Scalar](https://github.com/CleanroomMC/Scalar) 3.10.0 or newer
+- [MrTJPCore Rescaled](https://github.com/Sumire-Labs/MrTJPCore-Rescaled) 3.1.0-beta or newer
+- [CBMultipart Rescaled](https://github.com/Sumire-Labs/CBMultipart-Rescaled) 3.3.0-beta or newer
+- [CodeChicken Lib CRE](https://github.com/Refitbench/CodeChickenLib) 3.3.10 or newer
 
-For the current Scala 3.10 integration, run PowerShell 7 (`pwsh` on Linux):
+### Optional
 
-```powershell
-./.github/scripts/verify.ps1 -Production
-```
+- [Had Enough Items](https://github.com/CleanroomMC/HadEnoughItems)
+- [OpenComputers by kappa-maintainer](https://github.com/kappa-maintainer/OpenComputers): computers read bundled cable
+  input, and the Screwdriver works as a wrench
+- Chisel: ProjectRed marble and basalt join Chisel's marble and basalt groups
+- TreeCapitator: the gem axes fell whole trees
 
-This pins and builds dependency sources under `run/dependency-fixtures`, publishes
-them to an isolated Maven repository there, builds a Scalar 3.10 fixture, verifies
-the ProjectRed distribution,
-runs development server checks, then repeats those checks using SRG distribution jars
-on an independently installed Cleanroom server. It needs network access and accepts
-the Minecraft EULA for these isolated servers. CI runs this command without release credentials.
-Verification does not overwrite the normal Maven Local repository used by other projects.
+## Credits
 
-To run graphical client checks after that command:
+- **MrTJP, ChickenBones, covers1624 and contributors**: authors of [ProjectRed](https://github.com/MrTJP/ProjectRed).
+  The backported features and textures come from its 1.21.1 branch.
+- **Eloraam**: author of RedPower 2, which ProjectRed carries on.
+- [kappa-maintainer/ProjectRed](https://github.com/kappa-maintainer/ProjectRed): the first Cleanroom / Scala 3 port,
+  used as a reference for this fork.
+- [GTNewHorizons/ProjectRed](https://github.com/GTNewHorizons/ProjectRed): bug fixes adopted in this fork.
 
-```powershell
-$fixtures = Get-Content build/verification/fixtures.json | ConvertFrom-Json
-./gradlew.bat :runClient -Pclient_smoke=true -Pcg.repos.enableLocal=true `
-  "-Ptjpcore_version=$($fixtures.mrtjpcore)" "-Pfmp_version=$($fixtures.cbmultipart)" `
-  "-Pscalar_jar=$($fixtures.scalar)" "-Dmaven.repo.local=$($fixtures.mavenRepository)" --no-configuration-cache
-```
+## License
 
-The client check creates an isolated flat world, renders all creative item variants,
-opens/resizes the IC Workbench, performs a real client/server Project Bench craft and
-checks that leaving range closes its window. Screenshots are saved under
-`run/smoke-client/screenshots`; reports are under `build/verification`.
-
-## Modules and artifacts
-
-`api`, `core`, `transmission`, `integration`, `fabrication`, `illumination`,
-`transportation`, `expansion`, `relocation`, `exploration` and `compatibility`
-are Gradle subprojects. Shared assets and combined metadata live in
-`src/main/resources`. Only the root project is published:
-
-- `ProjectRed-Rescaled-<version>.jar`: SRG runtime distribution
-- `ProjectRed-Rescaled-<version>-mcp.jar`: development output
-- `ProjectRed-Rescaled-<version>-sources.jar`: all module sources
-
-The runtime jar includes Scala `.tasty` metadata and the Relocation access transformer.
-It does not embed MrTJPCore, CBMultipart, CCL, Scalar, ComputerCraft API stubs or test classes.
-Maven coordinates are `mrtjp.projectred:projectred:<version>`, published like the
-Cleanroom template: the main artifact is the MCP development jar, with `srg` (runtime
-distribution) and `sources` classifiers. The POM and Gradle module metadata list its
-dependencies (Scala, MrTJPCore, CBMultipart, CCL, JEI, the IC engine, Scalar and the
-Cleanroom userdev), so a consumer needs the repositories that serve them.
-
-## Releases
-
-`release.yml` accepts a version tag, verifies the real configured dependencies,
-builds and checks the runtime distribution, then publishes to enabled destinations.
-It never substitutes verification fixtures for released dependencies.
-
-| Destination | Properties | GitHub Actions secrets |
-| --- | --- | --- |
-| Maven | `publish_to_maven`, `maven_name`, `maven_url` | `MAVEN_USERNAME`, `MAVEN_PASSWORD` |
-| CurseForge | `curseforge_project_id` | `CURSEFORGE_TOKEN` |
-| Modrinth | `modrinth_project_id` | `MODRINTH_TOKEN` |
-
-CF/MR IDs are initially blank. Add a matching version section to `CHANGELOG.md`
-before tagging. `publish-maven.yml` retries Maven publication for an existing tag.
-Normal builds and the verification workflow deploy nothing.
-
-See [migration notes](docs/MIGRATION.md) for provenance, compatibility changes,
-verification coverage and remaining work. Original ProjectRed is by MrTJP,
-ChickenBones, covers1624 and contributors. ProjectRed is MIT licensed; the
-CleanroomDevEnv template notice is retained in `gradle/TEMPLATE-LICENSE.md`.
+[MIT](LICENSE.md), the same as the original mod. The build template's license notice is kept in
+[gradle/TEMPLATE-LICENSE.md](gradle/TEMPLATE-LICENSE.md).
